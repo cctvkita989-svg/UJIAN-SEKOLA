@@ -2111,7 +2111,8 @@ export const AdminDashboard: React.FC = () => {
                     className="w-full py-2 px-3 text-xs border border-slate-300 rounded-lg bg-white focus:outline-indigo-500 font-mono"
                   >
                     <option value="ALL">Semua Jam Pelaksanaan</option>
-                    <option value="07:30">07:30 WIB - Sesi Pagi 1</option>
+                    <option value="06:00">06:00 WIB - Uji Coba Mandiri (06:00 - 23:00)</option>
+                    <option value="07:30">07:30 WIB - Sesi Pagi 1 / Serentak</option>
                     <option value="09:30">09:30 WIB - Sesi Pagi 2 (Khusus Agama)</option>
                     <option value="10:00">10:00 WIB - Sesi Siang 1</option>
                     <option value="13:00">13:00 WIB - Sesi Siang 2</option>

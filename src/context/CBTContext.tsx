@@ -1183,7 +1183,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const studentAgamaNorm = normalizeAgama(currentUser.agama || 'Islam');
 
     exams.forEach(exam => {
-      if (exam.status !== 'ongoing') return;
+      const timing = getExamTimingStatus(exam);
+      if (timing !== 'ongoing' && timing !== 'ready') return;
       if (exam.examDate !== todayIso) return;
       if (exam.requiredAgama && normalizeAgama(exam.requiredAgama) !== studentAgamaNorm) return;
       if (studentKelas && exam.targetClasses && exam.targetClasses.length > 0 && !exam.targetClasses.includes(studentKelas)) {
@@ -1856,7 +1857,21 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const outdatedTrialExams = examsRef.current
       .filter(e => {
         if (trialIds.has(e.id)) {
-          return e.token !== 'SMPN1PANDAN' || e.showScoreImmediate !== false || e.publishAnswers !== false;
+          const preset = presetById.get(e.id);
+          const needsTrialScheduleUpdate = Boolean(
+            preset &&
+              (e.examDate !== preset.examDate ||
+                e.startTime !== preset.startTime ||
+                e.endTime !== preset.endTime ||
+                e.dayLabel !== preset.dayLabel ||
+                e.title !== preset.title)
+          );
+          return (
+            needsTrialScheduleUpdate ||
+            e.token !== 'SMPN1PANDAN' ||
+            e.showScoreImmediate !== false ||
+            e.publishAnswers !== false
+          );
         }
         if (e.id.startsWith('pas-draft-')) {
           const preset = presetById.get(e.id);
@@ -1882,7 +1897,24 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
       .map(e => {
         if (trialIds.has(e.id)) {
-          return { ...e, token: 'SMPN1PANDAN', isTokenActive: true, showScoreImmediate: false, publishAnswers: false };
+          const preset = presetById.get(e.id);
+          return {
+            ...e,
+            ...(preset
+              ? {
+                  title: preset.title,
+                  dayLabel: preset.dayLabel,
+                  examDate: preset.examDate,
+                  startTime: preset.startTime,
+                  endTime: preset.endTime,
+                  status: e.status === 'completed' ? 'completed' : preset.status,
+                }
+              : {}),
+            token: 'SMPN1PANDAN',
+            isTokenActive: true,
+            showScoreImmediate: false,
+            publishAnswers: false,
+          };
         }
         const preset = presetById.get(e.id);
         const effectiveQCount =
@@ -1954,7 +1986,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     try {
-      localStorage.setItem('educbt_pas_trial_seeded_v11', 'true');
+      localStorage.setItem('educbt_pas_trial_seeded_v12', 'true');
     } catch {}
 
     const addedQuestionsCount = questionsToWrite.reduce((acc, [, qList]) => acc + qList.length, 0);
@@ -1968,7 +2000,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (!isAuthenticated || currentUser.role !== 'admin') return;
     try {
-      if (localStorage.getItem('educbt_pas_trial_seeded_v11') === 'true') return;
+      if (localStorage.getItem('educbt_pas_trial_seeded_v12') === 'true') return;
     } catch {
       return;
     }
@@ -2281,8 +2313,10 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       syncSessionToFirestore(session);
     }
 
-    // OTOMATIS SISTEM: Deteksi Keterlambatan Waktu Masuk Ujian
-    if (isFirstStart) {
+    // OTOMATIS SISTEM: Deteksi Keterlambatan Waktu Masuk Ujian (kecuali uji coba mandiri fleksibel)
+    const isFlexibleSelfTrial =
+      exam.id.startsWith('trial-') && (exam.dayLabel || '').toLowerCase().includes('mandiri');
+    if (isFirstStart && !isFlexibleSelfTrial) {
       const now = new Date();
       const isTodaySchedule = !exam.examDate || exam.examDate === getTodayIsoDate(now);
       const [startH, startM] = (exam.startTime || '07:30').split(':').map(Number);

@@ -297,19 +297,19 @@ export const CBTExamRoom: React.FC = () => {
       }
     }, 60000);
 
-    // Send accumulated per-minute audio history to Admin every 10 minutes (600,000 ms)
+    // Accumulate per-minute audio history locally every 10 minutes (sent in bulk upon final submit)
     tenMinSyncIntervalId = setInterval(() => {
       if (!isMounted) return;
-      flushAudioHistoryToServer(true, true);
+      flushAudioHistoryToServer(false, true);
     }, 600000);
 
-    // Initial live audio reading ~5 seconds after mic starts so Admin never sees stale 30 dB
+    // Capture initial live audio reading locally ~5 seconds after mic starts (no intermediate Firestore write)
     initialSyncTimeoutId = setTimeout(() => {
       if (!isMounted || hasSentInitialAudioRef.current) return;
       hasSentInitialAudioRef.current = true;
       const b = audioBucketRef.current;
       const dbSnapshot = b.count > 0 ? Math.round(b.sumDb / b.count) : b.lastDb;
-      syncAudioBatchToServer([], dbSnapshot, true);
+      syncAudioBatchToServer([], dbSnapshot, false);
     }, 5000);
 
     const startAudioListener = async () => {

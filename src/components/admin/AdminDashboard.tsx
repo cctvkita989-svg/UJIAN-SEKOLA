@@ -139,8 +139,11 @@ export const AdminDashboard: React.FC = () => {
     batchResetAllStudentsPassword,
     clearTrialData,
     loadPasAndTrialPresets,
+    hasLoadedAllSessionsHistory,
+    loadAllExamSessionsFromFirestore,
     currentUser,
   } = useCBT();
+  const [isLoadingAllHistory, setIsLoadingAllHistory] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
   const [isSidebarOpenMobile, setIsSidebarOpenMobile] = useState(false);
@@ -4412,6 +4415,33 @@ export const AdminDashboard: React.FC = () => {
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Laporan, Ekspor Data & Leger Nilai CBT</h3>
                 <p className="text-xs text-slate-500">Unduh lembar rekap nilai, berita acara ujian, dan cetak Leger Nilai 1 Kelas untuk semua mata pelajaran</p>
+              </div>
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <button
+                  type="button"
+                  disabled={isLoadingAllHistory}
+                  onClick={async () => {
+                    setIsLoadingAllHistory(true);
+                    const res = await loadAllExamSessionsFromFirestore();
+                    setIsLoadingAllHistory(false);
+                    showScheduleToast(res.message);
+                  }}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 border transition-colors cursor-pointer disabled:opacity-60 ${
+                    hasLoadedAllSessionsHistory
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                      : 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                  }`}
+                  title="Secara default server hanya memuat sesi hari ini agar kuota hemat. Klik untuk menarik seluruh riwayat nilai Hari 1–5."
+                >
+                  <RotateCcw className={`w-3.5 h-3.5 ${isLoadingAllHistory ? 'animate-spin' : ''}`} />
+                  <span>
+                    {isLoadingAllHistory
+                      ? 'Memuat Semua Hari...'
+                      : hasLoadedAllSessionsHistory
+                      ? 'Rekap H1–H5 Termuat (Refresh)'
+                      : 'Muat Rekap Semua Hari (H1–H5)'}
+                  </span>
+                </button>
               </div>
             </div>
 

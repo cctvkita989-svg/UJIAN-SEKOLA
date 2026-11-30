@@ -122,6 +122,7 @@ export interface ProgressCheckpointLog {
 export interface ExamSession {
   id: string;
   examId: string;
+  examDate?: string;
   studentId: string;
   studentName: string;
   studentNisn: string;

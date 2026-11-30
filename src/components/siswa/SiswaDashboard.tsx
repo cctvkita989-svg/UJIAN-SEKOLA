@@ -34,7 +34,7 @@ import { Exam, StudentSubjectGrade } from '../../types/cbt';
 import { StudentCardModal } from '../admin/StudentCardModal';
 import { StudentExamHistoryView } from './StudentExamHistoryView';
 import { isInsideExamApp } from '../../utils/examAppGuard';
-import { formatExamDateId, getExamTimingStatus } from '../../utils/examSchedule';
+import { formatExamDateId, getExamTimingStatus, getTodayIsoDate } from '../../utils/examSchedule';
 
 export const SiswaDashboard: React.FC = () => {
   const {
@@ -67,7 +67,6 @@ export const SiswaDashboard: React.FC = () => {
   // Exam token states
   const [enteredToken, setEnteredToken] = useState<Record<string, string>>({});
   const [tokenError, setTokenError] = useState<Record<string, string>>({});
-  const [selectedActiveExamId, setSelectedActiveExamId] = useState<string | null>(null);
 
   // Change password states
   const [oldPassword, setOldPassword] = useState('');
@@ -174,38 +173,39 @@ export const SiswaDashboard: React.FC = () => {
   const normalizeAgama = (a: string) => a.toLowerCase().replace('katholik', 'katolik').trim();
   const studentAgamaNorm = normalizeAgama(studentAgama);
 
-  const relevantExams = exams.filter(e => {
-    // Sembunyikan ujian berstatus draft dari siswa
-    if (e.status === 'draft') return false;
+  const todayIso = getTodayIsoDate();
 
-    // 1. Filter Agama
-    if (e.requiredAgama) {
-      if (normalizeAgama(e.requiredAgama) !== studentAgamaNorm) return false;
-    } else if (e.subject.toLowerCase().includes('agama')) {
-      if (!normalizeAgama(e.subject).includes(studentAgamaNorm)) return false;
-    }
+  const relevantExams = exams
+    .filter(e => {
+      // Sembunyikan ujian berstatus draft dari siswa
+      if (e.status === 'draft') return false;
 
-    // 2. Filter Kelas / Target Rombel
-    if (studentKelas) {
-      // Jika jadwal memiliki targetClasses spesifik (misal: ['IX-1', 'IX-2', 'IX-3'])
-      if (e.targetClasses && e.targetClasses.length > 0) {
-        if (!e.targetClasses.includes(studentKelas)) return false;
-      } else if (e.gradeLevel) {
-        // Cek tingkat kelas (VII, VIII, IX) atau nama rombel spesifik
-        if (e.gradeLevel.includes('VII') && !studentKelas.startsWith('VII')) return false;
-        if (e.gradeLevel.includes('VIII') && !studentKelas.startsWith('VIII')) return false;
-        if (e.gradeLevel.includes('IX') && !studentKelas.startsWith('IX')) return false;
-        if (e.gradeLevel.includes('-') && e.gradeLevel !== studentKelas) return false;
+      // Khusus tampilkan jadwal ujian HARI INI saja (tidak tampilkan hari lewat atau hari berikutnya)
+      if (e.examDate !== todayIso) return false;
+
+      // 1. Filter Agama
+      if (e.requiredAgama) {
+        if (normalizeAgama(e.requiredAgama) !== studentAgamaNorm) return false;
+      } else if (e.subject.toLowerCase().includes('agama')) {
+        if (!normalizeAgama(e.subject).includes(studentAgamaNorm)) return false;
       }
-    }
 
-    return true;
-  }).sort((a, b) => {
-    const dateA = a.examDate || '9999-12-31';
-    const dateB = b.examDate || '9999-12-31';
-    if (dateA !== dateB) return dateA.localeCompare(dateB);
-    return (a.startTime || '').localeCompare(b.startTime || '');
-  });
+      // 2. Filter Kelas / Target Rombel
+      if (studentKelas) {
+        if (e.targetClasses && e.targetClasses.length > 0) {
+          if (!e.targetClasses.includes(studentKelas)) return false;
+        } else if (e.gradeLevel) {
+          if (e.gradeLevel.includes('VII') && !studentKelas.startsWith('VII')) return false;
+          if (e.gradeLevel.includes('VIII') && !studentKelas.startsWith('VIII')) return false;
+          if (e.gradeLevel.includes('IX') && !studentKelas.startsWith('IX')) return false;
+          if (e.gradeLevel.includes('-') && e.gradeLevel !== studentKelas) return false;
+        }
+      }
+
+      return true;
+    })
+    .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''))
+    .slice(0, 2);
 
   // Helper to determine student's personal completion state for an exam
   const getExamStudentState = (examId: string) => {
@@ -342,24 +342,8 @@ export const SiswaDashboard: React.FC = () => {
     }
   };
 
-  // Filter exams into: 1 Sedang Berlangsung/Siap & 1 Belum Waktunya
-  const ongoingExam =
-    (selectedActiveExamId
-      ? relevantExams.find(e => e.id === selectedActiveExamId)
-      : undefined) ||
-    relevantExams.find(e => {
-      const st = getExamTimingStatus(e);
-      return (st === 'ongoing' || st === 'ready') && !getExamStudentState(e.id).isSubmitted;
-    }) ||
-    relevantExams.find(e => {
-      const st = getExamTimingStatus(e);
-      return st === 'ongoing' || st === 'ready';
-    }) ||
-    relevantExams.find(e => e.status !== 'completed' && e.status !== 'draft') ||
-    relevantExams[0];
-  const upcomingExam =
-    relevantExams.find(e => e.id !== ongoingExam?.id && e.status !== 'draft') ||
-    undefined;
+  // Maksimal 2 jadwal ujian hari ini: Sesi 1 & Sesi 2
+  const todayExams = relevantExams;
 
   return (
     <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-4 sm:space-y-6">
@@ -521,32 +505,32 @@ export const SiswaDashboard: React.FC = () => {
       </div>
 
       {/* ============================================================ */}
-      {/* 1. MENU UJIAN (1 SEDANG BERLANGSUNG & 1 BELUM WAKTUNYA)     */}
+      {/* 1. MENU UJIAN (KHUSUS JADWAL HARI INI: SESI 1 & SESI 2)      */}
       {/* ============================================================ */}
       {activeTab === 'ujian' && (
         <div className="space-y-6">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Jadwal Asesmen Berbasis Komputer</h2>
+            <h2 className="text-lg font-bold text-slate-900">
+              Jadwal Ujian Hari Ini ({formatExamDateId(todayIso)})
+            </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              {relevantExams.length === 0
-                ? 'Saat ini belum ada jadwal ujian aktif yang dirilis untuk kelas Anda.'
-                : upcomingExam
-                ? 'Satu sesi sedang aktif berlangsung dan satu sesi belum dimulai (menunggu jadwal).'
-                : 'Berikut jadwal asesmen CBT yang tersedia untuk sesi Anda.'}
+              {todayExams.length === 0
+                ? 'Tidak ada jadwal ujian untuk kelas Anda pada hari ini.'
+                : `Menampilkan ${todayExams.length} sesi ujian khusus jadwal hari ini untuk Kelas ${currentUser.kelas || '-'}.`}
             </p>
           </div>
 
-          {relevantExams.length === 0 ? (
+          {todayExams.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 text-center shadow-xs space-y-4">
               <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto border border-indigo-100">
                 <Calendar className="w-7 h-7" />
               </div>
               <div className="max-w-md mx-auto space-y-1.5">
-                <h3 className="text-base font-bold text-slate-900">Belum Ada Jadwal Ujian Aktif</h3>
+                <h3 className="text-base font-bold text-slate-900">Belum Ada Jadwal Ujian Hari Ini</h3>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Panitia & Proktor ujian belum merilis jadwal ujian resmi untuk{' '}
+                  Tidak ada jadwal ujian yang dijadwalkan pada hari ini (<strong>{formatExamDateId(todayIso)}</strong>) untuk{' '}
                   <strong className="text-slate-700">Kelas {currentUser.kelas || '-'}</strong> ({studentAgama}).
-                  Silakan tunggu instruksi pengawas ruang atau refresh halaman saat sesi ujian dibuka.
+                  Silakan tunggu jadwal ujian hari berikutnya atau hubungi pengawas ruang.
                 </p>
               </div>
               <div className="inline-flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-600 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-xl">
@@ -557,427 +541,324 @@ export const SiswaDashboard: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* UJIAN 1: SEDANG BERLANGSUNG ATAU SUDAH SELESAI */}
-            {ongoingExam && (() => {
-              const ongoingState = getExamStudentState(ongoingExam.id);
+              {todayExams.map((exam, idx) => {
+                const sessionNumber = idx + 1;
+                const examState = getExamStudentState(exam.id);
+                const timingStatus = getExamTimingStatus(exam);
+                const isTimeWindow = timingStatus === 'ongoing' || timingStatus === 'ready';
+                const isOpenAndActive = isTimeWindow && exam.isTokenActive;
+                const isAfterTime = timingStatus === 'after_time' || timingStatus === 'completed';
 
-              if (ongoingState.isSubmitted) {
-                return (
-                  <div className="bg-white border-2 border-emerald-500 rounded-2xl p-6 shadow-sm flex flex-col justify-between relative overflow-hidden">
-                    <div className={`absolute top-0 right-0 text-white text-[11px] font-bold px-3 py-1 rounded-bl-xl uppercase tracking-wider flex items-center gap-1.5 ${
-                      ongoingState.isPendingSync ? 'bg-amber-600' : 'bg-emerald-600'
-                    }`}>
-                      {ongoingState.isPendingSync ? (
-                        <>
-                          <WifiOff className="w-3.5 h-3.5" />
-                          <span>Selesai (Sync Tertunda)</span>
-                        </>
-                      ) : (
-                        <>
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Sudah Selesai Dikerjakan</span>
-                        </>
-                      )}
-                    </div>
-
-                    <div>
-                      <div className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">
-                        SESI 1 · {ongoingExam.gradeLevel} · SELESAI
-                      </div>
-                      <h3 className="text-xl font-bold text-slate-900 mt-1">
-                        {ongoingExam.subject}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">{ongoingExam.title}</p>
-
-                      <div className="mt-4 p-4 bg-emerald-50/50 border border-emerald-100 rounded-xl space-y-2.5 text-xs">
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-500">Waktu Pengumpulan</span>
-                          <span className="font-bold text-emerald-950 font-mono">
-                            {ongoingState.session?.finishedAt || ongoingState.grade?.completedDate || 'Telah Dikumpulkan'}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-500">Status Lembar Jawaban</span>
-                          <span className="text-emerald-700 font-bold bg-emerald-100/80 px-2 py-0.5 rounded text-[11px] flex items-center gap-1">
-                            <Check className="w-3.5 h-3.5" /> Telah Selesai & Dikumpulkan
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-500">Status Sinkronisasi</span>
-                          <span className="font-semibold text-xs">
-                            {ongoingState.isPendingSync ? (
-                              <span className="text-amber-800 font-bold flex items-center gap-1">
-                                <WifiOff className="w-3.5 h-3.5 text-amber-600" /> Tersimpan di Perangkat (Belum Sync)
-                              </span>
-                            ) : (
-                              <span className="text-emerald-700 font-bold flex items-center gap-1">
-                                <Check className="w-3.5 h-3.5" /> Terkirim ke Server Pengawas
-                              </span>
-                            )}
-                          </span>
-                        </div>
-                        <div className="p-2.5 bg-indigo-50/70 border border-indigo-100 rounded-xl text-[11px] text-indigo-900 flex items-start gap-2 mt-1">
-                          <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
-                          <span>
-                            Nilai dan pembahasan jawaban benar/salah akan dipublikasikan oleh admin di <strong>Menu Nilai & Hasil</strong>.
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-6 pt-4 border-t border-slate-200 space-y-2">
-                      {ongoingState.isPendingSync && (
-                        <button
-                          type="button"
-                          onClick={handleManualSyncInDashboard}
-                          disabled={isSyncing}
-                          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-60"
-                        >
-                          <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                          <span>{isSyncing ? 'Menyinkronkan Jawaban...' : 'Sinkronkan Jawaban ke Server Sekarang'}</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => viewStudentExamResult(ongoingExam.id)}
-                        className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
-                      >
-                        <FileText className="w-4 h-4" />
-                        <span>Lihat Lembar Hasil Ujian</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              }
-
-              const ongoingTiming = getExamTimingStatus(ongoingExam);
-              const ongoingIsOpen = ongoingTiming === 'ongoing' || ongoingTiming === 'ready';
-
-              return (
-                <div className="bg-white border-2 border-indigo-500 rounded-2xl p-6 shadow-sm flex flex-col justify-between relative overflow-hidden">
-                  <div
-                    className={`absolute top-0 right-0 text-white text-[11px] font-bold px-3 py-1 rounded-bl-xl uppercase tracking-wider flex items-center gap-1 ${
-                      ongoingIsOpen ? 'bg-emerald-600' : 'bg-amber-600'
-                    }`}
-                  >
-                    <span className="w-2 h-2 rounded-full bg-white"></span>
-                    {ongoingIsOpen ? 'Sedang Berlangsung' : 'Terjadwal'}
-                  </div>
-
-                  <div>
-                    <div className="text-xs font-semibold text-indigo-600 uppercase tracking-wider">
-                      SESI 1 · {ongoingExam.gradeLevel}
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900 mt-1">
-                      {ongoingExam.subject}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">{ongoingExam.title}</p>
-
-                    <div className="mt-4 p-4 bg-indigo-50/50 border border-indigo-100 rounded-xl space-y-2 text-xs">
-                      <div className="flex justify-between items-center gap-2">
-                        <span className="text-slate-500">Tanggal Ujian</span>
-                        <span className="font-bold text-indigo-900 text-right">
-                          {formatExamDateId(ongoingExam.examDate, 'Hari Ini')}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Waktu Pelaksanaan</span>
-                        <span className="font-bold text-slate-800">
-                          {ongoingExam.startTime} - {ongoingExam.endTime} WIB
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Durasi Pengerjaan</span>
-                        <span className="font-mono font-semibold text-slate-800">
-                          {ongoingExam.durationMinutes} Menit
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Jumlah Soal</span>
-                        <span className="font-semibold text-slate-800">
-                          {ongoingExam.totalQuestions} Butir Pilihan Ganda
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Guru Pengampu</span>
-                        <span className="text-slate-800">{ongoingExam.teacherName}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Input Token & Start (Hanya melalui Aplikasi Ujian Android) */}
-                  <div className="mt-6 pt-4 border-t border-slate-200 space-y-3">
-                    {!isInsideExamApp() ? (
-                      <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1.5">
-                        <div className="flex items-center gap-1.5 font-bold text-rose-800">
-                          <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
-                          <span>Ujian Melalui Browser Web Dilarang</span>
-                        </div>
-                        <p className="text-[11px] leading-relaxed text-rose-800/90">
-                          Anda sedang membuka lewat browser web. Ujian <strong>hanya boleh dikerjakan melalui Aplikasi Ujian Android (APK Kiosk / Exambro)</strong> resmi sekolah. Silakan login lewat aplikasi di HP Android Anda.
-                        </p>
-                      </div>
-                    ) : (
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          Masukkan Token Ujian (Dari Pengawas Ruang)
-                        </label>
-                        <div className="flex items-center gap-2">
-                          <div className="relative flex-1">
-                            <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                            <input
-                              type="text"
-                              maxLength={20}
-                              value={enteredToken[ongoingExam.id] || ''}
-                              onChange={e =>
-                                setEnteredToken(prev => ({
-                                  ...prev,
-                                  [ongoingExam.id]: e.target.value.toUpperCase(),
-                                }))
-                              }
-                              placeholder="Ketik Token..."
-                              className="w-full pl-9 pr-3 py-2 text-sm font-mono font-bold tracking-widest uppercase bg-white border border-blue-200 rounded-lg focus:outline-hidden focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
-                            />
-                          </div>
-
-                          <button
-                            onClick={() => handleStartExam(ongoingExam)}
-                            className="flex items-center gap-1.5 px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors shadow-sm shadow-blue-600/20 cursor-pointer"
-                          >
-                            <span>Mulai Kerjakan</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-
-                        {tokenError[ongoingExam.id] && (
-                          <p className="text-[11px] text-rose-600 flex items-center gap-1 mt-1.5">
-                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                            <span>{tokenError[ongoingExam.id]}</span>
-                          </p>
-                        )}
-
-                        <div className="text-[11px] text-slate-400 mt-2 flex items-center justify-between">
-                          <span>
-                            Token Ujian Aktif: <strong className="font-mono text-indigo-700">{ongoingExam.token}</strong>
-                          </span>
-                          <span className="text-emerald-700 font-semibold">Siap Dikerjakan</span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* UJIAN 2: BELUM BERLANGSUNG / BELUM WAKTUNYA / ATAU SUDAH SELESAI */}
-            {upcomingExam && (() => {
-              const upcomingState = getExamStudentState(upcomingExam.id);
-
-              if (upcomingState.isSubmitted) {
-                return (
-                  <div className="bg-white border-2 border-emerald-500 rounded-2xl p-6 shadow-sm flex flex-col justify-between relative overflow-hidden">
-                    <div className="absolute top-0 right-0 bg-emerald-600 text-white text-[11px] font-bold px-3 py-1 rounded-bl-xl uppercase tracking-wider flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Sudah Selesai Dikerjakan</span>
-                    </div>
-
-                    <div>
-                      <div className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">
-                        SESI 2 · {upcomingExam.gradeLevel} · SELESAI
-                      </div>
-                      <h3 className="text-xl font-bold text-slate-900 mt-1">
-                        {upcomingExam.subject}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">{upcomingExam.title}</p>
-
-                      <div className="mt-4 p-4 bg-emerald-50/50 border border-emerald-100 rounded-xl space-y-2.5 text-xs">
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-500">Waktu Pengumpulan</span>
-                          <span className="font-bold text-emerald-950 font-mono">
-                            {upcomingState.session?.finishedAt || upcomingState.grade?.completedDate || 'Telah Dikumpulkan'}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-500">Status Lembar Jawaban</span>
-                          <span className="text-emerald-700 font-bold bg-emerald-100/80 px-2 py-0.5 rounded text-[11px] flex items-center gap-1">
-                            <Check className="w-3.5 h-3.5" /> Telah Selesai & Dikumpulkan
-                          </span>
-                        </div>
-                        <div className="p-2.5 bg-indigo-50/70 border border-indigo-100 rounded-xl text-[11px] text-indigo-900 flex items-start gap-2 mt-1">
-                          <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
-                          <span>
-                            Nilai dan pembahasan jawaban benar/salah akan dipublikasikan oleh admin di <strong>Menu Nilai & Hasil</strong>.
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-6 pt-4 border-t border-slate-200">
-                      <button
-                        type="button"
-                        onClick={() => viewStudentExamResult(upcomingExam.id)}
-                        className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
-                      >
-                        <FileText className="w-4 h-4" />
-                        <span>Lihat Lembar Hasil Ujian</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              }
-
-              return (
-                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between opacity-95">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                        SESI 2 · {upcomingExam.gradeLevel}
-                      </span>
-                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-slate-200 text-slate-700 flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-slate-500" />
-                        Belum Waktunya
-                      </span>
-                    </div>
-
-                    <h3 className="text-xl font-bold text-slate-900 mt-2">
-                      {upcomingExam.subject}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">{upcomingExam.title}</p>
-
-                    <div className="mt-4 p-4 bg-white border border-slate-200 rounded-xl space-y-2 text-xs">
-                      <div className="flex justify-between items-center gap-2">
-                        <span className="text-slate-500">Tanggal Ujian</span>
-                        <span className="font-bold text-slate-800 text-right">
-                          {formatExamDateId(upcomingExam.examDate, 'Sesuai Jadwal Sekolah')}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Jadwal Sesi</span>
-                        <span className="font-semibold text-slate-800 font-mono">
-                          {upcomingExam.startTime} - {upcomingExam.endTime} WIB
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Durasi Pengerjaan</span>
-                        <span className="font-mono font-semibold text-slate-800">
-                          {upcomingExam.durationMinutes} Menit
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Jumlah Soal</span>
-                        <span className="font-semibold text-slate-800">
-                          {upcomingExam.totalQuestions} Butir Soal
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Guru Pengampu</span>
-                        <span className="text-slate-800">{upcomingExam.teacherName}</span>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                      <span>
-                        Sesi ujian ini <strong>belum dapat diakses</strong>. Token baru dapat digunakan{' '}
-                        {upcomingExam.examDate ? (
-                          <>
-                            pada <strong>{formatExamDateId(upcomingExam.examDate)}</strong> pukul{' '}
-                          </>
-                        ) : (
-                          'pada pukul '
-                        )}
-                        <strong>{upcomingExam.startTime} WIB</strong>.
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Locked Action */}
-                  <div className="mt-6 pt-4 border-t border-slate-200">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        disabled
-                        placeholder="Token belum dirilis..."
-                        className="flex-1 px-3 py-2 text-sm font-mono bg-slate-100 border border-slate-200 rounded-lg text-slate-400 cursor-not-allowed"
-                      />
-                      <button
-                        disabled
-                        className="flex items-center gap-1.5 px-4 py-2 bg-slate-200 text-slate-400 text-xs font-semibold rounded-lg cursor-not-allowed"
-                      >
-                        <Lock className="w-3.5 h-3.5" />
-                        <span>Menunggu Waktu</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-          )}
-
-          {relevantExams.length > 2 && (
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-indigo-600" />
-                  <span>Semua Jadwal Ujian Kelas Anda ({relevantExams.length} Mapel)</span>
-                </h3>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {relevantExams.map(ex => {
-                  const st = getExamStudentState(ex.id);
-                  const timing = getExamTimingStatus(ex);
-                  const canSelect = timing === 'ongoing' || timing === 'ready';
-                  const isCurrentlySelected = ongoingExam?.id === ex.id;
+                if (examState.isSubmitted) {
                   return (
                     <div
-                      key={ex.id}
-                      className={`p-3 rounded-xl border flex flex-col justify-between gap-2 text-xs transition-colors ${
-                        isCurrentlySelected
-                          ? 'border-indigo-500 bg-indigo-50/60'
-                          : 'border-slate-200 bg-slate-50/70'
-                      }`}
+                      key={exam.id}
+                      className="bg-white border-2 border-emerald-500 rounded-2xl p-6 shadow-sm flex flex-col justify-between relative overflow-hidden"
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-slate-900 truncate">{ex.subject}</span>
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
-                              st.isSubmitted
-                                ? 'bg-emerald-100 text-emerald-700'
-                                : canSelect
-                                ? 'bg-indigo-100 text-indigo-700'
-                                : 'bg-slate-200 text-slate-700'
-                            }`}
-                          >
-                            {st.isSubmitted ? 'Selesai' : canSelect ? 'Aktif' : 'Terjadwal'}
-                          </span>
+                      <div
+                        className={`absolute top-0 right-0 text-white text-[11px] font-bold px-3 py-1 rounded-bl-xl uppercase tracking-wider flex items-center gap-1.5 ${
+                          examState.isPendingSync ? 'bg-amber-600' : 'bg-emerald-600'
+                        }`}
+                      >
+                        {examState.isPendingSync ? (
+                          <>
+                            <WifiOff className="w-3.5 h-3.5" />
+                            <span>Selesai (Sync Tertunda)</span>
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Sudah Selesai Dikerjakan</span>
+                          </>
+                        )}
+                      </div>
+
+                      <div>
+                        <div className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">
+                          SESI {sessionNumber} · {exam.startTime} - {exam.endTime} WIB · SELESAI
                         </div>
-                        <div className="text-[11px] text-slate-600 font-medium">
-                          {ex.dayLabel || formatExamDateId(ex.examDate, 'Jadwal Fleksibel')}
-                        </div>
-                        <div className="text-[11px] font-mono text-slate-500">
-                          {ex.startTime} - {ex.endTime} WIB ({ex.durationMinutes} Menit) · {ex.totalQuestions} Soal
+                        <h3 className="text-xl font-bold text-slate-900 mt-1">{exam.subject}</h3>
+                        <p className="text-xs text-slate-500 mt-0.5">{exam.title}</p>
+
+                        <div className="mt-4 p-4 bg-emerald-50/50 border border-emerald-100 rounded-xl space-y-2.5 text-xs">
+                          <div className="flex justify-between items-center">
+                            <span className="text-slate-500">Waktu Pengumpulan</span>
+                            <span className="font-bold text-emerald-950 font-mono">
+                              {examState.session?.finishedAt || examState.grade?.completedDate || 'Telah Dikumpulkan'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-slate-500">Status Lembar Jawaban</span>
+                            <span className="text-emerald-700 font-bold bg-emerald-100/80 px-2 py-0.5 rounded text-[11px] flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" /> Telah Selesai & Dikumpulkan
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-slate-500">Status Sinkronisasi</span>
+                            <span className="font-semibold text-xs">
+                              {examState.isPendingSync ? (
+                                <span className="text-amber-800 font-bold flex items-center gap-1">
+                                  <WifiOff className="w-3.5 h-3.5 text-amber-600" /> Tersimpan di Perangkat (Belum Sync)
+                                </span>
+                              ) : (
+                                <span className="text-emerald-700 font-bold flex items-center gap-1">
+                                  <Check className="w-3.5 h-3.5" /> Terkirim ke Server Pengawas
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                          <div className="p-2.5 bg-indigo-50/70 border border-indigo-100 rounded-xl text-[11px] text-indigo-900 flex items-start gap-2 mt-1">
+                            <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                            <span>
+                              Nilai dan pembahasan jawaban benar/salah akan dipublikasikan oleh admin di <strong>Menu Nilai & Hasil</strong>.
+                            </span>
+                          </div>
                         </div>
                       </div>
-                      {canSelect && !st.isSubmitted && (
+
+                      <div className="mt-6 pt-4 border-t border-slate-200 space-y-2">
+                        {examState.isPendingSync && (
+                          <button
+                            type="button"
+                            onClick={handleManualSyncInDashboard}
+                            disabled={isSyncing}
+                            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                          >
+                            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                            <span>{isSyncing ? 'Menyinkronkan Jawaban...' : 'Sinkronkan Jawaban ke Server Sekarang'}</span>
+                          </button>
+                        )}
+
                         <button
                           type="button"
-                          onClick={() => setSelectedActiveExamId(ex.id)}
-                          className={`w-full py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                            isCurrentlySelected
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50'
-                          }`}
+                          onClick={() => viewStudentExamResult(exam.id)}
+                          className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
                         >
-                          {isCurrentlySelected ? 'Sedang Dipilih (Masukkan Token)' : 'Pilih & Kerjakan Ujian Ini'}
+                          <FileText className="w-4 h-4" />
+                          <span>Lihat Lembar Hasil Ujian</span>
                         </button>
-                      )}
+                      </div>
                     </div>
                   );
-                })}
-              </div>
+                }
+
+                if (isOpenAndActive) {
+                  return (
+                    <div
+                      key={exam.id}
+                      className="bg-white border-2 border-indigo-500 rounded-2xl p-6 shadow-sm flex flex-col justify-between relative overflow-hidden"
+                    >
+                      <div className="absolute top-0 right-0 bg-emerald-600 text-white text-[11px] font-bold px-3 py-1 rounded-bl-xl uppercase tracking-wider flex items-center gap-1">
+                        <span className="w-2 h-2 rounded-full bg-white"></span>
+                        Sedang Berlangsung
+                      </div>
+
+                      <div>
+                        <div className="text-xs font-semibold text-indigo-600 uppercase tracking-wider">
+                          SESI {sessionNumber} · {exam.gradeLevel}
+                        </div>
+                        <h3 className="text-xl font-bold text-slate-900 mt-1">{exam.subject}</h3>
+                        <p className="text-xs text-slate-500 mt-0.5">{exam.title}</p>
+
+                        <div className="mt-4 p-4 bg-indigo-50/50 border border-indigo-100 rounded-xl space-y-2 text-xs">
+                          <div className="flex justify-between items-center gap-2">
+                            <span className="text-slate-500">Tanggal Ujian</span>
+                            <span className="font-bold text-indigo-900 text-right">
+                              {formatExamDateId(exam.examDate, 'Hari Ini')}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-slate-500">Waktu Pelaksanaan</span>
+                            <span className="font-bold text-slate-800">
+                              {exam.startTime} - {exam.endTime} WIB
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-slate-500">Durasi Pengerjaan</span>
+                            <span className="font-mono font-semibold text-slate-800">
+                              {exam.durationMinutes} Menit
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-slate-500">Jumlah Soal</span>
+                            <span className="font-semibold text-slate-800">
+                              {exam.totalQuestions} Butir Pilihan Ganda
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-slate-500">Guru Pengampu</span>
+                            <span className="text-slate-800">{exam.teacherName}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Input Token & Start (Hanya melalui Aplikasi Ujian Android) */}
+                      <div className="mt-6 pt-4 border-t border-slate-200 space-y-3">
+                        {!isInsideExamApp() ? (
+                          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1.5">
+                            <div className="flex items-center gap-1.5 font-bold text-rose-800">
+                              <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+                              <span>Ujian Melalui Browser Web Dilarang</span>
+                            </div>
+                            <p className="text-[11px] leading-relaxed text-rose-800/90">
+                              Anda sedang membuka lewat browser web. Ujian <strong>hanya boleh dikerjakan melalui Aplikasi Ujian Android (APK Kiosk / Exambro)</strong> resmi sekolah. Silakan login lewat aplikasi di HP Android Anda.
+                            </p>
+                          </div>
+                        ) : (
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                              Masukkan Token Ujian (Dari Pengawas Ruang)
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <div className="relative flex-1">
+                                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                                <input
+                                  type="text"
+                                  maxLength={20}
+                                  value={enteredToken[exam.id] || ''}
+                                  onChange={e =>
+                                    setEnteredToken(prev => ({
+                                      ...prev,
+                                      [exam.id]: e.target.value.toUpperCase(),
+                                    }))
+                                  }
+                                  placeholder="Ketik Token..."
+                                  className="w-full pl-9 pr-3 py-2 text-sm font-mono font-bold tracking-widest uppercase bg-white border border-blue-200 rounded-lg focus:outline-hidden focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
+                                />
+                              </div>
+
+                              <button
+                                onClick={() => handleStartExam(exam)}
+                                className="flex items-center gap-1.5 px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors shadow-sm shadow-blue-600/20 cursor-pointer"
+                              >
+                                <span>Mulai Kerjakan</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+
+                            {tokenError[exam.id] && (
+                              <p className="text-[11px] text-rose-600 flex items-center gap-1 mt-1.5">
+                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                                <span>{tokenError[exam.id]}</span>
+                              </p>
+                            )}
+
+                            <div className="text-[11px] text-slate-400 mt-2 flex items-center justify-between">
+                              <span>
+                                Token Ujian Aktif: <strong className="font-mono text-indigo-700">{exam.token}</strong>
+                              </span>
+                              <span className="text-emerald-700 font-semibold">Siap Dikerjakan</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                }
+
+                // Locked card: belum waktunya / menunggu token aktif / waktu berakhir
+                return (
+                  <div
+                    key={exam.id}
+                    className="bg-slate-50 border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between opacity-95"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                          SESI {sessionNumber} · {exam.gradeLevel}
+                        </span>
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-slate-200 text-slate-700 flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-slate-500" />
+                          {isAfterTime
+                            ? 'Sesi Berakhir'
+                            : isTimeWindow && !exam.isTokenActive
+                            ? 'Menunggu Pengawas'
+                            : 'Belum Waktunya'}
+                        </span>
+                      </div>
+
+                      <h3 className="text-xl font-bold text-slate-900 mt-2">{exam.subject}</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">{exam.title}</p>
+
+                      <div className="mt-4 p-4 bg-white border border-slate-200 rounded-xl space-y-2 text-xs">
+                        <div className="flex justify-between items-center gap-2">
+                          <span className="text-slate-500">Tanggal Ujian</span>
+                          <span className="font-bold text-slate-800 text-right">
+                            {formatExamDateId(exam.examDate, 'Hari Ini')}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-500">Jadwal Sesi</span>
+                          <span className="font-semibold text-slate-800 font-mono">
+                            {exam.startTime} - {exam.endTime} WIB
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-500">Durasi Pengerjaan</span>
+                          <span className="font-mono font-semibold text-slate-800">
+                            {exam.durationMinutes} Menit
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-500">Jumlah Soal</span>
+                          <span className="font-semibold text-slate-800">
+                            {exam.totalQuestions} Butir Soal
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-500">Guru Pengampu</span>
+                          <span className="text-slate-800">{exam.teacherName}</span>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <span>
+                          {isAfterTime ? (
+                            <>
+                              Waktu jadwal sesi ujian (<strong>{exam.startTime} - {exam.endTime} WIB</strong>) telah berakhir. Hubungi proktor jika membutuhkan sesi susulan.
+                            </>
+                          ) : isTimeWindow && !exam.isTokenActive ? (
+                            <>
+                              Sudah masuk jam jadwal, menunggu pengawas ruang mengaktifkan <strong>Token Ujian</strong>.
+                            </>
+                          ) : (
+                            <>
+                              Sesi ujian ini <strong>belum dapat diakses</strong>. Token baru dapat digunakan pada pukul{' '}
+                              <strong>{exam.startTime} WIB</strong>.
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Locked Action */}
+                    <div className="mt-6 pt-4 border-t border-slate-200">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          disabled
+                          placeholder={isAfterTime ? 'Waktu sesi berakhir...' : 'Token belum aktif...'}
+                          className="flex-1 px-3 py-2 text-sm font-mono bg-slate-100 border border-slate-200 rounded-lg text-slate-400 cursor-not-allowed"
+                        />
+                        <button
+                          disabled
+                          className="flex items-center gap-1.5 px-4 py-2 bg-slate-200 text-slate-400 text-xs font-semibold rounded-lg cursor-not-allowed"
+                        >
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>
+                            {isAfterTime
+                              ? 'Selesai'
+                              : isTimeWindow && !exam.isTokenActive
+                              ? 'Belum Aktif'
+                              : 'Menunggu Waktu'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

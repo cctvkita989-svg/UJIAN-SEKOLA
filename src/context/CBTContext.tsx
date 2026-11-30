@@ -164,6 +164,8 @@ interface CBTContextType {
   resetAllData: () => void;
   clearTrialData: () => Promise<{ success: boolean; message: string }>;
   loadPasAndTrialPresets: () => Promise<{ addedExams: number; addedQuestions: number }>;
+  hasLoadedAllSessionsHistory: boolean;
+  loadAllExamSessionsFromFirestore: () => Promise<{ success: boolean; count: number; message: string }>;
 }
 
 export const CBT_STORAGE_VERSION = 'v21_real_students_roster';
@@ -680,13 +682,64 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const hasDoneInitialProgressSyncRef = useRef<Record<string, boolean>>({});
   const questionSyncTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
+  const [hasLoadedAllSessionsHistory, setHasLoadedAllSessionsHistory] = useState(false);
+
   // Firestore Sync Helpers for Multi-Device Real-Time Exam
   const syncSessionToFirestore = async (session: ExamSession) => {
     try {
-      const sanitizedSession = JSON.parse(JSON.stringify(session));
+      const inferredExamDate =
+        session.examDate ||
+        examsRef.current.find(e => e.id === session.examId)?.examDate ||
+        getTodayIsoDate();
+      const sanitizedSession = JSON.parse(
+        JSON.stringify({ ...session, examDate: inferredExamDate })
+      );
       await setDoc(doc(db, 'examSessions', session.id), sanitizedSession, { merge: true });
     } catch (e) {
       console.warn('[Firestore] Sync session note (device might be offline):', e);
+    }
+  };
+
+  const loadAllExamSessionsFromFirestore = async (): Promise<{
+    success: boolean;
+    count: number;
+    message: string;
+  }> => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return {
+        success: false,
+        count: 0,
+        message: 'Perangkat sedang offline. Aktifkan internet untuk memuat riwayat seluruh hari.',
+      };
+    }
+    try {
+      const snap = await getDocs(collection(db, 'examSessions'));
+      const loaded: ExamSession[] = snap.docs.map(d => d.data() as ExamSession);
+      setExamSessions(prev => {
+        const map = new Map<string, ExamSession>();
+        prev.forEach(s => map.set(s.id, s));
+        loaded.forEach(remote => {
+          const local = map.get(remote.id);
+          if (local && local.status === 'submitted' && remote.status !== 'submitted') {
+            return;
+          }
+          map.set(remote.id, remote);
+        });
+        return Array.from(map.values());
+      });
+      setHasLoadedAllSessionsHistory(true);
+      return {
+        success: true,
+        count: loaded.length,
+        message: `Berhasil memuat ${loaded.length} data sesi ujian dari seluruh hari (Hari 1–5).`,
+      };
+    } catch (e) {
+      console.warn('[Firestore] Load all examSessions error:', e);
+      return {
+        success: false,
+        count: 0,
+        message: 'Gagal memuat data sesi ujian dari Firestore.',
+      };
     }
   };
 
@@ -714,43 +767,11 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Throttled checkpoint sync for answers & question progress (initial 10s quick checkpoint, then every 4 minutes OR every 25 clicks)
+  // Local-only checkpoint buffering: answers & progress are persisted instantaneously in IndexedDB/localStorage
+  // and synced to Firestore in one batch when the student submits (saves >90% daily Firestore writes & reads).
   const scheduleAnswerSyncToFirestore = (session: ExamSession) => {
     dirtySessionRef.current = session;
     pendingAnswerClicksRef.current += 1;
-
-    if (pendingAnswerClicksRef.current >= 25) {
-      pendingAnswerClicksRef.current = 0;
-      if (answerSyncTimerRef.current) {
-        clearTimeout(answerSyncTimerRef.current);
-        answerSyncTimerRef.current = null;
-      }
-      if (typeof navigator === 'undefined' || navigator.onLine) {
-        dirtySessionRef.current = null;
-        hasDoneInitialProgressSyncRef.current[session.id] = true;
-        syncSessionToFirestore(session).then(() => {
-          offlineStorage.markAnswersSynced(session.id);
-        });
-      }
-      return;
-    }
-
-    if (answerSyncTimerRef.current) return;
-    const isInitial = !hasDoneInitialProgressSyncRef.current[session.id];
-    const delayMs = isInitial ? 10000 : 240000; // Initial 10s checkpoint, then every 4 minutes
-
-    answerSyncTimerRef.current = setTimeout(() => {
-      answerSyncTimerRef.current = null;
-      pendingAnswerClicksRef.current = 0;
-      const pending = dirtySessionRef.current;
-      if (pending && (typeof navigator === 'undefined' || navigator.onLine)) {
-        dirtySessionRef.current = null;
-        hasDoneInitialProgressSyncRef.current[pending.id] = true;
-        syncSessionToFirestore(pending).then(() => {
-          offlineStorage.markAnswersSynced(pending.id);
-        });
-      }
-    }, delayMs);
   };
 
   const clearScheduledAnswerSync = () => {
@@ -797,8 +818,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let syncedCount = 0;
 
     try {
-      // 1. Flush any dirty active session checkpoint first
-      if (dirtySessionRef.current) {
+      // 1. Only flush pending session if it has already been submitted (avoid intermediate in_progress writes)
+      if (dirtySessionRef.current && dirtySessionRef.current.status === 'submitted') {
         const pendingActive = dirtySessionRef.current;
         dirtySessionRef.current = null;
         await syncSessionToFirestore(pendingActive);
@@ -876,7 +897,11 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     const handleVisibilityOrPageHide = () => {
-      if ((document.visibilityState === 'hidden') && dirtySessionRef.current && navigator.onLine) {
+      if (
+        document.visibilityState === 'hidden' &&
+        dirtySessionRef.current?.status === 'submitted' &&
+        navigator.onLine
+      ) {
         const pending = dirtySessionRef.current;
         clearScheduledAnswerSync();
         syncSessionToFirestore(pending);
@@ -955,8 +980,26 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       };
 
-      const unsubExams = onSnapshot(collection(db, 'exams'), snap => {
+      const todayIso = getTodayIsoDate();
+      const examsSource =
+        currentUser.role === 'siswa'
+          ? query(collection(db, 'exams'), where('examDate', '==', todayIso))
+          : collection(db, 'exams');
+
+      const unsubExams = onSnapshot(examsSource, snap => {
         setIsOnline(true);
+        if (currentUser.role === 'siswa') {
+          if (snap.metadata.fromCache && snap.docs.length === 0 && typeof navigator !== 'undefined' && !navigator.onLine) {
+            return;
+          }
+          const todayExamsList = snap.docs.map(d => {
+            const examData = d.data() as Exam;
+            return { ...examData, id: examData.id || d.id };
+          });
+          setExams(todayExamsList);
+          return;
+        }
+
         const changes = snap.docChanges();
         if (changes.length > 0) {
           setExams(prev => {
@@ -1002,39 +1045,41 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }, handleStreamError)
           : () => {};
 
-      // Students subscribe ONLY to their own examSessions (prevents O(N^2) read explosion across 834 devices!)
-      const sessionsSource =
-        currentUser.role === 'siswa'
-          ? query(collection(db, 'examSessions'), where('studentId', '==', currentUser.id))
-          : collection(db, 'examSessions');
-
-      const unsubSessions = onSnapshot(sessionsSource, snap => {
-        setIsOnline(true);
-        const changes = snap.docChanges();
-        if (changes.length > 0) {
-          setExamSessions(prev => {
-            const map = new Map<string, ExamSession>();
-            prev.forEach(s => map.set(s.id, s));
-            changes.forEach(change => {
-              if (change.type === 'removed') {
-                map.delete(change.doc.id);
-              } else {
-                const remoteSession = change.doc.data() as ExamSession;
-                const localSession = map.get(remoteSession.id);
-                // Guard: never let stale remote 'in_progress' overwrite locally submitted session
-                if (localSession && localSession.status === 'submitted' && remoteSession.status !== 'submitted') {
-                  if (typeof navigator !== 'undefined' && navigator.onLine) {
-                    syncSessionToFirestore(localSession);
-                  }
-                  return;
+      // Staff (admin/guru) subscribe ONLY to today's examSessions during live proctoring (keeps daily reads flat across Days 1–5);
+      // Students subscribe ONLY to today's max 2 session docs in the dedicated effect below.
+      const unsubSessions =
+        currentUser.role !== 'siswa'
+          ? onSnapshot(
+              query(collection(db, 'examSessions'), where('examDate', '==', todayIso)),
+              snap => {
+                setIsOnline(true);
+                const changes = snap.docChanges();
+                if (changes.length > 0) {
+                  setExamSessions(prev => {
+                    const map = new Map<string, ExamSession>();
+                    prev.forEach(s => map.set(s.id, s));
+                    changes.forEach(change => {
+                      if (change.type === 'removed') {
+                        map.delete(change.doc.id);
+                      } else {
+                        const remoteSession = change.doc.data() as ExamSession;
+                        const localSession = map.get(remoteSession.id);
+                        if (localSession && localSession.status === 'submitted' && remoteSession.status !== 'submitted') {
+                          if (typeof navigator !== 'undefined' && navigator.onLine) {
+                            syncSessionToFirestore(localSession);
+                          }
+                          return;
+                        }
+                        map.set(remoteSession.id, remoteSession);
+                      }
+                    });
+                    return Array.from(map.values());
+                  });
                 }
-                map.set(remoteSession.id, remoteSession);
-              }
-            });
-            return Array.from(map.values());
-          });
-        }
-      }, handleStreamError);
+              },
+              handleStreamError
+            )
+          : () => {};
 
       const unsubBroadcasts = onSnapshot(query(collection(db, 'broadcasts'), limit(15)), snap => {
         setIsOnline(true);
@@ -1067,12 +1112,80 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [isAuthenticated, currentUser.id, currentUser.role]);
 
-  // For logged-in students, pre-fetch only currently 'ongoing' exam question bundles matching their grade (1 read per ongoing exam)
+  // Stable key for today's max 2 student exams so session listeners never re-subscribe on token toggles
+  const todayStudentExamIdsKey =
+    isAuthenticated && currentUser.role === 'siswa'
+      ? (() => {
+          const todayIso = getTodayIsoDate();
+          const studentKelas = currentUser.kelas || '';
+          const normalizeAgama = (a: string) => a.toLowerCase().replace('katholik', 'katolik').trim();
+          const studentAgamaNorm = normalizeAgama(currentUser.agama || 'Islam');
+          return exams
+            .filter(e => {
+              if (e.status === 'draft') return false;
+              if (e.examDate !== todayIso) return false;
+              if (e.requiredAgama && normalizeAgama(e.requiredAgama) !== studentAgamaNorm) return false;
+              if (studentKelas && e.targetClasses && e.targetClasses.length > 0 && !e.targetClasses.includes(studentKelas)) {
+                return false;
+              }
+              return true;
+            })
+            .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''))
+            .slice(0, 2)
+            .map(e => e.id)
+            .join('|');
+        })()
+      : '';
+
+  // For students, subscribe ONLY to today's max 2 examSession documents (never reads Day 1-4 history)
+  useEffect(() => {
+    if (!isAuthenticated || currentUser.role !== 'siswa' || !todayStudentExamIdsKey) return;
+    const examIds = todayStudentExamIdsKey.split('|').filter(Boolean);
+    const unsubs = examIds.map(examId => {
+      const sessionDocId = `ses-${currentUser.id}-${examId}`;
+      return onSnapshot(
+        doc(db, 'examSessions', sessionDocId),
+        snap => {
+          setIsOnline(true);
+          if (!snap.exists()) return;
+          const remoteSession = snap.data() as ExamSession;
+          setExamSessions(prev => {
+            const map = new Map<string, ExamSession>();
+            prev.forEach(s => map.set(s.id, s));
+            const localSession = map.get(remoteSession.id);
+            if (localSession && localSession.status === 'submitted' && remoteSession.status !== 'submitted') {
+              if (typeof navigator !== 'undefined' && navigator.onLine) {
+                syncSessionToFirestore(localSession);
+              }
+              return prev;
+            }
+            map.set(remoteSession.id, remoteSession);
+            return Array.from(map.values());
+          });
+        },
+        error => {
+          console.warn('[Firestore] Student session doc note:', error?.message || error);
+        }
+      );
+    });
+
+    return () => {
+      unsubs.forEach(u => u());
+    };
+  }, [isAuthenticated, currentUser.id, currentUser.role, todayStudentExamIdsKey]);
+
+  // For logged-in students, pre-fetch only today's currently 'ongoing' exam question bundles matching their grade & religion (1 read per ongoing exam)
   useEffect(() => {
     if (!isAuthenticated || currentUser.role !== 'siswa') return;
+    const todayIso = getTodayIsoDate();
     const studentKelas = currentUser.kelas || '';
+    const normalizeAgama = (a: string) => a.toLowerCase().replace('katholik', 'katolik').trim();
+    const studentAgamaNorm = normalizeAgama(currentUser.agama || 'Islam');
+
     exams.forEach(exam => {
       if (exam.status !== 'ongoing') return;
+      if (exam.examDate !== todayIso) return;
+      if (exam.requiredAgama && normalizeAgama(exam.requiredAgama) !== studentAgamaNorm) return;
       if (studentKelas && exam.targetClasses && exam.targetClasses.length > 0 && !exam.targetClasses.includes(studentKelas)) {
         return;
       }
@@ -1080,7 +1193,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         loadExamQuestionsFromFirestore(exam.id);
       }
     });
-  }, [isAuthenticated, currentUser.role, currentUser.kelas, exams]);
+  }, [isAuthenticated, currentUser.role, currentUser.kelas, currentUser.agama, exams]);
 
   // Exam timer countdown effect during active test (updates global examSessions every 15s to prevent 1s localStorage thrashing on Android)
   useEffect(() => {
@@ -2132,6 +2245,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       session = {
         id: `ses-${currentUser.id}-${examId}`,
         examId,
+        examDate: exam.examDate || getTodayIsoDate(),
         studentId: currentUser.id,
         studentName: currentUser.name,
         studentNisn: currentUser.nisn || '-',
@@ -2151,6 +2265,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } else {
       session = {
         ...session,
+        examDate: session.examDate || exam.examDate || getTodayIsoDate(),
         status: 'in_progress',
         currentQuestionNumber: session.currentQuestionNumber || 1,
         answeredCount: Object.values(session.answers || {}).filter(a => a.selectedOption !== '').length,
@@ -2269,18 +2384,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       activeExamTaking.currentQuestionIndex
     );
 
-    // Throttled cloud checkpoint (initial 10s, then every 4 minutes) or offline queue
-    if (typeof navigator !== 'undefined' && navigator.onLine) {
-      scheduleAnswerSyncToFirestore(updatedSession);
-    } else {
-      enqueueOfflineSync({
-        id: `ans-${updatedSession.id}-${questionId}-${Date.now()}`,
-        type: 'answer',
-        sessionId: updatedSession.id,
-        sessionData: updatedSession,
-        timestamp: Date.now(),
-      });
-    }
+    // Keep latest session buffered locally; all answers will be synced to Firestore upon final submit
+    scheduleAnswerSyncToFirestore(updatedSession);
   };
 
   const toggleAnswerDoubt = (questionId: string) => {
@@ -2325,17 +2430,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       activeExamTaking.currentQuestionIndex
     );
 
-    if (typeof navigator !== 'undefined' && navigator.onLine) {
-      scheduleAnswerSyncToFirestore(updatedSession);
-    } else {
-      enqueueOfflineSync({
-        id: `doubt-${updatedSession.id}-${questionId}-${Date.now()}`,
-        type: 'answer',
-        sessionId: updatedSession.id,
-        sessionData: updatedSession,
-        timestamp: Date.now(),
-      });
-    }
+    scheduleAnswerSyncToFirestore(updatedSession);
   };
 
   const setExamQuestionIndex = (index: number) => {
@@ -2402,10 +2497,9 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (isNowBlocked) {
       updateUser(currentUser.id, { statusLogin: 'terkunci' });
-    }
-
-    if (typeof navigator !== 'undefined' && navigator.onLine) {
-      syncSessionToFirestore(updatedSession);
+      if (typeof navigator !== 'undefined' && navigator.onLine) {
+        syncSessionToFirestore(updatedSession);
+      }
     }
   };
 
@@ -2453,10 +2547,9 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (isNowBlocked) {
       updateUser(currentUser.id, { statusLogin: 'terkunci' });
-    }
-
-    if (typeof navigator !== 'undefined' && navigator.onLine) {
-      syncSessionToFirestore(updatedSession);
+      if (typeof navigator !== 'undefined' && navigator.onLine) {
+        syncSessionToFirestore(updatedSession);
+      }
     }
   };
 
@@ -2522,12 +2615,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Periodic 4-Minute Progress Sync to Admin & Firestore (answered count + current question number)
+  // Periodic 4-Minute Local Progress Checkpoint (stored in memory/localStorage and pushed in bulk on submit)
   useEffect(() => {
     const status = activeExamTaking?.session?.status;
     if (status !== 'in_progress') return;
 
-    const pushProgressCheckpoint = () => {
+    const recordLocalProgressCheckpoint = () => {
       const latest = activeExamTakingRef.current;
       if (!latest || latest.session.status !== 'in_progress') return;
 
@@ -2557,24 +2650,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         lastActive: `Progres Soal No. ${currentQuestionNumber} (${answeredCount}/${totalQuestions})`,
       };
 
+      activeExamTakingRef.current = { ...latest, session: updatedSession };
       setActiveExamTaking(prev => (prev ? { ...prev, session: updatedSession } : null));
       setExamSessions(all => all.map(s => (s.id === updatedSession.id ? updatedSession : s)));
-
-      if (typeof navigator === 'undefined' || navigator.onLine) {
-        hasDoneInitialProgressSyncRef.current[updatedSession.id] = true;
-        syncSessionToFirestore(updatedSession);
-      } else {
-        enqueueOfflineSync({
-          id: `prog-${updatedSession.id}-${Date.now()}`,
-          type: 'answer',
-          sessionId: updatedSession.id,
-          sessionData: updatedSession,
-          timestamp: Date.now(),
-        });
-      }
     };
 
-    const intervalId = setInterval(pushProgressCheckpoint, 240000); // Every 4 minutes
+    const intervalId = setInterval(recordLocalProgressCheckpoint, 240000); // Record locally every 4 minutes
     return () => clearInterval(intervalId);
   }, [activeExamTaking?.session?.status]);
 
@@ -2934,6 +3015,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         resetAllData,
         clearTrialData,
         loadPasAndTrialPresets,
+        hasLoadedAllSessionsHistory,
+        loadAllExamSessionsFromFirestore,
         theme,
         setTheme,
       }}

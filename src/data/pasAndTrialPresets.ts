@@ -200,7 +200,7 @@ export function buildPasDraftExams(): Exam[] {
         gradeLevel: tier.label,
         targetClasses: tier.classes,
         durationMinutes: 90,
-        totalQuestions: bp.code === 'h1-ipa' && tier.key === 'viii' ? 20 : bp.totalQuestions,
+        totalQuestions: bp.totalQuestions,
         token,
         isTokenActive: false,
         dayLabel: bp.dayLabel,
@@ -501,6 +501,7 @@ export function buildTrialExamsAndQuestions(): {
 
 export function buildPasQuestionsMap(): Record<string, Question[]> {
   const ppknViiId = 'pas-draft-h1-ppkn-vii';
+  const ipaViiId = 'pas-draft-h1-ipa-vii';
   const ipaViiiId = 'pas-draft-h1-ipa-viii';
   const ipaIxId = 'pas-draft-h1-ipa-ix';
   const bigIxId = 'pas-draft-h4-big-ix';
@@ -510,7 +511,6 @@ export function buildPasQuestionsMap(): Record<string, Question[]> {
   const pktViiiId = 'pas-draft-h5-pkt-viii';
   const pktIxId = 'pas-draft-h5-pkt-ix';
   const P = 2.5; // 40 soal x 2.5 = 100
-  const P8 = 5; // 20 soal x 5 = 100
   const P9 = 10; // 30 soal x 10 = 300 (dinormalisasi ke skala 100)
 
   return {
@@ -986,6 +986,298 @@ export function buildPasQuestionsMap(): Record<string, Question[]> {
         P
       ),
     ],
+    [ipaViiId]: [
+      makePg(
+        ipaViiId,
+        1,
+        'Berikut ini yang termasuk besaran pokok adalah...',
+        ['Luas', 'Massa', 'Gaya', 'Percepatan'],
+        'B',
+        'Massa (satuan kg) merupakan salah satu dari 7 besaran pokok SI.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        2,
+        'Massa tepung yang ditimbang Heri adalah 3 kg. Satuan dari hasil penimbangan adalah...',
+        ['Massa', 'Kg', '2', 'Massa tepung'],
+        'B',
+        'Dalam hasil pengukuran "3 kg", massa adalah besaran, 3 adalah nilai, dan kg adalah satuannya.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        3,
+        'Berikut ini merupakan alat ukur panjang kecuali...',
+        ['Micrometer', 'Neraca', 'Mistar', 'Jangka sorong'],
+        'B',
+        'Neraca adalah alat ukur massa, sedangkan mikrometer, mistar, dan jangka sorong adalah alat ukur panjang.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        4,
+        'Berikut yang merupakan besaran turunan adalah...',
+        ['Jumlah zat', 'Suhu', 'Kuat arus', 'Energi'],
+        'D',
+        'Energi (satuan Joule) diturunkan dari besaran pokok massa, panjang, dan waktu.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        5,
+        'Nilai panjang kayu 1,2 m setara dengan...',
+        ['12 cm', '120 cm', '1.200 cm', '12.000 cm'],
+        'B',
+        '1,2 m × 100 = 120 cm.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        6,
+        'Zat yang merupakan contoh zat padat adalah...',
+        ['Kapur dan belerang', 'Gula dan air', 'Air dan oksigen', 'Oksigen dan belerang'],
+        'A',
+        'Kapur dan belerang berwujud padat pada suhu ruang.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        7,
+        'Salah satu ciri zat gas adalah...',
+        ['Bentuknya tetap', 'Volumenya tetap', 'Massanya tetap', 'Dapat mengisi seluruh ruangan'],
+        'D',
+        'Partikel gas bergerak bebas sehingga bentuk dan volumenya berubah mengikuti serta mengisi seluruh ruangan.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        8,
+        'Berikut ini yang termasuk unsur, kecuali...',
+        ['Belerang', 'Emas', 'Air', 'Tembaga'],
+        'C',
+        'Air (H₂O) adalah senyawa yang tersusun atas unsur hidrogen dan oksigen, bukan unsur tunggal.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        9,
+        'Penulisan 2H₂ menyatakan...',
+        ['2 molekul hidrogen', '2 atom hidrogen', '2 senyawa hidrogen', '4 molekul hidrogen'],
+        'D',
+        'Sesuai kunci jawaban pada naskah soal guru (D).',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        10,
+        'Proses pemisahan campuran dengan destilasi berdasarkan perbedaan...',
+        ['Titik leleh', 'Titik didih', 'kelarutan', 'ukuran partikel'],
+        'B',
+        'Destilasi (penyulingan) memisahkan campuran zat cair berdasarkan perbedaan titik didihnya.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        11,
+        'Suhu suatu zat menyatakan...',
+        [
+          'Jumlah molekul zat',
+          'Tingkat kenaikan volume zat',
+          'Tingkat panas atau dinginnya suatu benda',
+          'Tingkat pemuaian zat',
+        ],
+        'C',
+        'Suhu adalah besaran yang menyatakan derajat panas atau dinginnya suatu benda.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        12,
+        'Apabila termometer Kelvin menunjukkan suhu 343 K, maka termometer Celcius akan menunjukkan suhu...',
+        ['40°C', '50°C', '60°C', '70°C'],
+        'D',
+        'T(°C) = T(K) − 273 = 343 − 273 = 70°C.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        13,
+        'Dalam sistem internasional, skala suhu ditunjukkan dengan skala...',
+        ['Celcius', 'Fahrenheit', 'Reamur', 'Kelvin'],
+        'A',
+        'Sesuai kunci jawaban pada naskah soal guru (A).',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        14,
+        'Bentuk energi yang berpindah karena adanya perbedaan suhu disebut...',
+        ['Energi', 'Kalor', 'Kalor jenis', 'Usaha'],
+        'B',
+        'Kalor adalah energi panas yang berpindah dari benda bersuhu tinggi ke benda bersuhu lebih rendah.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        15,
+        'Zat cair pengisi termometer yang murah dan tidak berbahaya adalah...',
+        ['Raksa', 'Alkohol', 'spirtus', 'air'],
+        'B',
+        'Alkohol lebih murah, tidak beracun seperti raksa, dan mampu mengukur suhu rendah dengan baik.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        16,
+        'Jika air yang massanya 2 kg dinaikkan suhunya dari 30°C menjadi 100°C, jika kalor jenis air 4.200 J/kg°C maka kalor yang diterima oleh air adalah...',
+        ['8.400 J', '25.200 J', '588.000 J', '840.000 J'],
+        'C',
+        'Q = m × c × ΔT = 2 kg × 4.200 J/kg°C × (100 − 30)°C = 2 × 4.200 × 70 = 588.000 J.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        17,
+        'Pemuaian adalah...',
+        [
+          'Bertambahnya ukuran suatu benda karena perubahan suhu dari benda tersebut',
+          'Bertambahnya ukuran suatu benda karena perubahan unsur dari penyusunnya',
+          'Bertambahnya luas suatu benda karena menurunnya suhu benda',
+          'Berkurangnya suhu suatu benda akibat proses pembekuan',
+        ],
+        'A',
+        'Pemuaian adalah bertambahnya ukuran benda (panjang, luas, atau volume) akibat kenaikan/perubahan suhu.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        18,
+        'Bimetal akan melengkung ke arah koefisien muai panjang yang kecil apabila...',
+        ['didiamkan', 'didinginkan', 'dipanaskan', 'diberi pelumas'],
+        'C',
+        'Saat dipanaskan, logam berkoefisien muai besar memuai lebih panjang sehingga keping bimetal melengkung ke arah logam berkoefisien muai kecil.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        19,
+        'Bahan yang dapat menghantarkan panas dengan baik disebut...',
+        ['konduktor', 'isolator', 'semikonduktor', 'konduksi'],
+        'A',
+        'Konduktor adalah bahan yang dapat menghantarkan kalor/panas dengan baik (misalnya besi, aluminium, tembaga).',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        20,
+        'Jika kita berada di dekat api unggun maka kalor akan merambat dari api unggun ke tubuh kita melalui proses...',
+        ['konduksi dan konveksi', 'radiasi dan konveksi', 'radiasi dan konduksi', 'radiasi'],
+        'D',
+        'Panas api unggun merambat ke tubuh tanpa zat perantara secara langsung melalui pancaran (radiasi).',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        21,
+        'Sebuah benda bergerak lurus beraturan memerlukan waktu 4 sekon untuk menempuh lintasan sejauh 48 m, kecepatan benda tersebut adalah...',
+        ['10 m/s', '12 m/s', '40 m/s', '48 m/s'],
+        'B',
+        'Kecepatan v = s / t = 48 m / 4 s = 12 m/s.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        22,
+        'Menurut satuan internasional, satuan gaya adalah...',
+        ['Newton', 'Pascal', 'joule', 'kalori'],
+        'A',
+        'Dalam Sistem Internasional (SI), satuan gaya adalah Newton (N).',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        23,
+        'Nilai percepatan mobil yang sedang direm adalah...',
+        ['Nol', 'tidak tentu', 'positif', 'negatif'],
+        'A',
+        'Sesuai kunci jawaban pada naskah soal guru (A).',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        24,
+        'Mobil bergerak dengan kelajuan 80 km/jam. Jarak yang ditempuh mobil tersebut selama 30 menit sejauh...',
+        ['40 km', '45 km', '60 km', '160 km'],
+        'A',
+        '30 menit = 0,5 jam, sehingga jarak s = v × t = 80 km/jam × 0,5 jam = 40 km.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        25,
+        'Perhatikan pernyataan-pernyataan berikut:\n1. Benda dilepaskan di bidang miring yang licin\n2. Buah kelapa yang jatuh dari pohonnya\n3. Benda yang dilempar vertikal ke atas\n4. Bola yang menggelinding di atas pasir\n5. Mobil melaju dengan percepatan berubah\nContoh gerak dipercepat beraturan ialah...',
+        ['1 dan 2', '2 dan 5', '3 dan 4', '4 dan 5'],
+        'A',
+        'Benda jatuh bebas (2) dan meluncur pada bidang miring licin (1) mengalami GLBB dipercepat.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        26,
+        'Hukum gerak Newton dapat menjelaskan semua aspek tentang...',
+        ['Kehidupan manusia', 'Gerak benda', 'Gerak penari', 'Kehidupan tumbuhan'],
+        'B',
+        'Hukum I, II, dan III Newton menjelaskan hubungan gaya dan gerak benda.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        27,
+        'Hukum I Newton membahas tentang...',
+        ['Percepatan benda', 'Kelembaman benda', 'Gaya aksi reaksi', 'Gerak melingkar'],
+        'B',
+        'Hukum I Newton dikenal sebagai hukum inersia atau kelembaman benda.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        28,
+        'Di bawah ini yang termasuk gerak lurus berubah beraturan adalah...',
+        [
+          'Kereta api yang sedang melaju',
+          'Mobil yang sedang parkir',
+          'Orang yang berlari tetap',
+          'Buah kelapa yang jatuh dari pohon',
+        ],
+        'A',
+        'Sesuai kunci jawaban pada naskah soal guru (A).',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        29,
+        'Sebuah motor bergerak dengan percepatan 4 m/s². Jika massa mobil 375 kg, besar gaya yang bekerja pada mobil adalah...',
+        ['375 N', '750 N', '1.500 N', '6.000 N'],
+        'C',
+        'Berdasarkan Hukum II Newton: F = m × a = 375 kg × 4 m/s² = 1.500 N.',
+        P9
+      ),
+      makePg(
+        ipaViiId,
+        30,
+        'Benda dikatakan bergerak apabila...',
+        [
+          'Mengalami perubahan kedudukan terhadap titik acuan',
+          'Mengalami perubahan tempat',
+          'Memiliki kecepatan konstan',
+          'Berada di suatu tempat',
+        ],
+        'A',
+        'Suatu benda dikatakan bergerak jika posisinya/kedudukannya berubah terhadap titik acuan tertentu.',
+        P9
+      ),
+    ],
     [ipaViiiId]: [
       makePg(
         ipaViiiId,
@@ -998,8 +1290,8 @@ export function buildPasQuestionsMap(): Record<string, Question[]> {
           'Protein, karbohidrat, dan lemak',
         ],
         'D',
-        'Zat makanan penghasil energi (kalori) bagi tubuh adalah karbohidrat, protein, dan lemak.',
-        P8
+        'Zat makanan penghasil energi (kalori) bagi tubuh adalah protein, karbohidrat, dan lemak.',
+        P9
       ),
       makePg(
         ipaViiiId,
@@ -1013,47 +1305,29 @@ export function buildPasQuestionsMap(): Record<string, Question[]> {
         ],
         'D',
         'Reagen Biuret berubah warna menjadi ungu apabila bahan makanan positif mengandung protein.',
-        P8
+        P9
       ),
       makePg(
         ipaViiiId,
         3,
-        'Saat berpuasa kadar gula dalam darah menjadi rendah. Makanan yang paling cocok untuk segera memulihkan kondisi tubuh adalah...',
-        ['Telur', 'Air putih', 'Kurma', 'Daging'],
-        'C',
-        'Kurma mengandung gula sederhana alami yang cepat diserap tubuh untuk memulihkan kadar glukosa darah.',
-        P8
+        'Vitamin berikut yang berperan penting dalam pembekuan darah dan banyak ditemukan pada sayuran hijau seperti brokoli dan bayam adalah...',
+        ['Vitamin C', 'Vitamin K', 'Vitamin B12', 'Vitamin A'],
+        'B',
+        'Vitamin K berperan penting membantu proses pembekuan darah dan banyak terdapat pada sayuran hijau.',
+        P9
       ),
       makePg(
         ipaViiiId,
         4,
-        'Seorang remaja putri berusia 14 tahun, dengan aktivitas fisik sedang, membutuhkan asupan energi yang cukup untuk pertumbuhan dan kegiatan sehari-hari. Nutrien utama yang menjadi sumber energi terbesar bagi tubuh adalah...',
-        ['Vitamin', 'Mineral', 'Karbohidrat dan lemak', 'Air'],
-        'C',
-        'Karbohidrat dan lemak merupakan sumber energi utama terbesar bagi aktivitas tubuh manusia.',
-        P8
-      ),
-      makePg(
-        ipaViiiId,
-        5,
-        'Vitamin berikut yang berperan penting dalam pembekuan darah dan banyak ditemukan pada sayuran hijau seperti brokoli dan bayam adalah...',
-        ['Vitamin C', 'Vitamin K', 'Vitamin B12', 'Vitamin A'],
-        'B',
-        'Vitamin K berperan penting membantu pembentukan protrombin dalam proses pembekuan darah.',
-        P8
-      ),
-      makePg(
-        ipaViiiId,
-        6,
         'Penyakit yang diakibatkan oleh kekurangan yodium dalam makanan dan adanya kandungan kapur yang tinggi pada air minum dinamakan...',
         ['Rabun Senja', 'Merasmus', 'Penyakit Gondok', 'Kwasiorkor'],
         'C',
         'Kekurangan yodium menyebabkan pembengkakan kelenjar tiroid yang dikenal sebagai penyakit gondok.',
-        P8
+        P9
       ),
       makePg(
         ipaViiiId,
-        7,
+        5,
         'Urutan saluran pencernaan manusia yang benar adalah...',
         [
           'Mulut, kerongkongan, lambung, usus halus, usus besar dan anus',
@@ -1063,108 +1337,57 @@ export function buildPasQuestionsMap(): Record<string, Question[]> {
         ],
         'A',
         'Saluran pencernaan manusia berurutan dari mulut → kerongkongan → lambung → usus halus → usus besar → anus.',
-        P8
+        P9
       ),
       makePg(
         ipaViiiId,
-        8,
+        6,
         'Proses perubahan makanan dari ukuran besar menjadi ukuran kecil dengan bantuan gigi disebut pencernaan makanan secara...',
         ['Kimiawi', 'Intrasel', 'Mekanis', 'Ekstrasel'],
         'C',
         'Penghalusan ukuran makanan secara fisik oleh gigi di rongga mulut disebut pencernaan mekanis.',
-        P8
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        7,
+        'Enzim yang berfungsi untuk mengubah lemak menjadi gliserol yaitu...',
+        ['Lipase', 'Amilase', 'Renin', 'Tripsin'],
+        'A',
+        'Enzim lipase memecah lemak menjadi asam lemak dan gliserol.',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        8,
+        'Organ pada sistem peredaran darah manusia yang berfungsi memompa darah ke seluruh tubuh adalah...',
+        ['Paru-paru', 'Ginjal', 'Hati', 'Jantung'],
+        'D',
+        'Jantung berfungsi memompa darah ke seluruh tubuh melalui pembuluh darah.',
+        P9
       ),
       makePg(
         ipaViiiId,
         9,
-        'Enzim yang berfungsi untuk mengubah lemak menjadi gliserol yaitu...',
-        ['Lipase', 'Amilase', 'Renin', 'Tripsin'],
-        'A',
-        'Enzim lipase memecah lemak (lipid) menjadi asam lemak dan gliserol.',
-        P8
-      ),
-      makePg(
-        ipaViiiId,
-        10,
-        'Kadar air dari sisa makanan diatur oleh...',
-        ['Poros usus', 'Usus besar', 'Usus halus', 'Usus dua belas jari'],
-        'B',
-        'Usus besar (kolon) berfungsi menyerap dan mengatur kadar air pada sisa makanan sebelum menjadi feses.',
-        P8
-      ),
-      makePg(
-        ipaViiiId,
-        11,
-        'Berikut ini yang bukan merupakan fungsi darah adalah...',
-        [
-          'mengangkut sisa hasil metabolisme',
-          'meneruskan rangsang dari lingkungan',
-          'membunuh kuman yang masuk ke dalam tubuh',
-          'mengangkut oksigen dan karbon dioksida',
-        ],
-        'B',
-        'Meneruskan rangsang dari lingkungan merupakan fungsi sistem saraf, bukan fungsi darah.',
-        P8
-      ),
-      makePg(
-        ipaViiiId,
-        12,
         'Jenis sel darah yang berfungsi dalam proses pembekuan darah adalah...',
         ['sel darah merah', 'plasma darah', 'keping darah', 'sel darah putih'],
         'C',
         'Keping darah (trombosit) berperan utama dalam proses pembekuan darah saat terjadi luka.',
-        P8
+        P9
       ),
       makePg(
         ipaViiiId,
-        13,
-        'Tangan Nia terluka saat memotong wortel, lalu dengan cepat dia menutup luka dengan ibu jarinya. Beberapa saat kemudian lukanya tidak berdarah lagi. Bagian darah yang berperan dalam penutupan luka tersebut adalah...',
-        [
-          'serum dan fibrinogen',
-          'fibrinogen dan keping darah',
-          'keping darah dan plasma darah',
-          'plasma darah dan serum',
-        ],
-        'B',
-        'Keping darah (trombosit) bersama protein fibrinogen membentuk benang fibrin untuk menutup luka.',
-        P8
-      ),
-      makePg(
-        ipaViiiId,
-        14,
+        10,
         'Peredaran darah yang aliran darahnya dari jantung ke seluruh tubuh dan kembali ke jantung disebut peredaran darah...',
         ['besar', 'tertutup', 'tunggal', 'rangkap'],
         'A',
         'Peredaran darah besar (sistemik) mengalirkan darah dari jantung ke seluruh tubuh lalu kembali ke jantung.',
-        P8
+        P9
       ),
       makePg(
         ipaViiiId,
-        15,
-        'Fungsi proses pernapasan bagi tubuh adalah sebagai berikut, kecuali...',
-        [
-          'memasukkan oksigen',
-          'menghasilkan energi untuk oksidasi makanan',
-          'merawat alat peredaran darah',
-          'mengeluarkan sisa oksidasi, yaitu karbondioksida',
-        ],
-        'C',
-        'Merawat alat peredaran darah bukan termasuk fungsi langsung dari proses pernapasan.',
-        P8
-      ),
-      makePg(
-        ipaViiiId,
-        16,
-        'Berikut ini nama organ penyusun sistem pernapasan pada manusia:\n1) rongga hidung\n2) alveolus\n3) bronkus\n4) Faring\n5) bronkiolus\nUrutan yang benar masuknya udara pernapasan adalah...',
-        ['1-2-3-4-5', '1-4-3-5-2', '2-3-4-5-1', '1-3-4-5-2'],
-        'B',
-        'Alur masuknya udara pernapasan sesuai opsi yang tersedia: rongga hidung (1) → faring (4) → bronkus (3) → bronkiolus (5) → alveolus (2).',
-        P8
-      ),
-      makePg(
-        ipaViiiId,
-        17,
-        'Proses bernapas dibedakan antara pernapasan dada dan pernapasan perut. Pada pernapasan dada yang berkontraksi adalah otot-otot...',
+        11,
+        'Proses bernafas dibedakan antara pernafasan dada dan pernafasan perut. Pada pernafasan dada yang berkontraksi adalah otot-otot...',
         [
           'Antar rusuk dan diafragma',
           'Diafragma dan pengangkat rusuk',
@@ -1173,34 +1396,190 @@ export function buildPasQuestionsMap(): Record<string, Question[]> {
         ],
         'D',
         'Pernapasan dada digerakkan oleh kontraksi otot antartulang rusuk dan otot pengangkat rusuk.',
-        P8
+        P9
       ),
       makePg(
         ipaViiiId,
-        18,
+        12,
         'Organ pernapasan yang berperan sebagai alat penyaring dan penghangat adalah...',
         ['Bronkiolus', 'Bronkus', 'Hidung', 'Trakea'],
         'C',
         'Rongga hidung memiliki rambut hidung dan selaput lendir untuk menyaring debu serta menghangatkan udara.',
-        P8
+        P9
       ),
       makePg(
         ipaViiiId,
-        19,
-        'Udara yang didapatkan pada saat kita menghembuskan napas sekuat-kuatnya disebut udara...',
-        ['Komplementer', 'Tidal', 'Suplementer', 'Residu'],
-        'D',
-        'Sesuai kunci jawaban pada naskah soal guru (D).',
-        P8
-      ),
-      makePg(
-        ipaViiiId,
-        20,
+        13,
         'Gangguan pernapasan yang biasanya disebabkan karena terlalu banyak merokok adalah...',
         ['Kanker paru-paru', 'Pneumonia', 'Salesma', 'Dipteri'],
         'A',
         'Zat karsinogenik dalam asap rokok meningkatkan risiko kanker paru-paru secara signifikan.',
-        P8
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        14,
+        'Organ ekskresi pada manusia yang berfungsi menyaring darah untuk menghasilkan urin adalah...',
+        ['Paru-paru', 'Kulit', 'Ginjal', 'Hati'],
+        'C',
+        'Ginjal menyaring darah (filtrasi) pada nefron untuk menghasilkan urin.',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        15,
+        'Seorang anak mendorong meja dengan gaya 50 N sehingga meja berpindah sejauh 2 meter. Besar usaha yang dilakukan anak tersebut adalah...',
+        ['25 Joule', '50 Joule', '100 Joule', '200 Joule'],
+        'C',
+        'Usaha W = F × s = 50 N × 2 m = 100 Joule.',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        16,
+        'Energi yang dimiliki oleh benda karena gerakannya disebut energi...',
+        ['Potensial', 'Kimia', 'Kinetik', 'Panas'],
+        'C',
+        'Energi kinetik adalah energi yang dimiliki benda yang sedang bergerak (Ek = 1/2 m v²).',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        17,
+        'Perhatikan pernyataan berikut:\n(1) Seseorang mendorong tembok sekuat tenaga, tetapi tembok tidak bergerak.\n(2) Seorang pekerja mengangkat karung beras lalu diam tak bergerak.\n(3) Sebuah mobil bergerak di jalan datar dengan gerak lurus berubah beraturan.\n(4) Seorang anak menarik mainan di lantai sejauh 5 meter.\nPernyataan yang menunjukkan adanya usaha dalam konsep fisika adalah nomor...',
+        ['(1) dan (2)', '(2) dan (3)', '(3) dan (4)', '(1) dan (4)'],
+        'C',
+        'Dalam fisika, usaha terjadi apabila ada gaya dan perpindahan (W = F × s), yakni pada pernyataan (3) dan (4).',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        18,
+        'Manfaat utama menggunakan pesawat sederhana adalah...',
+        [
+          'Mengurangi energi yang dibutuhkan',
+          'Mempersulit pekerjaan',
+          'Mempermudah pekerjaan',
+          'Mengganti sumber energi',
+        ],
+        'C',
+        'Pesawat sederhana mempermudah pekerjaan manusia dengan memperbesar gaya, mengubah arah gaya, atau menambah jarak/kecepatan.',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        19,
+        'Sebuah katrol majemuk memiliki 4 tali dan katrol yang menopang beban. Berapakah keuntungan mekanis (KM) ideal dari katrol majemuk tersebut?',
+        ['1', '2', '4', '8'],
+        'C',
+        'Keuntungan mekanis ideal katrol majemuk sama dengan jumlah tali penopang beban, yaitu 4.',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        20,
+        'Besarnya daya yang dibutuhkan untuk memindahkan energi sebesar 80 Joule selama 0,1 sekon adalah...',
+        ['0,8 watt', '8 watt', '80 watt', '800 watt'],
+        'D',
+        'Daya P = W / t = 80 J / 0,1 s = 800 watt.',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        21,
+        'Perhatikan gambar katrol tetap di bawah!\nUntuk mengangkat beban katrol, gaya yang diperlukan adalah...',
+        ['50 Newton', '100 Newton', '200 Newton', '3000 Newton'],
+        'B',
+        'Katrol tetap memiliki keuntungan mekanis KM = 1, sehingga gaya kuasa F sama dengan berat beban W = 100 Newton.',
+        P9,
+        '/assets/questions/ipa-viii-q21-katrol.png'
+      ),
+      makePg(
+        ipaViiiId,
+        22,
+        'Tekanan adalah besarnya gaya yang bekerja pada setiap satuan...',
+        ['Volume', 'Massa', 'Luas permukaan', 'Ketinggian'],
+        'C',
+        'Tekanan dirumuskan P = F / A, yaitu besarnya gaya yang bekerja tiap satuan luas permukaan.',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        23,
+        'Sebuah benda memiliki berat 50 N. Jika luas alas benda yang menyentuh permukaan adalah 0,5 m², maka tekanan yang dihasilkan benda tersebut adalah...',
+        ['10 Pa', '25 Pa', '100 Pa', '250 Pa'],
+        'C',
+        'Tekanan P = F / A = 50 N / 0,5 m² = 100 Pa.',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        24,
+        'Agar tekanan yang dihasilkan suatu benda pada permukaan menjadi besar, maka...',
+        [
+          'Gaya diperkecil dan luas permukaan diperbesar',
+          'Gaya diperbesar dan luas permukaan diperkecil',
+          'Gaya diperkecil dan luas permukaan diperkecil',
+          'Gaya diperbesar dan luas permukaan diperbesar',
+        ],
+        'B',
+        'Karena P = F / A, tekanan menjadi besar apabila gaya (F) diperbesar dan luas bidang tekan (A) diperkecil.',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        25,
+        'Prinsip yang menyatakan bahwa tekanan yang diberikan pada zat cair dalam ruang tertutup akan diteruskan ke segala arah dengan sama besar adalah...',
+        ['Hukum Archimedes', 'Hukum Boyle', 'Hukum Pascal', 'Hukum Newton'],
+        'C',
+        'Pernyataan tersebut merupakan bunyi Hukum Pascal.',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        26,
+        'Sebuah dongkrak hidrolik memiliki luas penampang kecil 0,002 m² dan luas penampang besar 0,2 m². Jika pada penampang kecil diberikan gaya 50 N, gaya yang dihasilkan pada penampang besar adalah...',
+        ['500 N', '5.000 N', '50.000 N', '500.000 N'],
+        'B',
+        'F2 = F1 × (A2 / A1) = 50 N × (0,2 / 0,002) = 50 × 100 = 5.000 N.',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        27,
+        'Alat berikut yang prinsip kerjanya tidak berdasarkan Hukum Pascal adalah...',
+        ['Rem hidrolik pada mobil', 'Dongkrak hidrolik', 'Pompa ban sepeda', 'Lift hidrolik'],
+        'C',
+        'Pompa ban sepeda bekerja berdasarkan tekanan udara/gas (Hukum Boyle), bukan Hukum Pascal pada zat cair.',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        28,
+        'Alat yang digunakan untuk mengukur tekanan pada gas adalah...',
+        ['anemometer', 'barometer', 'manometer alkohol', 'dinamometer'],
+        'B',
+        'Sesuai kunci jawaban pada naskah soal guru (B. barometer).',
+        P9
+      ),
+      makePg(
+        ipaViiiId,
+        29,
+        'Posisi ikan dalam suatu kolam terlihat seperti posisi berikut:\nTekanan hidrostatis yang dialami ikan tersebut adalah... N/m²',
+        ['1.000', '2.000', '3.000', '4.000'],
+        'A',
+        'Kedalaman ikan dari permukaan h = 30 cm − 20 cm = 10 cm = 0,1 m. Ph = ρ × g × h = 1000 × 10 × 0,1 = 1.000 N/m².',
+        P9,
+        '/assets/questions/ipa-viii-q29-ikan.png'
+      ),
+      makePg(
+        ipaViiiId,
+        30,
+        'Ketinggian kota A adalah 400 m di atas permukaan laut. Perkiraan tekanan udara pada tempat A adalah...',
+        ['72 cmHg', '80 cmHg', '82 cmHg', '90 cmHg'],
+        'A',
+        'Setiap naik 100 m tekanan udara turun 1 cmHg: P = 76 cmHg − (400 / 100) cmHg = 72 cmHg.',
+        P9
       ),
     ],
     [ipaIxId]: [

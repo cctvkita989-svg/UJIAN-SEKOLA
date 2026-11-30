@@ -1680,7 +1680,10 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     for (const [examId, presetQList] of Object.entries(allPresetQuestions)) {
       const localList = currentQuestions[examId];
-      if (localList && localList.length > 0) {
+      const isLegacyIpaViii =
+        examId === 'pas-draft-h1-ipa-viii' &&
+        Boolean(localList && localList.length === 20);
+      if (localList && localList.length > 0 && !isLegacyIpaViii) {
         cloudQuestionCounts.set(examId, localList.length);
         continue;
       }
@@ -1690,7 +1693,11 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const snap = await getDoc(doc(db, 'examQuestions', examId));
           if (snap.exists()) {
             const data = snap.data() as { questions?: Question[] };
-            if (Array.isArray(data.questions) && data.questions.length > 0) {
+            const cloudIsLegacyIpaViii =
+              examId === 'pas-draft-h1-ipa-viii' &&
+              Array.isArray(data.questions) &&
+              data.questions.length === 20;
+            if (Array.isArray(data.questions) && data.questions.length > 0 && !cloudIsLegacyIpaViii) {
               cloudHasQuestions = true;
               questionsFromCloud.push([examId, data.questions]);
               cloudQuestionCounts.set(examId, data.questions.length);
@@ -1755,7 +1762,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             e.publishAnswers === undefined ||
             needsDateUpdate ||
             needsStatusUpdate ||
-            (e.id === 'pas-draft-h1-ipa-viii' && e.totalQuestions !== 20 && effectiveQCount <= 20)
+            (e.id === 'pas-draft-h1-ipa-viii' && e.totalQuestions !== 30)
           );
         }
         return false;
@@ -1775,8 +1782,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : 'draft';
         return {
           ...e,
-          ...(e.id === 'pas-draft-h1-ipa-viii' && effectiveQCount <= 20
-            ? { totalQuestions: 20 }
+          ...(e.id === 'pas-draft-h1-ipa-viii'
+            ? { totalQuestions: 30 }
             : {}),
           ...(preset?.examDate ? { examDate: preset.examDate } : {}),
           status: desiredStatus,
@@ -1803,7 +1810,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       });
       questionsToWrite.forEach(([examId, qList]) => {
-        if (!next[examId] || next[examId].length === 0) {
+        if (!next[examId] || next[examId].length === 0 || (examId === 'pas-draft-h1-ipa-viii' && next[examId].length === 20)) {
           next[examId] = qList;
         }
       });
@@ -1834,7 +1841,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     try {
-      localStorage.setItem('educbt_pas_trial_seeded_v9', 'true');
+      localStorage.setItem('educbt_pas_trial_seeded_v11', 'true');
     } catch {}
 
     const addedQuestionsCount = questionsToWrite.reduce((acc, [, qList]) => acc + qList.length, 0);
@@ -1848,7 +1855,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (!isAuthenticated || currentUser.role !== 'admin') return;
     try {
-      if (localStorage.getItem('educbt_pas_trial_seeded_v9') === 'true') return;
+      if (localStorage.getItem('educbt_pas_trial_seeded_v11') === 'true') return;
     } catch {
       return;
     }

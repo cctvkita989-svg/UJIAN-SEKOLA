@@ -7,19 +7,23 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
 export const auth = getAuth(app);
 
-// Use initializeFirestore with experimentalForceLongPolling and experimentalAutoDetectLongPolling
-// to prevent WebChannelConnection stream transport errors in proxy/cloud run environments.
+// Use initializeFirestore with experimentalForceLongPolling (must NOT be combined with
+// experimentalAutoDetectLongPolling, which throws INVALID_ARGUMENT in Firestore SDK v13)
+// to prevent WebChannelConnection stream transport errors in proxy/Cloud Run/WebView environments.
 let firestoreDb;
 try {
   firestoreDb = initializeFirestore(
     app,
-    {
-      experimentalForceLongPolling: true,
-      experimentalAutoDetectLongPolling: true,
-    },
+    typeof window !== 'undefined'
+      ? {
+          experimentalForceLongPolling: true,
+          experimentalLongPollingOptions: { timeoutSeconds: 25 },
+        }
+      : {},
     firebaseConfig.firestoreDatabaseId || undefined
   );
-} catch {
+} catch (err) {
+  console.warn('[Firebase] initializeFirestore fallback:', err);
   firestoreDb = firebaseConfig.firestoreDatabaseId
     ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
     : getFirestore(app);

@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { ExamSession, User, AttendanceStatus } from '../../types/cbt';
 import { AttendanceStatusModal } from '../common/AttendanceStatusModal';
+import { PaginationBar } from '../common/PaginationBar';
 
 export interface ProctorConsoleProps {
   initialExamId?: string;
@@ -75,6 +76,11 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
   const [quickExtendMinutes, setQuickExtendMinutes] = useState<number>(10);
   const [activeSubTab, setActiveSubTab] = useState<'seatmap' | 'sessions' | 'audio' | 'broadcast'>('seatmap');
   const [seatPage, setSeatPage] = useState<number>(1);
+  const [seatsPerPage, setSeatsPerPage] = useState<number>(24);
+  const [sessionsPage, setSessionsPage] = useState<number>(1);
+  const [audioPage, setAudioPage] = useState<number>(1);
+  const [audioNotesPage, setAudioNotesPage] = useState<number>(1);
+  const [broadcastPage, setBroadcastPage] = useState<number>(1);
   const [detailModalStudentId, setDetailModalStudentId] = useState<string | null>(null);
 
   const students = useMemo(() => users.filter(u => u.role === 'siswa'), [users]);
@@ -505,53 +511,47 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
           </div>
         )}
 
-        {/* FILTERS TOOLBAR: RUANG KELAS UJIAN (SATU FILTER TUNGGAL) */}
+        {/* FILTERS TOOLBAR: RUANG KELAS UJIAN (DROPDOWN RAPI) */}
         <div className="mt-4 pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-            <span className="text-xs font-semibold text-slate-700 flex items-center gap-1 mr-1">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <span className="text-xs font-semibold text-slate-700 flex items-center gap-1 whitespace-nowrap">
               <Building2 className="w-3.5 h-3.5 text-indigo-600" /> Ruang Kelas:
             </span>
-            <button
-              onClick={() => setSelectedClass('ALL')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                selectedClass === 'ALL'
-                  ? 'bg-indigo-600 text-white font-bold shadow-2xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
+            <select
+              value={selectedClass}
+              onChange={e => {
+                setSelectedClass(e.target.value);
+                setSeatPage(1);
+                setSessionsPage(1);
+                setAudioPage(1);
+              }}
+              className="py-1.5 px-3 text-xs border border-slate-300 rounded-lg bg-white font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-indigo-500"
             >
-              Semua Ruang Kelas ({students.length})
-            </button>
-            {dynamicClasses.map(cls => {
-              const stat = classNoiseStats.find(s => s.className === cls);
-              const isLoud = stat?.isNoisiest || (stat && stat.avgDb >= 45);
-              const isWarning = stat && stat.avgDb >= 38 && stat.avgDb < 45;
-
-              return (
-                <button
-                  key={cls}
-                  onClick={() => setSelectedClass(cls)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                    selectedClass === cls
-                      ? 'bg-indigo-600 text-white font-bold shadow-2xs'
-                      : isLoud
-                      ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold'
-                      : isWarning
-                      ? 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  <span>Ruang {cls}</span>
-                  {stat && stat.avgDb > 0 && (
-                    <span className={`text-[10px] font-mono px-1 rounded ${
-                      selectedClass === cls ? 'bg-indigo-800 text-white' : 'text-slate-500'
-                    }`}>
-                      {stat.avgDb}dB
-                    </span>
-                  )}
-                  {isLoud && <Flame className="w-3 h-3 text-rose-500 animate-pulse" />}
-                </button>
-              );
-            })}
+              <option value="ALL">Semua Ruang Kelas ({students.length} Siswa)</option>
+              {dynamicClasses.map(cls => {
+                const stat = classNoiseStats.find(s => s.className === cls);
+                const dbSuffix = stat && stat.avgDb > 0 ? ` · ${stat.avgDb}dB` : '';
+                return (
+                  <option key={cls} value={cls}>
+                    Ruang {cls} ({stat?.studentCount ?? 0} siswa{dbSuffix})
+                  </option>
+                );
+              })}
+            </select>
+            {selectedClass !== 'ALL' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedClass('ALL');
+                  setSeatPage(1);
+                  setSessionsPage(1);
+                  setAudioPage(1);
+                }}
+                className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium cursor-pointer whitespace-nowrap"
+              >
+                Reset Ruang
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
@@ -561,7 +561,12 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                 type="text"
                 placeholder="Cari nama, NISN, atau kelas..."
                 value={searchStudent}
-                onChange={e => setSearchStudent(e.target.value)}
+                onChange={e => {
+                  setSearchStudent(e.target.value);
+                  setSeatPage(1);
+                  setSessionsPage(1);
+                  setAudioPage(1);
+                }}
                 className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
@@ -609,7 +614,6 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
 
           {/* GRID COMPUTER SEATS */}
           {(() => {
-            const seatsPerPage = 60;
             const totalSeatPages = Math.max(1, Math.ceil(filteredStudents.length / seatsPerPage));
             const currentSeatPage = Math.min(seatPage, totalSeatPages);
             const pagedStudents = filteredStudents.slice((currentSeatPage - 1) * seatsPerPage, currentSeatPage * seatsPerPage);
@@ -835,35 +839,17 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
             })}
           </div>
 
-          {/* Seat Pagination if more than 60 Seats */}
-          {totalSeatPages > 1 && (
-            <div className="flex items-center justify-between pt-4 border-t border-slate-200 text-xs text-slate-600">
-              <div>
-                Menampilkan meja <span className="font-bold font-mono">{(currentSeatPage - 1) * seatsPerPage + 1}</span> s/d{' '}
-                <span className="font-bold font-mono">{Math.min(currentSeatPage * seatsPerPage, filteredStudents.length)}</span> dari{' '}
-                <span className="font-bold font-mono">{filteredStudents.length}</span> meja siswa
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => setSeatPage(prev => Math.max(1, prev - 1))}
-                  disabled={currentSeatPage <= 1}
-                  className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                >
-                  Sebelumnya
-                </button>
-                <span className="px-2 font-mono font-bold text-indigo-700">
-                  Hal {currentSeatPage} / {totalSeatPages}
-                </span>
-                <button
-                  onClick={() => setSeatPage(prev => Math.min(totalSeatPages, prev + 1))}
-                  disabled={currentSeatPage >= totalSeatPages}
-                  className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                >
-                  Berikutnya
-                </button>
-              </div>
-            </div>
-          )}
+          {/* Seat Pagination */}
+          <PaginationBar
+            className="rounded-b-xl mt-2"
+            currentPage={currentSeatPage}
+            totalItems={filteredStudents.length}
+            itemsPerPage={seatsPerPage}
+            onPageChange={setSeatPage}
+            perPageOptions={[12, 24, 36, 60]}
+            onItemsPerPageChange={setSeatsPerPage}
+            itemLabel="meja siswa"
+          />
         </>
       );
     })()}
@@ -912,7 +898,21 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredStudents.map((st, idx) => {
+                {(() => {
+                  const sessionsPerPage = 15;
+                  const safeSessionsPage = Math.min(sessionsPage, Math.max(1, Math.ceil(filteredStudents.length / sessionsPerPage)));
+                  const pagedSessionStudents = filteredStudents.slice((safeSessionsPage - 1) * sessionsPerPage, safeSessionsPage * sessionsPerPage);
+                  if (pagedSessionStudents.length === 0) {
+                    return (
+                      <tr>
+                        <td colSpan={9} className="py-10 text-center text-slate-400">
+                          Tidak ada peserta ujian yang cocok dengan filter atau pencarian.
+                        </td>
+                      </tr>
+                    );
+                  }
+                  return pagedSessionStudents.map((st, idx) => {
+                  const globalIdx = (safeSessionsPage - 1) * sessionsPerPage + idx;
                   const session = getStudentSession(st.id);
                   const sessionExam = session ? exams.find(e => e.id === session.examId) : undefined;
                   const isBlocked = session?.status === 'blocked' || st.statusLogin === 'terkunci';
@@ -933,7 +933,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
 
                   return (
                     <tr key={st.id} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-3 font-mono text-slate-500">{idx + 1}</td>
+                      <td className="py-2.5 px-3 font-mono text-slate-500">{globalIdx + 1}</td>
                       <td className="py-2.5 px-3">
                         <div className="font-bold text-slate-900">{st.name}</div>
                         <div className="text-[10px] text-slate-500 font-mono">{st.nisn || '-'}</div>
@@ -1072,9 +1072,17 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                       </td>
                     </tr>
                   );
-                })}
+                });
+                })()}
               </tbody>
             </table>
+            <PaginationBar
+              currentPage={Math.min(sessionsPage, Math.max(1, Math.ceil(filteredStudents.length / 15)))}
+              totalItems={filteredStudents.length}
+              itemsPerPage={15}
+              onPageChange={setSessionsPage}
+              itemLabel="peserta"
+            />
           </div>
         </div>
       )}
@@ -1409,7 +1417,21 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredStudents.map((st, idx) => {
+                  {(() => {
+                    const audioPerPage = 15;
+                    const safeAudioPage = Math.min(audioPage, Math.max(1, Math.ceil(filteredStudents.length / audioPerPage)));
+                    const pagedAudioStudents = filteredStudents.slice((safeAudioPage - 1) * audioPerPage, safeAudioPage * audioPerPage);
+                    if (pagedAudioStudents.length === 0) {
+                      return (
+                        <tr>
+                          <td colSpan={7} className="py-10 text-center text-slate-400">
+                            Tidak ada peserta pada ruang kelas atau pencarian ini.
+                          </td>
+                        </tr>
+                      );
+                    }
+                    return pagedAudioStudents.map((st, idx) => {
+                    const globalIdx = (safeAudioPage - 1) * audioPerPage + idx;
                     const session = getStudentSession(st.id);
                     const isBlocked = session?.status === 'blocked' || st.statusLogin === 'terkunci';
                     const audioViolations = session?.audioViolationsCount || 0;
@@ -1429,7 +1451,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                         <td className="py-2.5 px-3">
                           <div className="font-bold text-slate-900">{st.name}</div>
                           <div className="text-[10px] text-slate-500 font-mono">
-                            Meja-{String(idx + 1).padStart(2, '0')} · NISN: {st.nisn}
+                            Meja-{String(globalIdx + 1).padStart(2, '0')} · NISN: {st.nisn}
                           </div>
                         </td>
                         <td className="py-2.5 px-3">
@@ -1573,63 +1595,92 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                         </td>
                       </tr>
                     );
-                  })}
+                  });
+                  })()}
                 </tbody>
               </table>
             </div>
+            <PaginationBar
+              currentPage={Math.min(audioPage, Math.max(1, Math.ceil(filteredStudents.length / 15)))}
+              totalItems={filteredStudents.length}
+              itemsPerPage={15}
+              onPageChange={setAudioPage}
+              itemLabel="peserta"
+            />
           </div>
 
           {/* Catatan Log Insiden Suara Disiplin Otomatis */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-rose-600" />
-                  <span>Log Riwayat Insiden Suara & Bisikan Otomatis</span>
-                </h4>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Rekaman catatan disiplin digital yang terdeteksi oleh sensor audio mikrofon CBT selama sesi berlangsung.
-                </p>
-              </div>
-              <span className="font-mono text-xs font-bold px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg">
-                {disciplineNotes.filter(n => n.type === 'kecurangan' || n.title.toLowerCase().includes('audio') || n.title.toLowerCase().includes('bisik')).length} Catatan
-              </span>
-            </div>
+          {(() => {
+            const audioNotes = disciplineNotes.filter(
+              n => n.type === 'kecurangan' || n.title.toLowerCase().includes('audio') || n.title.toLowerCase().includes('bisik')
+            );
+            const safeAudioNotesPage = Math.min(audioNotesPage, Math.max(1, Math.ceil(audioNotes.length / 5)));
+            const pagedAudioNotes = audioNotes.slice((safeAudioNotesPage - 1) * 5, safeAudioNotesPage * 5);
 
-            {disciplineNotes.filter(n => n.type === 'kecurangan' || n.title.toLowerCase().includes('audio') || n.title.toLowerCase().includes('bisik')).length === 0 ? (
-              <div className="p-8 text-center border border-dashed border-slate-200 rounded-xl text-slate-400 text-xs">
-                Belum ada insiden bisikan atau kegaduhan suara yang tercatat. Ruang ujian dalam kondisi kondusif dan hening.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {disciplineNotes
-                  .filter(n => n.type === 'kecurangan' || n.title.toLowerCase().includes('audio') || n.title.toLowerCase().includes('bisik'))
-                  .map(note => (
-                    <div
-                      key={note.id}
-                      className="p-3.5 rounded-xl border border-rose-200 bg-rose-50/40 flex items-start justify-between gap-3 text-xs"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-slate-900">{note.studentName}</span>
-                          <span className="text-[10px] text-slate-500 font-mono">
-                            {note.studentClass} · NISN: {note.studentNisn}
-                          </span>
-                          <span className="px-2 py-0.2 bg-rose-600 text-white font-bold rounded-full text-[9px] uppercase tracking-wider">
-                            Sensor Audio
-                          </span>
-                        </div>
-                        <div className="font-semibold text-rose-800">{note.title}</div>
-                        <p className="text-slate-600 text-[11px] leading-relaxed">{note.description}</p>
-                      </div>
-                      <div className="shrink-0 text-right font-mono text-[11px] text-slate-400">
-                        {note.timestamp}
-                      </div>
+            return (
+              <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+                <div className="p-6 pb-3 flex items-center justify-between border-b border-slate-100">
+                  <div>
+                    <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                      <ShieldAlert className="w-4 h-4 text-rose-600" />
+                      <span>Log Riwayat Insiden Suara &amp; Bisikan Otomatis</span>
+                    </h4>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Rekaman catatan disiplin digital yang terdeteksi oleh sensor audio mikrofon CBT selama sesi berlangsung.
+                    </p>
+                  </div>
+                  <span className="font-mono text-xs font-bold px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg">
+                    {audioNotes.length} Catatan
+                  </span>
+                </div>
+
+                <div className="p-6 pt-4">
+                  {audioNotes.length === 0 ? (
+                    <div className="p-8 text-center border border-dashed border-slate-200 rounded-xl text-slate-400 text-xs">
+                      Belum ada insiden bisikan atau kegaduhan suara yang tercatat. Ruang ujian dalam kondisi kondusif dan hening.
                     </div>
-                  ))}
+                  ) : (
+                    <div className="space-y-3">
+                      {pagedAudioNotes.map(note => (
+                        <div
+                          key={note.id}
+                          className="p-3.5 rounded-xl border border-rose-200 bg-rose-50/40 flex items-start justify-between gap-3 text-xs"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-slate-900">{note.studentName}</span>
+                              <span className="text-[10px] text-slate-500 font-mono">
+                                {note.studentClass} · NISN: {note.studentNisn}
+                              </span>
+                              <span className="px-2 py-0.2 bg-rose-600 text-white font-bold rounded text-[9px] uppercase tracking-wider">
+                                Sensor Audio
+                              </span>
+                            </div>
+                            <div className="font-semibold text-rose-800">{note.title}</div>
+                            <p className="text-slate-600 text-[11px] leading-relaxed">{note.description}</p>
+                          </div>
+                          <div className="shrink-0 text-right font-mono text-[11px] text-slate-400">
+                            {note.timestamp}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {audioNotes.length > 0 && (
+                  <PaginationBar
+                    compact
+                    currentPage={safeAudioNotesPage}
+                    totalItems={audioNotes.length}
+                    itemsPerPage={5}
+                    onPageChange={setAudioNotesPage}
+                    itemLabel="catatan suara"
+                  />
+                )}
               </div>
-            )}
-          </div>
+            );
+          })()}
         </div>
       )}
 
@@ -1775,36 +1826,51 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                 Belum ada pesan siaran aktif yang dikirimkan.
               </div>
             ) : (
-              <div className="space-y-3">
-                {broadcastMessages.map(msg => (
-                  <div
-                    key={msg.id}
-                    className={`p-4 rounded-xl border transition-all ${
-                      msg.priority === 'urgent'
-                        ? 'border-rose-200 bg-rose-50/50'
-                        : 'border-slate-200 bg-slate-50/50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1.5">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            msg.priority === 'urgent'
-                              ? 'bg-rose-600 text-white'
-                              : 'bg-indigo-100 text-indigo-700'
-                          }`}
-                        >
-                          {msg.priority === 'urgent' ? 'MENDESAK' : 'INFO'}
-                        </span>
-                        <span className="text-xs font-bold text-slate-800">{msg.sender}</span>
-                        <span className="text-[10px] text-slate-400">· Target: {msg.targetRoom === 'ALL' ? 'Semua Ruang Kelas' : msg.targetRoom?.startsWith('Ruang') ? msg.targetRoom : `Ruang Kelas ${msg.targetRoom}`}</span>
+              (() => {
+                const safeBPage = Math.min(broadcastPage, Math.max(1, Math.ceil(broadcastMessages.length / 5)));
+                const pagedBroadcasts = broadcastMessages.slice((safeBPage - 1) * 5, safeBPage * 5);
+                return (
+                  <div className="space-y-3">
+                    {pagedBroadcasts.map(msg => (
+                      <div
+                        key={msg.id}
+                        className={`p-4 rounded-xl border transition-all ${
+                          msg.priority === 'urgent'
+                            ? 'border-rose-200 bg-rose-50/50'
+                            : 'border-slate-200 bg-slate-50/50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                                msg.priority === 'urgent'
+                                  ? 'bg-rose-600 text-white'
+                                  : 'bg-indigo-100 text-indigo-700'
+                              }`}
+                            >
+                              {msg.priority === 'urgent' ? 'MENDESAK' : 'INFO'}
+                            </span>
+                            <span className="text-xs font-bold text-slate-800">{msg.sender}</span>
+                            <span className="text-[10px] text-slate-400">· Target: {msg.targetRoom === 'ALL' ? 'Semua Ruang Kelas' : msg.targetRoom?.startsWith('Ruang') ? msg.targetRoom : `Ruang Kelas ${msg.targetRoom}`}</span>
+                          </div>
+                          <span className="text-[10px] font-mono text-slate-400">{msg.timestamp}</span>
+                        </div>
+                        <p className="text-xs text-slate-700 leading-relaxed font-medium">{msg.content}</p>
                       </div>
-                      <span className="text-[10px] font-mono text-slate-400">{msg.timestamp}</span>
-                    </div>
-                    <p className="text-xs text-slate-700 leading-relaxed font-medium">{msg.content}</p>
+                    ))}
+                    <PaginationBar
+                      compact
+                      className="rounded-xl border border-slate-200"
+                      currentPage={safeBPage}
+                      totalItems={broadcastMessages.length}
+                      itemsPerPage={5}
+                      onPageChange={setBroadcastPage}
+                      itemLabel="siaran"
+                    />
                   </div>
-                ))}
-              </div>
+                );
+              })()
             )}
           </div>
         </div>

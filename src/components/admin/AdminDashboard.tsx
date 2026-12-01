@@ -75,7 +75,7 @@ import { User, Exam, ExamSession, Question, AttendanceStatus } from '../../types
 import { AttendanceStatusModal } from '../common/AttendanceStatusModal';
 import { PaginationBar } from '../common/PaginationBar';
 import { downloadLegerNilaiPdf } from '../../utils/pdfGenerator';
-import { formatExamDateId } from '../../utils/examSchedule';
+import { formatExamDateId, getTodayIsoDate } from '../../utils/examSchedule';
 
 export type AdminTab =
   // MENU UTAMA
@@ -172,6 +172,7 @@ export const AdminDashboard: React.FC = () => {
     resetAdminPassword,
     batchResetAllStudentsPassword,
     clearTrialData,
+    resetStudentAttemptsAndPastSchedules,
     loadPasAndTrialPresets,
     hasLoadedAllSessionsHistory,
     loadAllExamSessionsFromFirestore,
@@ -253,6 +254,8 @@ export const AdminDashboard: React.FC = () => {
   const [scheduleToast, setScheduleToast] = useState<string | null>(null);
   const [isClearTrialModalOpen, setIsClearTrialModalOpen] = useState(false);
   const [isClearingTrialData, setIsClearingTrialData] = useState(false);
+  const [isResetAttemptsModalOpen, setIsResetAttemptsModalOpen] = useState(false);
+  const [isResettingAttempts, setIsResettingAttempts] = useState(false);
   const [deployUrlInput, setDeployUrlInput] = useState(() =>
     typeof window !== 'undefined' && window.location.hostname.includes('vercel.app')
       ? window.location.origin
@@ -5708,6 +5711,50 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               </div>
 
+              {/* Reset Pengerjaan Siswa & Hapus Jadwal Kemarin (Jadwal Hari Ini & Mendatang Aman) */}
+              {(() => {
+                const todayIso = getTodayIsoDate();
+                const pastExamsCount = exams.filter(
+                  e => Boolean(e.examDate && /^\d{4}-\d{2}-\d{2}$/.test(e.examDate) && e.examDate < todayIso)
+                ).length;
+                const activeOrUpcomingCount = exams.length - pastExamsCount;
+                return (
+                  <div className="pt-4 border-t border-slate-200">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <RotateCcw className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h5 className="font-bold text-slate-900 text-xs">Reset Pengerjaan Siswa &amp; Hapus Jadwal Kemarin</h5>
+                        <p className="text-[11px] text-slate-500">
+                          Hapus seluruh sesi pengerjaan/nilai siswa (di perangkat &amp; Firestore) serta jadwal ujian yang sudah lewat (&lt; {todayIso}), tanpa menghapus jadwal hari ini &amp; berikutnya.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-amber-50/60 border border-amber-200/80 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="text-[11px] text-amber-950 space-y-0.5">
+                        <div>
+                          <strong>{examSessions.length}</strong> sesi pengerjaan siswa akan direset &amp;{' '}
+                          <strong>{pastExamsCount}</strong> jadwal kemarin akan dihapus.
+                        </div>
+                        <div className="text-emerald-800 font-semibold">
+                          {activeOrUpcomingCount} jadwal hari ini/mendatang &amp; {students.length} akun siswa tetap aman.
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsResetAttemptsModalOpen(true)}
+                        className="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white rounded-lg text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Reset Pengerjaan &amp; Jadwal Kemarin</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* Bersihkan / Kosongkan Data Uji Coba (Siap Pakai Sekolah) */}
               <div className="pt-4 border-t border-slate-200">
                 <div className="flex items-center gap-2 mb-2">
@@ -6142,6 +6189,67 @@ export const AdminDashboard: React.FC = () => {
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>{isClearingTrialData ? 'Membersihkan...' : 'Ya, Kosongkan Data Uji Coba'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL KONFIRMASI RESET PENGERJAAN SISWA & HAPUS JADWAL KEMARIN */}
+      {isResetAttemptsModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
+          <div className="relative w-full max-w-md my-auto bg-white rounded-2xl p-6 shadow-2xl border border-slate-200 max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
+            <div className="flex items-start gap-3.5 mb-4 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <RotateCcw className="w-5 h-5" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-base font-bold text-slate-900">Reset Pengerjaan Siswa &amp; Hapus Jadwal Kemarin?</h3>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Semua riwayat pengerjaan siswa ({examSessions.length} sesi, nilai uji coba, dan catatan pengawas) akan dikosongkan dan jadwal yang sudah lewat akan dihapus dari perangkat maupun Cloud Firestore.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl mb-5 text-xs text-emerald-900 space-y-1">
+              <p className="font-bold flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                Jadwal Hari Ini &amp; Data Master Tetap Aman:
+              </p>
+              <ul className="list-disc pl-5 space-y-0.5 text-[11px] text-emerald-800">
+                <li>Jadwal ujian hari ini ({getTodayIsoDate()}) &amp; hari-hari berikutnya beserta soalnya tetap aktif</li>
+                <li>{students.length} siswa resmi, password unik, guru, kelas &amp; mapel tidak ikut terhapus</li>
+              </ul>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 shrink-0 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={isResettingAttempts}
+                onClick={() => setIsResetAttemptsModalOpen(false)}
+                className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer transition-colors disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isResettingAttempts}
+                onClick={async () => {
+                  setIsResettingAttempts(true);
+                  try {
+                    const res = await resetStudentAttemptsAndPastSchedules();
+                    setSelectedProctorExamId('');
+                    setSelectedExamResultId('');
+                    setIsResetAttemptsModalOpen(false);
+                    showScheduleToast(res.message);
+                  } finally {
+                    setIsResettingAttempts(false);
+                  }
+                }}
+                className="px-4 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-lg cursor-pointer transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-60"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{isResettingAttempts ? 'Mereset...' : 'Ya, Reset & Hapus Jadwal Kemarin'}</span>
               </button>
             </div>
           </div>

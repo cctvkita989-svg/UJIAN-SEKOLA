@@ -163,12 +163,13 @@ interface CBTContextType {
   // Global reset & Clear Trial Data (preserve 834 official students + school master data)
   resetAllData: () => void;
   clearTrialData: () => Promise<{ success: boolean; message: string }>;
+  resetStudentAttemptsAndPastSchedules: () => Promise<{ success: boolean; message: string }>;
   loadPasAndTrialPresets: () => Promise<{ addedExams: number; addedQuestions: number }>;
   hasLoadedAllSessionsHistory: boolean;
   loadAllExamSessionsFromFirestore: () => Promise<{ success: boolean; count: number; message: string }>;
 }
 
-export const CBT_STORAGE_VERSION = 'v21_real_students_roster';
+export const CBT_STORAGE_VERSION = 'v22_clean_trial_day2';
 
 // Clean official baseline: keep Admin, Teachers, and 834 Official Students (all offline, zero trial exams)
 const CLEAN_OFFICIAL_USERS: User[] = [
@@ -181,8 +182,51 @@ if (typeof window !== 'undefined') {
   try {
     const currentVersion = localStorage.getItem('educbt_version');
     if (currentVersion !== CBT_STORAGE_VERSION) {
-      if (currentVersion === 'v20_clean_production_ready') {
-        // Non-destructive upgrade from v20: refresh student roster (834 siswa) & 24 real classes while keeping any created exams/questions/sessions
+      if (currentVersion === 'v20_clean_production_ready' || currentVersion === 'v21_real_students_roster') {
+        // Non-destructive upgrade: reset all student attempt caches & remove past schedules while keeping 834 students, passwords, and today/future exams
+        const attemptCacheKeys: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (
+            k &&
+            (k.startsWith('educbt_answers_') ||
+              k.startsWith('educbt_progress_') ||
+              k.startsWith('educbt_session_') ||
+              k.startsWith('educbt_submitted_'))
+          ) {
+            attemptCacheKeys.push(k);
+          }
+        }
+        attemptCacheKeys.forEach(k => localStorage.removeItem(k));
+        localStorage.removeItem('educbt_sessions');
+        localStorage.removeItem('educbt_submitted_ids');
+        localStorage.removeItem('educbt_known_session_ids');
+        localStorage.removeItem('educbt_grades');
+        localStorage.removeItem('educbt_discipline');
+        localStorage.removeItem('educbt_offline_sync_queue');
+        offlineStorage.clearAllExamCaches().catch(() => {});
+
+        // Remove yesterday / past exams from local cache while keeping today & upcoming exams
+        try {
+          const todayIso = getTodayIsoDate();
+          const savedExamsRaw = localStorage.getItem('educbt_exams');
+          if (savedExamsRaw) {
+            const parsedExams: Exam[] = JSON.parse(savedExamsRaw);
+            const keptExams = parsedExams.filter(e => !e.examDate || e.examDate >= todayIso);
+            const keptIds = new Set(keptExams.map(e => e.id));
+            localStorage.setItem('educbt_exams', JSON.stringify(keptExams));
+            const savedQsRaw = localStorage.getItem('educbt_questions');
+            if (savedQsRaw) {
+              const parsedQs: Record<string, Question[]> = JSON.parse(savedQsRaw);
+              const keptQs: Record<string, Question[]> = {};
+              Object.keys(parsedQs).forEach(eid => {
+                if (keptIds.has(eid)) keptQs[eid] = parsedQs[eid];
+              });
+              localStorage.setItem('educbt_questions', JSON.stringify(keptQs));
+            }
+          }
+        } catch {}
+
         try {
           const savedUsersRaw = localStorage.getItem('educbt_users');
           if (savedUsersRaw) {
@@ -211,7 +255,7 @@ if (typeof window !== 'undefined') {
             if (curr.role === 'siswa') {
               const updatedSelf = OFFICIAL_STUDENTS_LIST.find(s => s.id === curr.id || (curr.nisn && s.nisn === curr.nisn));
               if (updatedSelf) {
-                localStorage.setItem('educbt_curr_user', JSON.stringify(updatedSelf));
+                localStorage.setItem('educbt_curr_user', JSON.stringify({ ...updatedSelf, statusLogin: 'offline' }));
               } else {
                 localStorage.removeItem('educbt_auth');
                 localStorage.removeItem('educbt_curr_user');
@@ -2936,6 +2980,117 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const resetStudentAttemptsAndPastSchedules = async (): Promise<{ success: boolean; message: string }> => {
+    try {
+      const todayIso = getTodayIsoDate();
+
+      // 1. Reset student login status to offline while keeping 834 students & passwords intact
+      setUsers(prev =>
+        prev.map(u => (u.role === 'siswa' ? { ...u, statusLogin: 'offline' } : u))
+      );
+
+      // 2. Empty all student exam attempts, discipline notes, grades, broadcasts, and active session
+      setExamSessions([]);
+      setDisciplineNotes([]);
+      setStudentGrades({});
+      setBroadcastMessages([]);
+      setIsSimulated800(false);
+      setActiveExamTaking(null);
+      setPendingOfflineSyncCount(0);
+
+      // 3. Remove ONLY past exam schedules (examDate < todayIso) while keeping today's & upcoming schedules intact
+      const removedExamIds = new Set<string>();
+      setExams(prev => {
+        const kept: Exam[] = [];
+        prev.forEach(e => {
+          if (e.examDate && /^\d{4}-\d{2}-\d{2}$/.test(e.examDate) && e.examDate < todayIso) {
+            removedExamIds.add(e.id);
+          } else {
+            kept.push(e);
+          }
+        });
+        localStorage.setItem('educbt_exams', JSON.stringify(kept));
+        return kept;
+      });
+      if (removedExamIds.size > 0) {
+        setQuestions(prev => {
+          const next = { ...prev };
+          removedExamIds.forEach(id => delete next[id]);
+          localStorage.setItem('educbt_questions', JSON.stringify(next));
+          return next;
+        });
+      }
+
+      // 4. Clear ALL local attempt/session caches (IndexedDB + localStorage)
+      await offlineStorage.clearAllExamCaches();
+      const attemptKeys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (
+          k &&
+          (k.startsWith('educbt_answers_') ||
+            k.startsWith('educbt_progress_') ||
+            k.startsWith('educbt_session_') ||
+            k.startsWith('educbt_submitted_'))
+        ) {
+          attemptKeys.push(k);
+        }
+      }
+      attemptKeys.forEach(k => localStorage.removeItem(k));
+      localStorage.setItem('educbt_sessions', JSON.stringify([]));
+      localStorage.removeItem('educbt_submitted_ids');
+      localStorage.removeItem('educbt_known_session_ids');
+      localStorage.removeItem('educbt_offline_sync_queue');
+      localStorage.setItem('educbt_discipline', JSON.stringify([]));
+      localStorage.setItem('educbt_grades', JSON.stringify({}));
+      localStorage.setItem('educbt_broadcasts', JSON.stringify([]));
+      localStorage.setItem('educbt_sim_800', 'false');
+      localStorage.setItem('educbt_version', CBT_STORAGE_VERSION);
+
+      // 5. Delete all student examSessions/broadcasts and any past exams (< todayIso) in Cloud Firestore
+      let deletedSessionsCount = 0;
+      let deletedPastExamsCount = 0;
+      if (typeof navigator === 'undefined' || navigator.onLine) {
+        try {
+          for (const colName of ['examSessions', 'broadcasts']) {
+            const snap = await getDocs(collection(db, colName));
+            if (!snap.empty) {
+              await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
+              if (colName === 'examSessions') deletedSessionsCount += snap.size;
+            }
+          }
+          const examsSnap = await getDocs(collection(db, 'exams'));
+          const pastExamRefs = examsSnap.docs.filter(d => {
+            const data = d.data() as Exam;
+            return Boolean(data.examDate && /^\d{4}-\d{2}-\d{2}$/.test(data.examDate) && data.examDate < todayIso);
+          });
+          if (pastExamRefs.length > 0) {
+            await Promise.all(
+              pastExamRefs.flatMap(d => [
+                deleteDoc(d.ref),
+                deleteDoc(doc(db, 'examQuestions', d.id)).catch(() => {}),
+              ])
+            );
+            deletedPastExamsCount = pastExamRefs.length;
+          }
+        } catch (fsErr) {
+          console.warn('[Firestore] Reset attempts/past schedules note:', fsErr);
+        }
+      }
+
+      return {
+        success: true,
+        message: `Berhasil! ${deletedSessionsCount} sesi pengerjaan siswa direset dan ${Math.max(deletedPastExamsCount, removedExamIds.size)} jadwal kemarin dihapus. Jadwal hari ini (${todayIso}) & berikutnya tetap utuh.`,
+      };
+    } catch (e) {
+      console.error('Reset attempts & past schedules error:', e);
+      return {
+        success: false,
+        message: 'Terjadi kendala saat mereset pengerjaan siswa. Silakan coba lagi.',
+      };
+    }
+  };
+
   const resetAllData = () => {
     localStorage.removeItem('educbt_classes');
     localStorage.removeItem('educbt_subjects');
@@ -3048,6 +3203,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         resetSimulationToStandard,
         resetAllData,
         clearTrialData,
+        resetStudentAttemptsAndPastSchedules,
         loadPasAndTrialPresets,
         hasLoadedAllSessionsHistory,
         loadAllExamSessionsFromFirestore,

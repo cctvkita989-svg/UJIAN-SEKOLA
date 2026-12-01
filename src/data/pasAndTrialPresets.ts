@@ -267,32 +267,6 @@ export function buildTrialExamsAndQuestions(): {
 } {
   const exams: Exam[] = [
     {
-      id: 'trial-mat-all',
-      title: 'Uji Coba Hari ke-1 (Mandiri) - Matematika',
-      subject: 'Matematika',
-      gradeLevel: 'Semua Rombel (VII-1 s/d IX-8)',
-      targetClasses: ALL_24_CLASSES,
-      durationMinutes: 30,
-      totalQuestions: 10,
-      token: 'SMPN1PANDAN',
-      isTokenActive: true,
-      dayLabel: 'Uji Coba Hari ke-1 (Mandiri)',
-      examDate: '2026-11-30',
-      startTime: '06:00',
-      endTime: '23:00',
-      status: 'published',
-      createdByTeacherId: 'usr-guru-1',
-      teacherName: 'Ibu Sri Wahyuni, S.Pd',
-      subjectTeachers: ['Ibu Sri Wahyuni, S.Pd'],
-      guruPengawas: 'Tim Proktor Sekolah',
-      kkm: 75,
-      randomizeQuestions: true,
-      randomizeOptions: true,
-      showScoreImmediate: false,
-      publishAnswers: false,
-      maxViolationsAllowed: 3,
-    },
-    {
       id: 'trial-ipa-all',
       title: 'Uji Coba Hari ke-2 (Mandiri) - IPA',
       subject: 'Ilmu Pengetahuan Alam (IPA)',
@@ -428,18 +402,6 @@ export function buildTrialExamsAndQuestions(): {
   ];
 
   const questionsMap: Record<string, Question[]> = {
-    'trial-mat-all': [
-      makePg('trial-mat-all', 1, 'Hasil dari (-12) + 25 - (-8) adalah...', ['5', '13', '21', '45'], 'C', '-12 + 25 = 13, lalu 13 + 8 = 21.'),
-      makePg('trial-mat-all', 2, 'Bentuk paling sederhana dari perbandingan 36 : 48 adalah...', ['2 : 3', '3 : 4', '4 : 5', '6 : 8'], 'B', 'Keduanya dibagi FPB = 12, menghasilkan 3 : 4.'),
-      makePg('trial-mat-all', 3, 'Jika 4x - 7 = 17, maka nilai x adalah...', ['4', '5', '6', '8'], 'C', '4x = 24, sehingga x = 6.'),
-      makePg('trial-mat-all', 4, 'Luas persegi panjang dengan panjang 14 cm dan lebar 9 cm adalah...', ['46 cm²', '63 cm²', '126 cm²', '140 cm²'], 'C', 'Luas = p × l = 14 × 9 = 126 cm².'),
-      makePg('trial-mat-all', 5, 'Harga 5 buah buku tulis adalah Rp 22.500,00. Harga 8 buah buku tulis yang sama adalah...', ['Rp 32.000,00', 'Rp 36.000,00', 'Rp 38.500,00', 'Rp 40.000,00'], 'B', 'Harga 1 buku = Rp 4.500, maka 8 buku = Rp 36.000,00.'),
-      makePg('trial-mat-all', 6, 'Besar sudut berpelurus dari sudut 65° adalah...', ['25°', '35°', '115°', '125°'], 'C', '180° - 65° = 115°.'),
-      makePg('trial-mat-all', 7, 'Keliling lingkaran yang memiliki diameter 14 cm (π = 22/7) adalah...', ['22 cm', '44 cm', '88 cm', '154 cm'], 'B', 'K = π × d = (22/7) × 14 = 44 cm.'),
-      makePg('trial-mat-all', 8, 'Hasil dari 3² + 4² - 5⁰ adalah...', ['20', '24', '25', '26'], 'B', '9 + 16 - 1 = 24.'),
-      makePg('trial-mat-all', 9, 'Sebuah segitiga siku-siku memiliki panjang sisi siku-siku 6 cm dan 8 cm. Panjang sisi miringnya adalah...', ['10 cm', '12 cm', '14 cm', '15 cm'], 'A', '√(6² + 8²) = √(36 + 64) = √100 = 10 cm.'),
-      makePg('trial-mat-all', 10, 'Rata-rata dari data nilai: 70, 80, 85, 75, 90 adalah...', ['78', '80', '82', '84'], 'B', 'Jumlah = 400, dibagi 5 data = 80.'),
-    ],
     'trial-ipa-all': [
       makePg('trial-ipa-all', 1, 'Satuan Internasional (SI) untuk besaran pokok panjang dan massa berturut-turut adalah...', ['Sentimeter dan gram', 'Meter dan kilogram', 'Kilometer dan ton', 'Meter dan newton'], 'B', 'Dalam SI, satuan panjang adalah meter (m) dan massa adalah kilogram (kg).'),
       makePg('trial-ipa-all', 2, 'Perubahan wujud zat dari padat langsung menjadi gas disebut...', ['Mencair', 'Menguap', 'Menyublim', 'Mengkristal'], 'C', 'Padat menjadi gas disebut menyublim, misalnya kapur barus.'),

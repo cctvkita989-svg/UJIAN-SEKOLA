@@ -3,27 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panduan Ujian CBT Siswa - UPTD SMP Negeri 1 Pandan</title>
+  <title>Panduan Lengkap Ujian CBT Siswa (Instalasi s.d. Selesai) - UPTD SMP Negeri 1 Pandan</title>
   <style>
     :root {
       --primary: #1d4ed8;
+      --primary-dark: #1e40af;
       --primary-soft: #eff6ff;
       --slate-900: #0f172a;
       --slate-700: #334155;
+      --slate-600: #475569;
       --slate-500: #64748b;
       --border: #e2e8f0;
+      --bg: #f1f5f9;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --emerald-text: #065f46;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #92400e;
       --danger-bg: #fff1f2;
       --danger-border: #fecdd3;
       --danger-text: #9f1239;
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      font-family: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
       color: var(--slate-900);
-      background: #f1f5f9;
+      background: var(--bg);
       line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }
+
     .toolbar {
       position: sticky;
       top: 0;
@@ -36,16 +49,19 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.18);
     }
+
     .toolbar-title {
       font-size: 14px;
       font-weight: 700;
     }
+
     .toolbar-sub {
       font-size: 12px;
       color: #cbd5e1;
     }
+
     .btn-print {
       background: #2563eb;
       color: #fff;
@@ -55,23 +71,30 @@
       font-weight: 700;
       font-size: 13px;
       cursor: pointer;
+      transition: background 0.15s ease;
     }
-    .btn-print:hover { background: #1d4ed8; }
+
+    .btn-print:hover {
+      background: #1d4ed8;
+    }
+
     .container {
-      max-width: 900px;
+      max-width: 920px;
       margin: 24px auto;
       background: #fff;
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 32px;
-      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      padding: 32px 34px;
+      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
     }
+
     .header {
       text-align: center;
-      border-bottom: 2px solid var(--primary);
+      border-bottom: 2.5px solid var(--primary);
       padding-bottom: 18px;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
+
     .badge {
       display: inline-block;
       background: var(--primary-soft);
@@ -85,76 +108,175 @@
       border-radius: 999px;
       margin-bottom: 8px;
     }
+
     h1 {
-      margin: 4px 0;
-      font-size: 24px;
+      margin: 4px 0 6px;
+      font-size: 23px;
+      line-height: 1.3;
       color: var(--slate-900);
     }
+
     .school {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
+      color: var(--slate-600);
+    }
+
+    .flow-strip {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 24px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .flow-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 8px;
+      text-align: center;
+      font-size: 11.5px;
       color: var(--slate-700);
     }
-    .section-title {
-      font-size: 17px;
-      font-weight: 800;
+
+    .flow-item strong {
+      display: block;
       color: var(--primary);
-      margin: 28px 0 12px;
-      padding-left: 10px;
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+
+    .section-title {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin: 26px 0 12px;
+      padding: 6px 12px;
+      background: var(--primary-soft);
       border-left: 4px solid var(--primary);
+      border-radius: 0 8px 8px 0;
+      break-after: avoid;
+      page-break-after: avoid;
     }
-    .prep-grid {
+
+    .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(2, 1fr);
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
-    .prep-card {
+
+    .info-card {
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 14px 16px;
       font-size: 13px;
+      color: var(--slate-700);
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
-    .prep-card strong {
+
+    .info-card strong.card-head {
       display: block;
-      margin-bottom: 4px;
+      font-size: 13.5px;
       color: var(--slate-900);
+      margin-bottom: 6px;
     }
+
+    .info-card ol, .info-card ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    .info-card li {
+      margin-bottom: 4px;
+    }
+
+    .callout {
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .callout-blue {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+    }
+
+    .callout-emerald {
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      color: var(--emerald-text);
+    }
+
+    .callout-amber {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+    }
+
+    .callout-title {
+      font-weight: 800;
+      font-size: 13.5px;
+      margin-bottom: 4px;
+      display: block;
+    }
+
     .step-card {
       display: grid;
-      grid-template-columns: 1fr 270px;
-      gap: 20px;
+      grid-template-columns: 1fr 245px;
+      gap: 18px;
       align-items: center;
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 18px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
       background: #fff;
       break-inside: avoid;
       page-break-inside: avoid;
     }
+
     .step-badge {
       display: inline-block;
       background: var(--primary);
       color: #fff;
       font-size: 11px;
       font-weight: 700;
+      letter-spacing: 0.04em;
       padding: 3px 10px;
       border-radius: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
+
+    .step-badge-amber { background: #d97706; }
+    .step-badge-rose { background: #be123c; }
+    .step-badge-emerald { background: #047857; }
+
     .step-card h3 {
       margin: 0 0 8px;
-      font-size: 16px;
+      font-size: 15.5px;
+      line-height: 1.35;
+      color: var(--slate-900);
     }
+
     .step-card ul, .step-card ol {
-      margin: 6px 0 0;
+      margin: 4px 0 0;
       padding-left: 18px;
-      font-size: 13.5px;
+      font-size: 13px;
       color: var(--slate-700);
     }
-    .step-card li { margin-bottom: 5px; }
+
+    .step-card li {
+      margin-bottom: 5px;
+    }
+
     .shot-wrap {
       text-align: center;
       background: #f8fafc;
@@ -162,46 +284,117 @@
       border-radius: 12px;
       padding: 8px;
     }
+
     .shot-wrap img {
       width: 100%;
-      max-width: 245px;
+      max-width: 225px;
       height: auto;
       border-radius: 8px;
       border: 1px solid #cbd5e1;
       display: block;
       margin: 0 auto;
     }
+
+    .shot-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .shot-grid-2 img {
+      max-width: 100%;
+    }
+
     .shot-caption {
       font-size: 11px;
+      font-weight: 600;
       color: var(--slate-500);
       margin-top: 6px;
+      line-height: 1.35;
     }
+
     .token-box {
       display: inline-block;
-      font-family: Consolas, monospace;
+      font-family: Consolas, 'Courier New', monospace;
       font-weight: 700;
+      font-size: 12.5px;
       background: #eef2ff;
       color: #3730a3;
       border: 1px solid #c7d2fe;
-      padding: 2px 8px;
+      padding: 1px 7px;
       border-radius: 6px;
+      white-space: nowrap;
     }
+
+    code {
+      font-family: Consolas, 'Courier New', monospace;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #0f172a;
+    }
+
     .rules-box {
       background: var(--danger-bg);
       border: 1px solid var(--danger-border);
       border-radius: 14px;
-      padding: 18px 20px;
+      padding: 16px 18px;
       color: var(--danger-text);
-      font-size: 13.5px;
+      font-size: 13px;
+      margin-bottom: 16px;
       break-inside: avoid;
       page-break-inside: avoid;
     }
+
     .rules-box h3 {
-      margin: 0 0 10px;
-      font-size: 16px;
+      margin: 0 0 8px;
+      font-size: 15.5px;
       color: #881337;
     }
-    .rules-box li { margin-bottom: 6px; }
+
+    .rules-box li {
+      margin-bottom: 5px;
+    }
+
+    .offline-box {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      color: var(--amber-text);
+      margin-bottom: 16px;
+    }
+
+    .offline-box h3.box-heading {
+      margin: 0 0 12px;
+      font-size: 15.5px;
+      color: #92400e;
+    }
+
+    .trouble-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 8px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .trouble-table th, .trouble-table td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .trouble-table th {
+      background: #f8fafc;
+      color: var(--slate-900);
+      font-weight: 700;
+    }
+
     .footer {
       text-align: center;
       margin-top: 24px;
@@ -210,29 +403,37 @@
       font-size: 12px;
       color: var(--slate-500);
     }
-    @media (max-width: 700px) {
-      .container { margin: 0; border-radius: 0; padding: 18px; }
+
+    @media (max-width: 720px) {
+      .container { margin: 0; border-radius: 0; padding: 18px 16px; }
+      .flow-strip { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
       .step-card { grid-template-columns: 1fr; }
     }
+
     @media print {
-      body { background: #fff; }
+      body { background: #fff; font-size: 12px; }
       .toolbar { display: none !important; }
       .container {
         margin: 0;
         border: none;
         box-shadow: none;
-        padding: 8px 12px;
+        padding: 4px 8px;
         max-width: 100%;
       }
-      .step-card { grid-template-columns: 1fr 220px; }
+      .flow-strip { grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 14px; }
+      .grid-2 { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .step-card { grid-template-columns: 1fr 205px; gap: 14px; padding: 12px 14px; margin-bottom: 10px; }
+      .shot-wrap img { max-width: 190px; }
+      .section-title { margin: 16px 0 8px; }
     }
   </style>
 </head>
 <body>
   <div class="toolbar">
     <div>
-      <div class="toolbar-title">Panduan Peserta Ujian CBT — UPTD SMP Negeri 1 Pandan</div>
-      <div class="toolbar-sub">Klik tombol di kanan untuk menyimpan sebagai PDF dan bagikan ke grup WhatsApp siswa.</div>
+      <div class="toolbar-title">Panduan Lengkap Peserta Ujian CBT (Instalasi s.d. Selesai) — UPTD SMP Negeri 1 Pandan</div>
+      <div class="toolbar-sub">Klik tombol di kanan untuk menyimpan sebagai PDF dan bagikan ke grup WhatsApp siswa/orang tua.</div>
     </div>
     <button class="btn-print" onclick="window.print()">Cetak / Simpan PDF</button>
   </div>
@@ -240,173 +441,194 @@
   <div class="container">
     <div class="header">
       <div class="badge">Panduan Resmi Peserta Didik</div>
-      <h1>Tata Cara Mengikuti Ujian Sekolah (CBT Online)</h1>
-      <div class="school">UPTD SMP NEGERI 1 PANDAN · NPSN: 10204682 · TA 2024/2025</div>
+      <h1>Panduan Lengkap Ujian CBT Online (Instalasi s.d. Selesai)</h1>
+      <div class="school">UPTD SMP NEGERI 1 PANDAN · NPSN: 10204682 · Aplikasi Android Exambro</div>
     </div>
 
-    <div class="section-title">A. Persiapan Sebelum Ujian Dimulai</div>
-    <div class="prep-grid">
-      <div class="prep-card">
-        <strong>1. Wajib Pakai Aplikasi Exambro</strong>
-        Ujian hanya dapat dikerjakan melalui <b>Aplikasi Ujian Android (APK Sekolah)</b>. Browser Chrome/Safari biasa akan diblokir.
+    <div class="flow-strip">
+      <div class="flow-item"><strong>1. Instal APK</strong>Pasang Exambro</div>
+      <div class="flow-item"><strong>2. Atur Izin</strong>Pinning &amp; Mikrofon</div>
+      <div class="flow-item"><strong>3. Login NISN</strong>Simpan Akun</div>
+      <div class="flow-item"><strong>4. Input Token</strong>Mulai Sesi Aktif</div>
+      <div class="flow-item"><strong>5. Kerjakan</strong>Cek Daftar Soal</div>
+      <div class="flow-item"><strong>6. Kumpulkan</strong>Keluar Pakai PIN</div>
+    </div>
+
+    <!-- BAGIAN A: INSTALASI -->
+    <div class="section-title">A. Instalasi Aplikasi Ujian (APK Exambro) di HP Android</div>
+
+    <div class="callout callout-blue">
+      <span class="callout-title">Penting: Wajib Menggunakan APK Resmi Sekolah</span>
+      Ujian hanya dapat dikerjakan melalui <b>Aplikasi Android Exambro Sekolah (.apk)</b> yang dibagikan oleh wali kelas/panitia. Siswa <b>dilarang</b> mengerjakan lewat browser Google Chrome, Safari, atau browser bawaan HP karena tombol mulai ujian akan diblokir otomatis.
+    </div>
+
+    <div class="grid-2">
+      <div class="info-card">
+        <strong class="card-head">1. Unduh &amp; Pasang File APK Sekolah</strong>
+        <ol>
+          <li>Unduh file <code>Exambro-SMPN1-Pandan.apk</code> yang dibagikan panitia melalui grup WhatsApp resmi sekolah.</li>
+          <li>Ketuk file APK tersebut untuk memulai pemasangan.</li>
+          <li>Jika muncul peringatan <i>"Demi keamanan, ponsel tidak diizinkan menginstal aplikasi tidak dikenal"</i>, ketuk <b>Setelan</b> lalu aktifkan <b>Izinkan dari sumber ini</b> pada WhatsApp / File Manager.</li>
+          <li>Kembali ke layar instalasi dan ketuk <b>Instal</b>. Jika muncul pop-up <i>Play Protect</i>, pilih <b>Tetap Instal</b>.</li>
+        </ol>
       </div>
-      <div class="prep-card">
-        <strong>2. Baterai &amp; Koneksi Stabil</strong>
-        Pastikan baterai minimal <b>50%</b>, kuota/WiFi aktif, dan nyalakan mode <i>Jangan Ganggu (Do Not Disturb)</i>.
-      </div>
-      <div class="prep-card">
-        <strong>3. Setujui Izin Aplikasi</strong>
-        Izinkan <b>Pin App / Sematkan Layar</b> dan akses <b>Mikrofon</b> saat pertama membuka aplikasi.
-      </div>
-      <div class="prep-card">
-        <strong>4. Siapkan NISN &amp; Token</strong>
-        Login memakai <b>NISN</b> &amp; password Anda. Token Uji Coba semua mapel: <span class="token-box">SMPN1PANDAN</span>
+      <div class="info-card">
+        <strong class="card-head">2. Persiapan HP Sebelum Membuka Aplikasi</strong>
+        <ul>
+          <li><b>Baterai minimal 50%:</b> Pastikan daya cukup agar HP tidak mati saat ujian.</li>
+          <li><b>Internet stabil:</b> Aktifkan WiFi sekolah atau paket data seluler sebelum masuk aplikasi.</li>
+          <li><b>Aktifkan Mode Jangan Ganggu (DND):</b> Agar panggilan telepon, alarm, atau notifikasi WA tidak muncul dan memutus fokus ujian.</li>
+          <li><b>Siapkan NISN, Password, &amp; Token:</b> Token Uji Coba semua mapel adalah <span class="token-box">SMPN1PANDAN</span> (untuk PAS resmi, ikuti token dari Pengawas Ruang).</li>
+        </ul>
       </div>
     </div>
 
-    <div class="section-title">B. Langkah-Langkah Mengerjakan Ujian</div>
+    <!-- BAGIAN B: PENGATURAN WAJIB -->
+    <div class="section-title">B. Pengaturan Awal Wajib: Izin Sematkan Layar (Pinning) &amp; Mikrofon</div>
+
+    <div class="grid-2">
+      <div class="info-card">
+        <strong class="card-head">1. Setujui Sematkan Layar (App Pinning)</strong>
+        <ol>
+          <li>Saat pertama membuka aplikasi atau memulai ujian, Android akan menampilkan dialog <b>"Sematkan aplikasi?" / "Pin app?"</b>.</li>
+          <li>Wajib ketuk <b>Mengerti / Ya / Sematkan</b> agar ujian bisa dimulai.</li>
+          <li>Jika layar menampilkan pesan <i>"Aktifkan fitur Sematkan Aplikasi di Pengaturan Keamanan HP"</i>, tekan tombol <b>Buka Pengaturan Keamanan</b>, cari menu <b>Sematkan aplikasi / App pinning / Pin windows</b>, lalu aktifkan sakelarnya.</li>
+        </ol>
+      </div>
+      <div class="info-card">
+        <strong class="card-head">2. Setujui Izin Akses Mikrofon</strong>
+        <ul>
+          <li>Aplikasi memakai mikrofon sebagai <b>sensor ketertiban/kebisingan ruang ujian</b> (hanya membaca tingkat desibel suara, bukan merekam suara).</li>
+          <li>Saat muncul permintaan izin mikrofon, pilih <b>Saat aplikasi digunakan</b> atau <b>Izinkan</b>.</li>
+          <li>Pastikan ruang ujian tenang agar indikator suara tetap di zona aman.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- BAGIAN C: LANGKAH MENGERJAKAN -->
+    <div class="section-title">C. Langkah-Langkah Login hingga Pengumpulan Ujian</div>
 
     <div class="step-card">
       <div>
         <span class="step-badge">LANGKAH 1</span>
-        <h3>Login Portal Ujian Menggunakan NISN (Otomatis Tersimpan)</h3>
+        <h3>Login Portal Ujian Menggunakan NISN</h3>
         <ul>
-          <li>Buka aplikasi Ujian Sekolah di HP Android Anda.</li>
-          <li>Masukkan <b>NISN</b> pada kolom <i>Username atau NISN Siswa</i> dan <b>Password Akun</b> (default siswa baru: <code>siswa123</code>).</li>
-          <li>Pastikan kotak <b>"Simpan username &amp; password di perangkat ini"</b> tetap tercentang, lalu tekan <b>Masuk ke Sistem</b>.</li>
-          <li><b>Login Berikutnya Lebih Cepat:</b> Pada hari ujian selanjutnya, NISN &amp; password Anda akan <b>terisi otomatis</b> (<i>Akun Tersimpan Otomatis</i>) — Anda tinggal menekan <b>Masuk ke Sistem</b>. Jika HP dipakai bergantian, tekan tombol <b>Ganti</b>.</li>
+          <li>Buka aplikasi <b>Exambro Ujian Sekolah</b> di HP Android Anda.</li>
+          <li>Isi kolom <b>Username atau NISN Siswa</b> dengan <b>NISN</b> Anda.</li>
+          <li>Isi <b>Password Akun</b> (password bawaan siswa baru: <code>siswa123</code>).</li>
+          <li>Biarkan centang <b>"Simpan username &amp; password di perangkat ini"</b> tetap aktif agar pada ujian hari berikutnya NISN &amp; password otomatis terisi—cukup tekan <b>Masuk ke Sistem</b>.</li>
+          <li>Jika HP dipakai bergantian dengan saudara/teman, klik tombol <b>Ganti</b> sebelum masuk.</li>
         </ul>
       </div>
       <div class="shot-wrap">
-        <img src="/assets/panduan/01_halaman_login.png" alt="Halaman Login" />
-        <div class="shot-caption">Login &amp; Fitur Akun Tersimpan Otomatis</div>
+        <img src="/assets/panduan/01_halaman_login.png" alt="Halaman Login Siswa" />
+        <div class="shot-caption">Halaman Login &amp; Simpan Akun Otomatis</div>
       </div>
     </div>
 
     <div class="step-card">
       <div>
         <span class="step-badge">LANGKAH 2</span>
-        <h3>Pastikan Tidak Membuka Lewat Browser Biasa</h3>
+        <h3>Pastikan Masuk dari APK (Bukan Browser Biasa)</h3>
         <ul>
-          <li>Jika membuka lewat Google Chrome / browser HP biasa, akan muncul kotak merah <b>"Ujian Melalui Browser Web Dilarang"</b>.</li>
-          <li>Tombol mulai ujian tidak akan tersedia di browser web.</li>
-          <li>Tutup browser, lalu login ulang lewat <b>Aplikasi Ujian Android (Exambro Sekolah)</b>.</li>
+          <li>Jika Anda keliru membuka link lewat Chrome atau browser bawaan HP, akan muncul kotak peringatan merah <b>"Ujian Melalui Browser Web Dilarang"</b>.</li>
+          <li>Tombol <b>Mulai Kerjakan</b> tidak akan tampil di browser web.</li>
+          <li>Tutup browser tersebut, lalu buka kembali lewat <b>Aplikasi Exambro Sekolah</b>.</li>
         </ul>
       </div>
       <div class="shot-wrap">
-        <img src="/assets/panduan/02_blokir_browser_web.png" alt="Blokir Browser Web" />
-        <div class="shot-caption">Peringatan Jika Membuka dari Browser Web</div>
+        <img src="/assets/panduan/02_blokir_browser_web.png" alt="Peringatan Browser Web Dilarang" />
+        <div class="shot-caption">Blokir Otomatis Jika Dibuka di Browser Web</div>
       </div>
     </div>
 
     <div class="step-card">
       <div>
         <span class="step-badge">LANGKAH 3</span>
-        <h3>Masukkan Token &amp; Mulai Ujian</h3>
+        <h3>Cek Jadwal Hari Ini, Masukkan Token &amp; Mulai</h3>
         <ul>
-          <li>Pastikan nama, NISN, kelas, dan agama Anda di bagian atas sudah benar.</li>
-          <li>Pilih kartu ujian yang berstatus <b>SEDANG BERLANGSUNG</b>.</li>
-          <li>Ketik token dari Pengawas Ruang (untuk Uji Coba: <span class="token-box">SMPN1PANDAN</span>).</li>
-          <li>Tekan tombol <b>Mulai Kerjakan</b>.</li>
+          <li>Periksa <b>Nama, NISN, Kelas, Agama, dan Ruang Ujian</b> Anda di bagian atas layar.</li>
+          <li>Sistem menampilkan <b>khusus jadwal ujian hari ini saja</b> (maksimal 2 sesi per hari).</li>
+          <li>Pilih kartu mapel berstatus <b>SEDANG BERLANGSUNG</b> (hijau), ketik token dari Pengawas Ruang (Uji Coba: <span class="token-box">SMPN1PANDAN</span>), lalu tekan <b>Mulai Kerjakan</b>.</li>
         </ul>
       </div>
       <div class="shot-wrap">
-        <img src="/assets/panduan/03_beranda_siswa_dan_token.png" alt="Input Token Ujian" />
-        <div class="shot-caption">Beranda Siswa &amp; Kolom Token Ujian</div>
+        <img src="/assets/panduan/03_beranda_siswa_dan_token.png" alt="Beranda Siswa dan Input Token" />
+        <div class="shot-caption">Jadwal Hari Ini &amp; Kolom Input Token</div>
       </div>
     </div>
 
     <div class="step-card">
       <div>
         <span class="step-badge">LANGKAH 4</span>
-        <h3>Mengerjakan Soal di Ruang Ujian</h3>
+        <h3>Mengerjakan Soal &amp; Cek Peta Nomor Soal</h3>
         <ul>
-          <li><b>Indikator Mikrofon (dB):</b> Memantau ketenangan ruangan selama ujian.</li>
-          <li><b>Sisa Waktu:</b> Hitung mundur waktu pengerjaan ujian Anda.</li>
-          <li>Ketuk pilihan jawaban <b>A, B, C, atau D</b>.</li>
-          <li>Gunakan tombol kuning <b>Ragu-Ragu</b> bila masih ingin meninjau ulang jawaban, lalu tekan <b>Soal Berikutnya</b>.</li>
+          <li>Di bilah atas terdapat status koneksi (<b>Online/Offline</b>), indikator <b>Mikrofon (dB)</b>, dan <b>Sisa Waktu</b> hitung mundur.</li>
+          <li>Ketuk pilihan jawaban (<b>A, B, C, atau D</b>), gunakan tombol kuning <b>Ragu-Ragu</b> bila masih ingin meninjau ulang, lalu ketuk <b>Soal Berikutnya</b>.</li>
+          <li>Ketuk tombol <b>Daftar Soal</b> di pojok kanan atas untuk melihat kelengkapan nomor: <b>Hijau</b> = sudah dijawab, <b>Kuning (?)</b> = ragu-ragu, <b>Abu (-)</b> = belum dijawab.</li>
         </ul>
       </div>
       <div class="shot-wrap">
-        <img src="/assets/panduan/04_ruang_ujian_soal.png" alt="Ruang Ujian Soal" />
-        <div class="shot-caption">Tampilan Soal, Timer &amp; Sensor Suara</div>
+        <div class="shot-grid-2">
+          <img src="/assets/panduan/04_ruang_ujian_soal.png" alt="Ruang Ujian Soal" />
+          <img src="/assets/panduan/05_daftar_nomor_soal.png" alt="Daftar Nomor Soal" />
+        </div>
+        <div class="shot-caption">Tampilan Soal, Timer, &amp; Daftar Nomor Soal</div>
       </div>
     </div>
 
     <div class="step-card">
       <div>
         <span class="step-badge">LANGKAH 5</span>
-        <h3>Cek Kelengkapan Lewat Daftar Soal</h3>
+        <h3>Konfirmasi &amp; Kumpulkan Jawaban Ujian</h3>
         <ul>
-          <li>Tekan tombol <b>Daftar Soal</b> di pojok kanan atas untuk melihat peta nomor soal.</li>
-          <li><b>Hijau:</b> Sudah terjawab &nbsp;|&nbsp; <b>Kuning (?):</b> Ragu-ragu &nbsp;|&nbsp; <b>Abu (-):</b> Belum dijawab.</li>
-          <li>Ketuk nomor mana saja untuk langsung melompat ke soal tersebut.</li>
+          <li>Setelah seluruh soal terjawab, buka nomor soal terakhir lalu tekan tombol hijau <b>Selesai Ujian</b>.</li>
+          <li>Periksa ringkasan jumlah soal <i>Terjawab</i>, <i>Ragu-ragu</i>, dan <i>Belum Terjawab</i>.</li>
+          <li><b>Centang kotak pernyataan</b> kesiapan mengakhiri ujian, lalu tekan tombol hijau <b>Kumpulkan Ujian</b>.</li>
+          <li>Pastikan muncul halaman <b>"Selamat, Anda Telah Menyelesaikan Ujian!"</b> dengan lencana <b>Tersinkron ke Server</b> dan <b>Tersimpan &amp; Terverifikasi</b>, lalu tekan <b>Kembali ke Beranda Siswa</b>.</li>
         </ul>
       </div>
       <div class="shot-wrap">
-        <img src="/assets/panduan/05_daftar_nomor_soal.png" alt="Daftar Nomor Soal" />
-        <div class="shot-caption">Peta Navigasi Nomor Soal</div>
+        <div class="shot-grid-2">
+          <img src="/assets/panduan/06_konfirmasi_kumpulkan.png" alt="Konfirmasi Kumpulkan" />
+          <img src="/assets/panduan/07_ujian_selesai.png" alt="Bukti Ujian Selesai" />
+        </div>
+        <div class="shot-caption">Konfirmasi Akhir &amp; Bukti Tersinkron ke Server</div>
       </div>
     </div>
 
     <div class="step-card">
       <div>
         <span class="step-badge">LANGKAH 6</span>
-        <h3>Konfirmasi &amp; Kumpulkan Jawaban</h3>
+        <h3>Cek Riwayat Ujian &amp; Status Pemeriksaan Nilai</h3>
         <ul>
-          <li>Buka soal nomor terakhir, lalu tekan tombol hijau <b>Selesai Ujian</b>.</li>
-          <li>Periksa ringkasan jumlah soal terjawab dan belum terjawab.</li>
-          <li><b>Centang kotak pernyataan</b> kesiapan mengakhiri ujian.</li>
-          <li>Tekan tombol hijau <b>Kumpulkan Ujian</b>.</li>
+          <li>Pada Beranda Siswa, buka tab <b>Riwayat Ujian</b> untuk memastikan ujian yang baru dikerjakan tercatat selesai.</li>
+          <li>Selama nilai belum dipublikasikan oleh sekolah/guru, nilai tetap disembunyikan.</li>
+          <li>Jika mengetuk <b>Review Jawaban</b> sebelum hasil dirilis, akan tampil keterangan <i>"Jawaban sedang diperiksa, silahkan coba lagi nanti"</i>.</li>
         </ul>
       </div>
       <div class="shot-wrap">
-        <img src="/assets/panduan/06_konfirmasi_kumpulkan.png" alt="Konfirmasi Kumpulkan" />
-        <div class="shot-caption">Centang Pernyataan lalu Kumpulkan</div>
+        <div class="shot-grid-2">
+          <img src="/assets/panduan/08_riwayat_ujian.png" alt="Tab Riwayat Ujian" />
+          <img src="/assets/panduan/09_review_jawaban_terkunci.png" alt="Status Review Jawaban" />
+        </div>
+        <div class="shot-caption">Tab Riwayat Ujian &amp; Status Pemeriksaan</div>
       </div>
     </div>
 
-    <div class="step-card">
-      <div>
-        <span class="step-badge">LANGKAH 7</span>
-        <h3>Bukti Pengumpulan Ujian Berhasil</h3>
-        <ul>
-          <li>Layar akan menampilkan pesan <b>"Selamat, Anda Telah Menyelesaikan Ujian!"</b>.</li>
-          <li>Pastikan lencana status menunjukkan <b>Tersinkron ke Server</b> &amp; <b>Tersimpan &amp; Terverifikasi</b>.</li>
-          <li>Tekan <b>Kembali ke Beranda Siswa</b>.</li>
-        </ul>
-      </div>
-      <div class="shot-wrap">
-        <img src="/assets/panduan/07_ujian_selesai.png" alt="Ujian Selesai" />
-        <div class="shot-caption">Konfirmasi Ujian Telah Dikumpulkan</div>
-      </div>
-    </div>
+    <!-- BAGIAN D: TATA TERTIB -->
+    <div class="section-title">D. Tata Tertib Keras Saat Ujian Berlangsung</div>
 
-    <div class="step-card">
-      <div>
-        <span class="step-badge">LANGKAH 8</span>
-        <h3>Cek Riwayat Ujian &amp; Status Nilai</h3>
-        <ul>
-          <li>Buka tab <b>Riwayat Ujian</b> untuk memastikan ujian Anda telah tercatat selesai.</li>
-          <li>Selama hasil belum dipublikasikan oleh Admin/Proktor, nilai masih disembunyikan.</li>
-          <li>Jika menekan <b>Review Jawaban</b>, tampil keterangan: <b>"Jawaban sedang diperiksa, silahkan coba lagi nanti."</b></li>
-        </ul>
-      </div>
-      <div class="shot-wrap">
-        <img src="/assets/panduan/09_review_jawaban_terkunci.png" alt="Review Terkunci" />
-        <div class="shot-caption">Status Pemeriksaan pada Riwayat Ujian</div>
-      </div>
-    </div>
-
-    <div class="rules-box" style="padding: 18px;">
+    <div class="rules-box">
       <div class="step-card" style="border: none; padding: 0; margin: 0; background: transparent;">
         <div>
-          <h3 style="margin-bottom: 10px;">C. Tata Tertib Penting — Hal yang Dilarang Saat Ujian</h3>
-          <ul style="padding-left: 18px; margin: 0;">
-            <li><b>DILARANG Keluar Aplikasi / Berpindah Layar:</b> Membuka WhatsApp, Google, split-screen, atau menutup aplikasi akan membuat sistem <b>langsung menyelesaikan ujian Anda secara otomatis</b>.</li>
-            <li><b>DILARANG Melepas Screen Pinning:</b> Mencoba melepas sematan layar saat ujian berjalan akan langsung menghentikan dan menyelesaikan sesi ujian Anda.</li>
-            <li><b>DILARANG Berbisik atau Berbicara:</b> Mikrofon perangkat merekam tingkat kebisingan ruangan. Jika terdeteksi suara/bisikan, muncul peringatan seperti di samping dan tercatat ke Pengawas Pusat.</li>
-            <li><b>DILARANG Screenshot / Rekam Layar:</b> Sistem memblokir tangkapan layar dan salin-tempel selama aplikasi berjalan.</li>
+          <span class="step-badge step-badge-rose">WAJIB DIPATUHI</span>
+          <h3 style="color: #881337;">Hal yang Dilarang Keras Selama Sesi Ujian</h3>
+          <ul style="padding-left: 18px; margin: 0; color: #881337;">
+            <li><b>DILARANG Keluar Aplikasi / Tekan Home / Pindah Layar:</b> Membuka WhatsApp, Google, layar belah (<i>split-screen</i>), atau meminimalkan aplikasi akan membuat sistem <b>langsung menyelesaikan ujian Anda otomatis</b> dan sisa soal tidak bisa dilanjutkan.</li>
+            <li><b>DILARANG Melepas Screen Pinning:</b> Mencoba melepas sematan layar saat ujian berjalan akan langsung menghentikan dan mengumpulkan ujian Anda otomatis.</li>
+            <li><b>DILARANG Berbisik atau Berbicara:</b> Mikrofon memantau tingkat suara ruangan. Jika melebihi batas kebisingan, peringatan merah muncul di layar dan tercatat ke Pengawas Pusat.</li>
+            <li><b>DILARANG Screenshot / Rekam Layar / Salin Soal:</b> Tangkapan layar, rekam layar, dan salin-tempel diblokir penuh oleh sistem.</li>
           </ul>
         </div>
         <div class="shot-wrap" style="background: #fff;">
@@ -416,42 +638,84 @@
       </div>
     </div>
 
-    <div class="rules-box" style="margin-top: 18px; background: #fffbeb; border-color: #fde68a; color: #78350f; padding: 18px;">
-      <h3 style="color: #92400e; margin-bottom: 12px;">D. Jika Koneksi Internet Tiba-Tiba Putus di Tengah Ujian (Penting!)</h3>
+    <!-- BAGIAN E: PENANGANAN PUTUS INTERNET -->
+    <div class="section-title">E. Jika Internet Tiba-Tiba Putus di Tengah Ujian (Jangan Panik!)</div>
+
+    <div class="offline-box">
       <div class="step-card" style="background: #fff; border-color: #fde68a; margin-bottom: 12px;">
         <div>
-          <span class="step-badge" style="background: #d97706;">SAAT PUTUS KONEKSI</span>
+          <span class="step-badge step-badge-amber">1. SAAT INTERNET PUTUS</span>
           <h3 style="color: #92400e;">Jangan Keluar Aplikasi — Lanjutkan Ujian Secara Offline</h3>
           <ul>
-            <li><b>JANGAN Keluar dari Aplikasi untuk Menyambungkan WiFi:</b> Keluar aplikasi atau melepas <i>screen pinning</i> membuat sistem <b>langsung menyelesaikan ujian otomatis</b> sehingga sisa soal tidak bisa dilanjutkan.</li>
-            <li><b>Tetap Lanjutkan Menjawab Soal:</b> Akan muncul spanduk kuning <b>KONEKSI OFFLINE</b> &amp; status <b>Offline - Saving Locally</b>. Seluruh soal tetap bisa dikerjakan dan jawaban tersimpan aman di HP.</li>
+            <li><b>JANGAN keluar aplikasi untuk mengatur WiFi atau kuota!</b> Keluar aplikasi atau melepas pinning saat ujian berlangsung membuat sistem <b>langsung mengakhiri ujian</b>.</li>
+            <li>Tetap lanjutkan menjawab soal seperti biasa. Di layar akan muncul spanduk kuning <b>KONEKSI OFFLINE</b> dan status <b>Offline - Saving Locally</b>—seluruh soal dan jawaban tetap tersimpan aman di HP Anda.</li>
           </ul>
         </div>
         <div class="shot-wrap">
-          <img src="/assets/panduan/11_mode_offline_saat_putus_internet.png" alt="Mode Offline di Ruang Ujian" />
+          <img src="/assets/panduan/11_mode_offline_saat_putus_internet.png" alt="Mode Offline Saat Putus Internet" />
           <div class="shot-caption">Tampilan Layar Saat Internet Terputus</div>
         </div>
       </div>
 
       <div class="step-card" style="background: #fff; border-color: #fde68a; margin-bottom: 0;">
         <div>
-          <span class="step-badge" style="background: #d97706;">SETELAH SELESAI OFFLINE</span>
-          <h3 style="color: #92400e;">Kumpulkan Dahulu, Lalu Sambungkan Internet untuk Sinkron</h3>
+          <span class="step-badge step-badge-amber">2. SETELAH SELESAI OFFLINE</span>
+          <h3 style="color: #92400e;">Kumpulkan Dahulu Secara Lokal, Baru Sambungkan Internet</h3>
           <ul>
-            <li><b>Kumpulkan Saat Offline:</b> Setelah menjawab semua soal, tekan <b>Selesai Ujian</b> → <b>Kumpulkan (Simpan Lokal)</b>.</li>
-            <li><b>Otomatis Sinkron ke Server:</b> Setelah ujian benar-benar dikumpulkan, barulah sambungkan ulang WiFi/kuota dan buka aplikasi kembali. Jawaban akan <b>otomatis terkirim ke server</b> (atau tekan tombol <b>Sinkronkan Jawaban ke Server</b>).</li>
+            <li>Setelah selesai menjawab seluruh soal, tekan <b>Selesai Ujian → Kumpulkan (Simpan Lokal)</b>.</li>
+            <li>Pastikan layar sudah menampilkan bukti pengumpulan lokal. Setelah itu, barulah sambungkan ulang WiFi/kuota (jika perlu, minta bantuan pengawas) dan buka kembali aplikasi.</li>
+            <li>Jawaban akan <b>otomatis terkirim ke server</b>, atau tekan tombol oranye <b>Sinkronkan Jawaban ke Server</b> hingga status berubah menjadi <b>Tersinkron ke Server</b>.</li>
           </ul>
         </div>
         <div class="shot-wrap">
-          <img src="/assets/panduan/12_selesai_ujian_mode_offline.png" alt="Selesai Ujian Mode Offline" />
-          <div class="shot-caption">Bukti Simpan Lokal &amp; Tombol Sinkronkan</div>
+          <img src="/assets/panduan/12_selesai_ujian_mode_offline.png" alt="Bukti Simpan Lokal dan Sinkron" />
+          <div class="shot-caption">Simpan Lokal &amp; Tombol Sinkronkan ke Server</div>
         </div>
       </div>
     </div>
 
+    <!-- BAGIAN F: CARA KELUAR & BANTUAN -->
+    <div class="section-title">F. Cara Keluar dari Aplikasi Setelah Ujian Selesai &amp; Solusi Kendala</div>
+
+    <div class="callout callout-emerald">
+      <span class="callout-title">Cara Keluar Aplikasi Exambro Setelah Seluruh Ujian Hari Ini Selesai</span>
+      Tombol <i>Kembali (Back)</i> sengaja dinonaktifkan di aplikasi ini. Setelah Anda memastikan ujian sudah dikumpulkan dan statusnya <b>Tersinkron ke Server</b>, ketuk tombol <b>Keluar (PIN Pengawas)</b> di bagian atas layar lalu minta <b>PIN Pengawas</b> kepada Pengawas Ruang untuk menutup aplikasi dengan aman. <i>(Jangan menekan tombol keluar atau memasukkan PIN sebelum menekan "Kumpulkan Ujian".)</i>
+    </div>
+
+    <table class="trouble-table">
+      <thead>
+        <tr>
+          <th style="width: 34%;">Kendala yang Mungkin Terjadi</th>
+          <th>Solusi Cepat yang Harus Dilakukan Siswa</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Tidak bisa instal APK (diblokir HP)</b></td>
+          <td>Aktifkan izin <i>"Izinkan dari sumber ini"</i> pada pengaturan aplikasi WhatsApp / File Manager, lalu ulangi pemasangan.</td>
+        </tr>
+        <tr>
+          <td><b>Layar meminta aktifkan App Pinning</b></td>
+          <td>Ketuk <b>Buka Pengaturan Keamanan</b> di layar APK, aktifkan <b>Sematkan Aplikasi / Pin Windows</b>, lalu tekan <b>Aktifkan Pinning</b> lagi.</td>
+        </tr>
+        <tr>
+          <td><b>Lupa password atau akun tidak bisa masuk</b></td>
+          <td>Pastikan NISN benar (tanpa spasi). Jika lupa password, lapor ke Pengawas Ruang / Proktor untuk reset password ke standar.</td>
+        </tr>
+        <tr>
+          <td><b>Jadwal ujian hari ini tidak muncul</b></td>
+          <td>Tekan tombol <b>Segarkan / Refresh</b> atau cek kembali tanggal di HP Anda sudah sesuai waktu hari ini, lalu lapor ke Pengawas Ruang.</td>
+        </tr>
+        <tr>
+          <td><b>Muncul peringatan suara padahal siswa diam</b></td>
+          <td>Periksa kondisi sekitar yang bising atau jangan mengetuk/meniup mikrofon HP. Ketuk <b>Saya Mengerti &amp; Kembali Hening</b> lalu lanjutkan ujian.</td>
+        </tr>
+      </tbody>
+    </table>
+
     <div class="footer">
-      Panitia &amp; Proktor Asesmen Berbasis Komputer · UPTD SMP Negeri 1 Pandan<br />
-      Jika ada kendala akun atau membutuhkan PIN keluar setelah ujian berakhir, segera hubungi Pengawas Ruang.
+      Panitia &amp; Tim Proktor Asesmen Berbasis Komputer · UPTD SMP Negeri 1 Pandan<br />
+      Jika ada kendala akun, jaringan ruang ujian, atau membutuhkan PIN keluar setelah ujian berakhir, segera hubungi Pengawas Ruang.
     </div>
   </div>
 </body>

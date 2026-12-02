@@ -355,19 +355,53 @@ class OfflineStorageManager {
     } catch {}
   }
 
-  // Clear session cache when complete and safely acknowledged
+  // Clear session cache when reset or complete
   public async clearSessionCache(sessionId: string): Promise<void> {
     try {
+      localStorage.removeItem(`educbt_submitted_${sessionId}`);
       localStorage.removeItem(`educbt_answers_${sessionId}`);
       localStorage.removeItem(`educbt_progress_${sessionId}`);
       localStorage.removeItem(`educbt_session_${sessionId}`);
+
+      const removeFromListKey = (key: string) => {
+        const raw = localStorage.getItem(key);
+        if (!raw) return;
+        const parsed: string[] = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.includes(sessionId)) {
+          localStorage.setItem(key, JSON.stringify(parsed.filter(id => id !== sessionId)));
+        }
+      };
+      removeFromListKey('educbt_submitted_ids');
+      removeFromListKey('educbt_known_session_ids');
+
+      const rawQueue = localStorage.getItem('educbt_offline_sync_queue');
+      if (rawQueue) {
+        const parsedQueue: Array<{ sessionId?: string }> = JSON.parse(rawQueue);
+        if (Array.isArray(parsedQueue)) {
+          const nextQueue = parsedQueue.filter(item => item.sessionId !== sessionId);
+          localStorage.setItem('educbt_offline_sync_queue', JSON.stringify(nextQueue));
+        }
+      }
     } catch {}
 
     try {
       const db = await this.initDB();
       if (db) {
-        const tx = db.transaction([STORE_SESSIONS, STORE_ANSWERS], 'readwrite');
-        tx.objectStore(STORE_SESSIONS).delete(sessionId);
+        await new Promise<void>((resolve) => {
+          const tx = db.transaction([STORE_SESSIONS, STORE_ANSWERS, STORE_QUEUE], 'readwrite');
+          tx.objectStore(STORE_SESSIONS).delete(sessionId);
+          const ansStore = tx.objectStore(STORE_ANSWERS);
+          if (ansStore.indexNames.contains('sessionId')) {
+            const req = ansStore.index('sessionId').getAllKeys(sessionId);
+            req.onsuccess = () => {
+              const keys = req.result || [];
+              keys.forEach(k => ansStore.delete(k));
+            };
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+          tx.onabort = () => resolve();
+        });
       }
     } catch {}
   }

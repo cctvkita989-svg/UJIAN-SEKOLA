@@ -170,7 +170,7 @@ interface CBTContextType {
   loadAllExamSessionsFromFirestore: () => Promise<{ success: boolean; count: number; message: string }>;
 }
 
-export const CBT_STORAGE_VERSION = 'v24_fix_simulasi_auto_finish';
+export const CBT_STORAGE_VERSION = 'v25_clean_reset_idb';
 
 // Clean official baseline: keep Admin, Teachers, and 834 Official Students (all offline, zero trial exams)
 const CLEAN_OFFICIAL_USERS: User[] = [
@@ -187,7 +187,8 @@ if (typeof window !== 'undefined') {
         currentVersion === 'v20_clean_production_ready' ||
         currentVersion === 'v21_real_students_roster' ||
         currentVersion === 'v22_clean_trial_day2' ||
-        currentVersion === 'v23_reset_simulasi_dec02'
+        currentVersion === 'v23_reset_simulasi_dec02' ||
+        currentVersion === 'v24_fix_simulasi_auto_finish'
       ) {
         // Non-destructive upgrade: reset all student attempt caches & reschedule past simulations while keeping 834 students, passwords, and today/future exams
         const attemptCacheKeys: string[] = [];
@@ -432,24 +433,38 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     try {
+      let initialUserRole: Role = 'admin';
+      let initialUserId = '';
+      const currRaw = localStorage.getItem('educbt_curr_user');
+      if (currRaw) {
+        const u = JSON.parse(currRaw);
+        if (u?.role) initialUserRole = u.role;
+        if (u?.id) initialUserId = u.id;
+      }
+
+      // Only students restore per-session offline fail-safes; Admin/Guru use Firestore as source of truth
+      if (initialUserRole !== 'siswa' || !initialUserId) {
+        return baseList;
+      }
+
       const sessionMap = new Map<string, ExamSession>();
       baseList.forEach(s => sessionMap.set(s.id, s));
 
-      // Merge all locally submitted sessions to guarantee submission status is never lost
+      // Merge locally submitted sessions belonging to this student
       const submittedIds: string[] = JSON.parse(localStorage.getItem('educbt_submitted_ids') || '[]');
       submittedIds.forEach(id => {
         const raw = localStorage.getItem(`educbt_submitted_${id}`) || localStorage.getItem(`educbt_session_${id}`);
         if (raw) {
           try {
             const parsed: ExamSession = JSON.parse(raw);
-            if (parsed && (parsed.status === 'submitted' || parsed.finishedAt)) {
+            if (parsed && parsed.studentId === initialUserId && (parsed.status === 'submitted' || parsed.finishedAt)) {
               sessionMap.set(parsed.id, parsed);
             }
           } catch {}
         }
       });
 
-      // Also check any recorded known session ids
+      // Also check any recorded known session ids belonging to this student
       const knownIds: string[] = JSON.parse(localStorage.getItem('educbt_known_session_ids') || '[]');
       knownIds.forEach(id => {
         if (!sessionMap.has(id)) {
@@ -457,7 +472,9 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (raw) {
             try {
               const parsed: ExamSession = JSON.parse(raw);
-              sessionMap.set(parsed.id, parsed);
+              if (parsed && parsed.studentId === initialUserId) {
+                sessionMap.set(parsed.id, parsed);
+              }
             } catch {}
           }
         }
@@ -575,16 +592,20 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('educbt_questions', JSON.stringify(questions));
   }, [questions]);
 
-  // Load any previously persisted sessions from IndexedDB on startup
+  // Load previously persisted sessions from IndexedDB ONLY for the logged-in student (prevents Admin browser from resurrecting reset sessions)
   useEffect(() => {
+    if (!isAuthenticated || currentUser.role !== 'siswa') return;
     offlineStorage.getAllPersistedSessions().then(persisted => {
-      if (persisted && persisted.length > 0) {
+      const ownPersisted = (persisted || []).filter(
+        p => p.studentId === currentUser.id || (Boolean(currentUser.nisn) && p.studentNisn === currentUser.nisn)
+      );
+      if (ownPersisted.length > 0) {
         setExamSessions(prev => {
           const map = new Map<string, ExamSession>();
           prev.forEach(s => map.set(s.id, s));
-          persisted.forEach(p => {
+          ownPersisted.forEach(p => {
             const existing = map.get(p.id);
-            // Protect locally submitted session from any degradation
+            // Protect locally unsynced submitted session from degradation
             if (!existing || p.status === 'submitted' || (existing.status !== 'submitted' && p.status === 'in_progress')) {
               map.set(p.id, p);
             }
@@ -595,20 +616,20 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }).catch(err => {
       console.warn('[OfflineStorage] Initial IndexedDB load note:', err);
     });
-  }, []);
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
 
   useEffect(() => {
     // 1. Try to save full list
     try {
       localStorage.setItem('educbt_sessions', JSON.stringify(examSessions));
     } catch (e) {
-      // 2. If 800 simulation records exceed quota, ensure real student sessions are saved individually!
       console.warn('Storage quota for total sessions exceeded; saving student sessions individually');
     }
 
-    // Always guarantee real student sessions are saved individually (never blocked by quota)
+    // Only persist individual offline fail-safes on the student's own device
+    if (currentUser.role !== 'siswa') return;
     examSessions.forEach(s => {
-      if (s.studentId.startsWith('usr-siswa') || s.status === 'submitted' || s.id.startsWith('ses-usr-siswa') || s.id === 'ses-1') {
+      if (s.studentId === currentUser.id || (Boolean(currentUser.nisn) && s.studentNisn === currentUser.nisn)) {
         try {
           localStorage.setItem(`educbt_session_${s.id}`, JSON.stringify(s));
           offlineStorage.cacheSession(s);
@@ -618,7 +639,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } catch {}
       }
     });
-  }, [examSessions]);
+  }, [examSessions, currentUser.id, currentUser.role]);
 
   useEffect(() => {
     localStorage.setItem('educbt_school', JSON.stringify(schoolProfile));
@@ -1118,38 +1139,26 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               query(collection(db, 'examSessions'), where('examDate', '==', todayIso)),
               snap => {
                 setIsOnline(true);
-                const changes = snap.docChanges();
-                if (changes.length > 0) {
-                  setExamSessions(prev => {
-                    const map = new Map<string, ExamSession>();
-                    prev.forEach(s => map.set(s.id, s));
-                    changes.forEach(change => {
-                      if (change.type === 'removed') {
-                        map.delete(change.doc.id);
-                      } else {
-                        const remoteSession = change.doc.data() as ExamSession;
-                        const localSession = map.get(remoteSession.id);
-                        if (
-                          localSession &&
-                          localSession.status === 'submitted' &&
-                          remoteSession.status !== 'submitted' &&
-                          remoteSession.status !== 'not_started'
-                        ) {
-                          if (typeof navigator !== 'undefined' && navigator.onLine) {
-                            syncSessionToFirestore(localSession);
-                          }
-                          return;
-                        }
-                        if (remoteSession.status === 'not_started') {
-                          map.delete(remoteSession.id);
-                        } else {
-                          map.set(remoteSession.id, remoteSession);
-                        }
-                      }
-                    });
-                    return Array.from(map.values());
+                setExamSessions(prev => {
+                  const map = new Map<string, ExamSession>();
+                  // Keep only non-today historical sessions; today's live sessions come authoritatively from Firestore
+                  prev.forEach(s => {
+                    if (s.examDate && s.examDate !== todayIso) {
+                      map.set(s.id, s);
+                    }
                   });
-                }
+                  snap.docs.forEach(d => {
+                    const rawRemote = d.data() as ExamSession;
+                    const remoteSession: ExamSession = {
+                      ...rawRemote,
+                      id: rawRemote.id || d.id,
+                    };
+                    if (remoteSession.status !== 'not_started') {
+                      map.set(remoteSession.id, remoteSession);
+                    }
+                  });
+                  return Array.from(map.values());
+                });
               },
               handleStreamError
             )
@@ -1233,6 +1242,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               }
             } catch {}
             if (!hasUnsyncedOffline) {
+              offlineStorage.clearSessionCache(sessionDocId);
               try {
                 localStorage.removeItem(`educbt_submitted_${sessionDocId}`);
                 localStorage.removeItem(`educbt_session_${sessionDocId}`);
@@ -1256,6 +1266,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
           const remoteSession = snap.data() as ExamSession;
           if (remoteSession.status === 'not_started') {
+            offlineStorage.clearSessionCache(sessionDocId);
             try {
               localStorage.removeItem(`educbt_submitted_${sessionDocId}`);
               localStorage.removeItem(`educbt_session_${sessionDocId}`);
@@ -1676,19 +1687,40 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const targetIds = new Set(targetSessions.map(s => s.id));
     if (sessionId) targetIds.add(sessionId);
 
-    // Clear localStorage caches for the reset session(s)
+    // Clear both localStorage and IndexedDB caches for the reset session(s)
     targetIds.forEach(sid => {
-      try {
-        localStorage.removeItem(`educbt_submitted_${sid}`);
-        localStorage.removeItem(`educbt_session_${sid}`);
-        localStorage.removeItem(`educbt_answers_${sid}`);
-        localStorage.removeItem(`educbt_progress_${sid}`);
-      } catch {}
+      offlineStorage.clearSessionCache(sid);
     });
+    if (!sessionId) {
+      try {
+        const prefixKeys: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (
+            k &&
+            k.includes(`-${studentId}-`) &&
+            (k.startsWith('educbt_submitted_') ||
+              k.startsWith('educbt_session_') ||
+              k.startsWith('educbt_answers_') ||
+              k.startsWith('educbt_progress_'))
+          ) {
+            prefixKeys.push(k);
+          }
+        }
+        prefixKeys.forEach(k => localStorage.removeItem(k));
+      } catch {}
+    }
+
+    const targetExamIds = new Set(targetSessions.map(s => s.examId.toLowerCase()));
+    if (sessionId) {
+      const prefix = `ses-${studentId}-`;
+      if (sessionId.startsWith(prefix)) {
+        targetExamIds.add(sessionId.slice(prefix.length).toLowerCase());
+      }
+    }
 
     // Clear matching grades for the reset exam(s)
-    if (targetSessions.length > 0) {
-      const targetExamIds = new Set(targetSessions.map(s => s.examId.toLowerCase()));
+    if (targetSessions.length > 0 || targetExamIds.size > 0) {
       const targetSubjects = new Set(
         targetSessions
           .map(s => examsRef.current.find(e => e.id === s.examId)?.subject?.toLowerCase())
@@ -1715,10 +1747,19 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     }
 
+    const remainingSessions = examSessionsRef.current.filter(s => !targetIds.has(s.id));
+    try {
+      localStorage.setItem('educbt_sessions', JSON.stringify(remainingSessions));
+    } catch {}
+    try {
+      const queue = getOfflineQueue().filter(item => !targetIds.has(item.sessionId));
+      setOfflineQueue(queue);
+    } catch {}
+
     setUsers(prev =>
       prev.map(u => (u.id === studentId ? { ...u, statusLogin: 'offline' } : u))
     );
-    setExamSessions(prev => prev.filter(s => !targetIds.has(s.id)));
+    setExamSessions(remainingSessions);
 
     if (typeof navigator === 'undefined' || navigator.onLine) {
       targetIds.forEach(sid => {
@@ -1726,6 +1767,23 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           console.warn('[Firestore] Delete reset session note:', err)
         );
       });
+      getDocs(query(collection(db, 'examSessions'), where('studentId', '==', studentId)))
+        .then(snap => {
+          if (snap.empty) return;
+          const docsToDelete = snap.docs.filter(d => {
+            if (!sessionId) return true;
+            const data = d.data() as Partial<ExamSession>;
+            return (
+              targetIds.has(d.id) ||
+              (data.id ? targetIds.has(data.id) : false) ||
+              (data.examId ? targetExamIds.has(data.examId.toLowerCase()) : false)
+            );
+          });
+          if (docsToDelete.length > 0) {
+            return Promise.all(docsToDelete.map(d => deleteDoc(d.ref)));
+          }
+        })
+        .catch(err => console.warn('[Firestore] Delete student sessions note:', err));
     }
   };
 

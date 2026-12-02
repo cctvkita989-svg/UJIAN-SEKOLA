@@ -110,16 +110,31 @@ export const CBTExamRoom: React.FC = () => {
   }, [isOnline]);
 
   const lastViolationTimestampRef = useRef<number>(0);
+  const isRequestingMicPermissionRef = useRef<boolean>(false);
+  const permissionGraceUntilRef = useRef<number>(0);
+  const hiddenFinishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Anti-cheat: leaving app (visibility hidden / pagehide) immediately finishes the exam;
-  // transient focus loss after system-dialog grace period records a focus warning.
+  // transient focus loss or system permission dialogs during grace period are ignored.
   useEffect(() => {
     if (!activeExamTaking || activeExamTaking.session.status !== 'in_progress') return;
 
-    const armedAt = Date.now() + 3000;
+    const armedAt = Date.now() + 5000;
+
+    const isInGracePeriod = () =>
+      Date.now() < armedAt ||
+      isRequestingMicPermissionRef.current ||
+      Date.now() < permissionGraceUntilRef.current;
+
+    const clearPendingHiddenFinish = () => {
+      if (hiddenFinishTimerRef.current) {
+        clearTimeout(hiddenFinishTimerRef.current);
+        hiddenFinishTimerRef.current = null;
+      }
+    };
 
     const triggerViolationSafe = () => {
-      if (Date.now() < armedAt) return;
+      if (isInGracePeriod()) return;
       const now = Date.now();
       if (now - lastViolationTimestampRef.current < 1500) return;
       lastViolationTimestampRef.current = now;
@@ -128,18 +143,29 @@ export const CBTExamRoom: React.FC = () => {
     };
 
     const handleVisibilityChange = () => {
-      if (document.hidden) {
-        finishExamDueToViolation('Keluar aplikasi atau berpindah layar saat ujian');
+      if (!document.hidden) {
+        clearPendingHiddenFinish();
+        return;
       }
+      if (isInGracePeriod()) return;
+      clearPendingHiddenFinish();
+      hiddenFinishTimerRef.current = setTimeout(() => {
+        hiddenFinishTimerRef.current = null;
+        if (document.hidden && !isInGracePeriod()) {
+          finishExamDueToViolation('Keluar aplikasi atau berpindah layar saat ujian');
+        }
+      }, 650);
     };
 
     const handlePageHide = () => {
+      if (isInGracePeriod()) return;
       finishExamDueToViolation('Menutup atau meninggalkan aplikasi saat ujian');
     };
 
     const handleWindowBlur = () => {
+      if (isInGracePeriod()) return;
       if (document.hidden) {
-        finishExamDueToViolation('Keluar aplikasi saat ujian');
+        handleVisibilityChange();
       } else {
         triggerViolationSafe();
       }
@@ -188,6 +214,7 @@ export const CBTExamRoom: React.FC = () => {
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      clearPendingHiddenFinish();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('blur', handleWindowBlur);
@@ -318,13 +345,20 @@ export const CBTExamRoom: React.FC = () => {
           throw new Error('getUserMedia not supported');
         }
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: false,
-            autoGainControl: true,
-          },
-        });
+        isRequestingMicPermissionRef.current = true;
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: false,
+              autoGainControl: true,
+            },
+          });
+        } finally {
+          isRequestingMicPermissionRef.current = false;
+          permissionGraceUntilRef.current = Date.now() + 2500;
+        }
 
         if (!isMounted) {
           stream.getTracks().forEach(t => t.stop());
@@ -425,10 +459,16 @@ export const CBTExamRoom: React.FC = () => {
       }
     };
 
-    startAudioListener();
+    const startAudioTimerId = setTimeout(() => {
+      if (isMounted) {
+        startAudioListener();
+      }
+    }, 1000);
 
     return () => {
       isMounted = false;
+      isRequestingMicPermissionRef.current = false;
+      clearTimeout(startAudioTimerId);
       if (animFrameId) cancelAnimationFrame(animFrameId);
       if (simIntervalId) clearInterval(simIntervalId);
       if (minuteRollIntervalId) clearInterval(minuteRollIntervalId);

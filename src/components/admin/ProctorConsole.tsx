@@ -35,6 +35,7 @@ import {
 import { ExamSession, User, AttendanceStatus } from '../../types/cbt';
 import { AttendanceStatusModal } from '../common/AttendanceStatusModal';
 import { PaginationBar } from '../common/PaginationBar';
+import { getTodayIsoDate } from '../../utils/examSchedule';
 
 export interface ProctorConsoleProps {
   initialExamId?: string;
@@ -60,8 +61,17 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
     generateNewToken,
   } = useCBT();
 
+  const todayIso = getTodayIsoDate();
+  const defaultExamId = useMemo(() => {
+    if (initialExamId) return initialExamId;
+    const todayActive = exams.find(e => e.examDate === todayIso && e.status !== 'draft');
+    const anyOngoing = exams.find(e => e.status === 'ongoing');
+    const anyPublished = exams.find(e => e.status === 'published');
+    return todayActive?.id || anyOngoing?.id || anyPublished?.id || exams[0]?.id || 'ALL';
+  }, [initialExamId, exams, todayIso]);
+
   const [selectedClass, setSelectedClass] = useState<string>('ALL');
-  const [selectedExamFilter, setSelectedExamFilter] = useState<string>(initialExamId || exams[0]?.id || 'ALL');
+  const [selectedExamFilter, setSelectedExamFilter] = useState<string>(defaultExamId);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
 
   // Attendance Status Modal state (Ujian Tertulis, Sakit, Izin, Absen, CBT)
@@ -105,17 +115,27 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
     );
   };
 
-  // Filter students based on classroom and search
+  // Filter students based on classroom and search, prioritizing active/blocked/submitted students on Page 1
   const filteredStudents = useMemo(() => {
-    return students.filter(s => {
-      const matchClass = selectedClass === 'ALL' || s.kelas === selectedClass;
-      const matchSearch =
-        s.name.toLowerCase().includes(searchStudent.toLowerCase()) ||
-        (s.nisn && s.nisn.includes(searchStudent)) ||
-        (s.kelas && s.kelas.toLowerCase().includes(searchStudent.toLowerCase()));
-      return matchClass && matchSearch;
-    });
-  }, [students, selectedClass, searchStudent]);
+    const getPriority = (st: User) => {
+      const ses = getStudentSession(st.id);
+      if (ses?.status === 'blocked' || st.statusLogin === 'terkunci') return 4;
+      if (ses?.status === 'in_progress') return 3;
+      if (ses?.status === 'submitted') return 2;
+      if (ses) return 1;
+      return 0;
+    };
+    return students
+      .filter(s => {
+        const matchClass = selectedClass === 'ALL' || s.kelas === selectedClass;
+        const matchSearch =
+          s.name.toLowerCase().includes(searchStudent.toLowerCase()) ||
+          (s.nisn && s.nisn.includes(searchStudent)) ||
+          (s.kelas && s.kelas.toLowerCase().includes(searchStudent.toLowerCase()));
+        return matchClass && matchSearch;
+      })
+      .sort((a, b) => getPriority(b) - getPriority(a));
+  }, [students, selectedClass, searchStudent, examSessions, selectedExamFilter]);
 
   // Detailed Class & Room Noise Ranking calculation to identify the loudest class
   interface ClassNoiseStat {
@@ -803,7 +823,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                       </div>
                     ) : (
                       <button
-                        onClick={() => resetStudentSession(student.id)}
+                        onClick={() => resetStudentSession(student.id, session?.id)}
                         className="flex-1 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold rounded transition-colors cursor-pointer"
                         title="Reset sesi pengerjaan ujian"
                       >
@@ -1063,7 +1083,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                             <span>Status</span>
                           </button>
                           <button
-                            onClick={() => resetStudentSession(st.id)}
+                            onClick={() => resetStudentSession(st.id, session?.id)}
                             className="px-2 py-1 text-slate-400 hover:text-slate-700 text-[10px] rounded hover:bg-slate-100 cursor-pointer"
                           >
                             Reset

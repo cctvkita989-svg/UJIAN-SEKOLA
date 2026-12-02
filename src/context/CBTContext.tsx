@@ -75,7 +75,7 @@ interface CBTContextType {
   addUser: (userData: Partial<User>) => void;
   updateUser: (userId: string, data: Partial<User>) => void;
   deleteUser: (userId: string) => void;
-  resetStudentSession: (studentId: string) => void;
+  resetStudentSession: (studentId: string, sessionId?: string) => void;
   unlockStudent: (studentId: string) => void;
   updateStudentAttendance: (studentId: string, attendanceStatus: AttendanceStatus, manualScore?: number, notes?: string) => void;
   extendStudentTime: (studentId: string, additionalMinutes: number) => void;
@@ -170,7 +170,7 @@ interface CBTContextType {
   loadAllExamSessionsFromFirestore: () => Promise<{ success: boolean; count: number; message: string }>;
 }
 
-export const CBT_STORAGE_VERSION = 'v23_reset_simulasi_dec02';
+export const CBT_STORAGE_VERSION = 'v24_fix_simulasi_auto_finish';
 
 // Clean official baseline: keep Admin, Teachers, and 834 Official Students (all offline, zero trial exams)
 const CLEAN_OFFICIAL_USERS: User[] = [
@@ -186,7 +186,8 @@ if (typeof window !== 'undefined') {
       if (
         currentVersion === 'v20_clean_production_ready' ||
         currentVersion === 'v21_real_students_roster' ||
-        currentVersion === 'v22_clean_trial_day2'
+        currentVersion === 'v22_clean_trial_day2' ||
+        currentVersion === 'v23_reset_simulasi_dec02'
       ) {
         // Non-destructive upgrade: reset all student attempt caches & reschedule past simulations while keeping 834 students, passwords, and today/future exams
         const attemptCacheKeys: string[] = [];
@@ -1128,13 +1129,22 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                       } else {
                         const remoteSession = change.doc.data() as ExamSession;
                         const localSession = map.get(remoteSession.id);
-                        if (localSession && localSession.status === 'submitted' && remoteSession.status !== 'submitted') {
+                        if (
+                          localSession &&
+                          localSession.status === 'submitted' &&
+                          remoteSession.status !== 'submitted' &&
+                          remoteSession.status !== 'not_started'
+                        ) {
                           if (typeof navigator !== 'undefined' && navigator.onLine) {
                             syncSessionToFirestore(localSession);
                           }
                           return;
                         }
-                        map.set(remoteSession.id, remoteSession);
+                        if (remoteSession.status === 'not_started') {
+                          map.delete(remoteSession.id);
+                        } else {
+                          map.set(remoteSession.id, remoteSession);
+                        }
                       }
                     });
                     return Array.from(map.values());
@@ -1212,10 +1222,49 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         snap => {
           setIsOnline(true);
           if (!snap.exists()) {
-            setExamSessions(prev => prev.filter(s => !(s.id === sessionDocId && s.isOfflineSynced !== false)));
+            let hasUnsyncedOffline = false;
+            try {
+              const rawSub = localStorage.getItem(`educbt_submitted_${sessionDocId}`);
+              if (rawSub) {
+                const parsedSub = JSON.parse(rawSub);
+                if (parsedSub?.isOfflineSynced === false) {
+                  hasUnsyncedOffline = true;
+                }
+              }
+            } catch {}
+            if (!hasUnsyncedOffline) {
+              try {
+                localStorage.removeItem(`educbt_submitted_${sessionDocId}`);
+                localStorage.removeItem(`educbt_session_${sessionDocId}`);
+                localStorage.removeItem(`educbt_answers_${sessionDocId}`);
+                localStorage.removeItem(`educbt_progress_${sessionDocId}`);
+              } catch {}
+              setStudentGrades(prev => {
+                const list = prev[currentUser.id];
+                if (!list || list.length === 0) return prev;
+                const examObj = examsRef.current.find(e => e.id === examId);
+                const filtered = list.filter(
+                  g =>
+                    g.code.toLowerCase() !== examId.toLowerCase() &&
+                    (!examObj || g.subject.toLowerCase() !== examObj.subject.toLowerCase())
+                );
+                return filtered.length === list.length ? prev : { ...prev, [currentUser.id]: filtered };
+              });
+              setExamSessions(prev => prev.filter(s => s.id !== sessionDocId));
+            }
             return;
           }
           const remoteSession = snap.data() as ExamSession;
+          if (remoteSession.status === 'not_started') {
+            try {
+              localStorage.removeItem(`educbt_submitted_${sessionDocId}`);
+              localStorage.removeItem(`educbt_session_${sessionDocId}`);
+              localStorage.removeItem(`educbt_answers_${sessionDocId}`);
+              localStorage.removeItem(`educbt_progress_${sessionDocId}`);
+            } catch {}
+            setExamSessions(prev => prev.filter(s => s.id !== sessionDocId));
+            return;
+          }
           setExamSessions(prev => {
             const map = new Map<string, ExamSession>();
             prev.forEach(s => map.set(s.id, s));
@@ -1620,25 +1669,64 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setUsers(prev => prev.filter(u => u.id !== userId));
   };
 
-  const resetStudentSession = (studentId: string) => {
+  const resetStudentSession = (studentId: string, sessionId?: string) => {
+    const targetSessions = examSessionsRef.current.filter(s =>
+      sessionId ? s.id === sessionId : s.studentId === studentId
+    );
+    const targetIds = new Set(targetSessions.map(s => s.id));
+    if (sessionId) targetIds.add(sessionId);
+
+    // Clear localStorage caches for the reset session(s)
+    targetIds.forEach(sid => {
+      try {
+        localStorage.removeItem(`educbt_submitted_${sid}`);
+        localStorage.removeItem(`educbt_session_${sid}`);
+        localStorage.removeItem(`educbt_answers_${sid}`);
+        localStorage.removeItem(`educbt_progress_${sid}`);
+      } catch {}
+    });
+
+    // Clear matching grades for the reset exam(s)
+    if (targetSessions.length > 0) {
+      const targetExamIds = new Set(targetSessions.map(s => s.examId.toLowerCase()));
+      const targetSubjects = new Set(
+        targetSessions
+          .map(s => examsRef.current.find(e => e.id === s.examId)?.subject?.toLowerCase())
+          .filter((sub): sub is string => Boolean(sub))
+      );
+      setStudentGrades(prev => {
+        const currentList = prev[studentId];
+        if (!currentList || currentList.length === 0) return prev;
+        const filtered = sessionId
+          ? currentList.filter(
+              g =>
+                !targetExamIds.has(g.code.toLowerCase()) &&
+                !targetSubjects.has(g.subject.toLowerCase())
+            )
+          : [];
+        return { ...prev, [studentId]: filtered };
+      });
+    } else if (!sessionId) {
+      setStudentGrades(prev => {
+        if (!prev[studentId]) return prev;
+        const next = { ...prev };
+        delete next[studentId];
+        return next;
+      });
+    }
+
     setUsers(prev =>
-      prev.map(u => (u.id === studentId ? { ...u, statusLogin: 'online' } : u))
+      prev.map(u => (u.id === studentId ? { ...u, statusLogin: 'offline' } : u))
     );
-    setExamSessions(prev =>
-      prev.map(s => {
-        if (s.studentId === studentId) {
-          const updated: ExamSession = {
-            ...s,
-            status: 'not_started',
-            violationsCount: 0,
-            lastActive: 'Direset oleh Admin/Proktor',
-          };
-          if (typeof navigator === 'undefined' || navigator.onLine) syncSessionToFirestore(updated);
-          return updated;
-        }
-        return s;
-      })
-    );
+    setExamSessions(prev => prev.filter(s => !targetIds.has(s.id)));
+
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      targetIds.forEach(sid => {
+        deleteDoc(doc(db, 'examSessions', sid)).catch(err =>
+          console.warn('[Firestore] Delete reset session note:', err)
+        );
+      });
+    }
   };
 
   const unlockStudent = (studentId: string) => {
@@ -2104,7 +2192,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     try {
-      localStorage.setItem('educbt_pas_trial_seeded_v17', 'true');
+      localStorage.setItem('educbt_pas_trial_seeded_v18', 'true');
     } catch {}
 
     const addedQuestionsCount = questionsToWrite.reduce((acc, [, qList]) => acc + qList.length, 0);
@@ -2190,7 +2278,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let needsPresetSeed = false;
     let needsSimulasiLogReset = false;
     try {
-      needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v17') !== 'true';
+      needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v18') !== 'true';
       needsSimulasiLogReset = localStorage.getItem('educbt_simulasi_log_reset_20261202') !== 'true';
     } catch {
       return;
@@ -2448,15 +2536,25 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       s => s.examId === examId && (s.studentId === currentUser.id || s.studentNisn === currentUser.nisn)
     );
 
-    // Fail-safe check in local persistent stores
+    // Fail-safe check in local persistent stores scoped strictly to this exam & student
     if (!session || session.status !== 'submitted') {
       try {
-        const raw = localStorage.getItem(`educbt_submitted_ses-${currentUser.id}-${examId}`) ||
-                    localStorage.getItem(`educbt_submitted_ses-1`) ||
-                    localStorage.getItem(`educbt_session_ses-${currentUser.id}-${examId}`);
+        const legacyFallback =
+          examId === 'exam-mat-01' && (currentUser.id === 'usr-siswa-1' || currentUser.username === 'ahmad.fauzi')
+            ? localStorage.getItem('educbt_submitted_ses-1')
+            : null;
+        const raw =
+          localStorage.getItem(`educbt_submitted_ses-${currentUser.id}-${examId}`) ||
+          localStorage.getItem(`educbt_session_ses-${currentUser.id}-${examId}`) ||
+          legacyFallback;
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && (parsed.status === 'submitted' || parsed.finishedAt)) {
+          const matchesExamAndStudent =
+            parsed &&
+            parsed.examId === examId &&
+            (parsed.studentId === currentUser.id ||
+              (Boolean(currentUser.nisn) && parsed.studentNisn === currentUser.nisn));
+          if (matchesExamAndStudent && (parsed.status === 'submitted' || parsed.finishedAt)) {
             session = parsed;
           }
         }
@@ -2479,6 +2577,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const isFirstStart = !session || session.status === 'not_started';
     const totalQ = questionsRef.current[examId]?.length || exam.totalQuestions || 10;
+    const safeDurationSeconds = Math.max(60, (Number(exam.durationMinutes) || 30) * 60);
 
     if (!session) {
       session = {
@@ -2491,7 +2590,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         studentClass: currentUser.kelas || '-',
         studentRoom: currentUser.ruangUjian || 'Lab Komputer 01',
         startedAt: new Date().toLocaleTimeString('id-ID'),
-        remainingSeconds: exam.durationMinutes * 60,
+        remainingSeconds: safeDurationSeconds,
         status: 'in_progress',
         answers: {},
         violationsCount: 0,
@@ -2502,9 +2601,14 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       setExamSessions(prev => [session!, ...prev]);
     } else {
+      const validRemaining =
+        typeof session.remainingSeconds === 'number' && session.remainingSeconds > 5
+          ? session.remainingSeconds
+          : safeDurationSeconds;
       session = {
         ...session,
         examDate: session.examDate || exam.examDate || getTodayIsoDate(),
+        remainingSeconds: validRemaining,
         status: 'in_progress',
         currentQuestionNumber: session.currentQuestionNumber || 1,
         answeredCount: Object.values(session.answers || {}).filter(a => a.selectedOption !== '').length,
@@ -2979,7 +3083,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setStudentGrades(prev => {
       const currentList = prev[latestUser.id] || [];
       const existingIdx = currentList.findIndex(
-        g => g.subject.toLowerCase() === latestTaking.exam.subject.toLowerCase() || g.code === latestTaking.exam.id.toUpperCase()
+        g => g.code.toUpperCase() === latestTaking.exam.id.toUpperCase()
       );
       const newGradeEntry: StudentSubjectGrade = {
         subject: latestTaking.exam.subject,
@@ -3051,15 +3155,25 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let session = examSessions.find(
       s => s.examId === examId && (s.studentId === currentUser.id || (Boolean(currentUser.nisn) && s.studentNisn === currentUser.nisn))
     );
-    // Fail-safe check in local persistent stores
+    // Fail-safe check in local persistent stores scoped strictly to this exam & student
     if (!session || session.status !== 'submitted') {
       try {
-        const raw = localStorage.getItem(`educbt_submitted_ses-${currentUser.id}-${examId}`) ||
-                    localStorage.getItem(`educbt_submitted_ses-1`) ||
-                    localStorage.getItem(`educbt_session_ses-${currentUser.id}-${examId}`);
+        const legacyFallback =
+          examId === 'exam-mat-01' && (currentUser.id === 'usr-siswa-1' || currentUser.username === 'ahmad.fauzi')
+            ? localStorage.getItem('educbt_submitted_ses-1')
+            : null;
+        const raw =
+          localStorage.getItem(`educbt_submitted_ses-${currentUser.id}-${examId}`) ||
+          localStorage.getItem(`educbt_session_ses-${currentUser.id}-${examId}`) ||
+          legacyFallback;
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && (parsed.status === 'submitted' || parsed.finishedAt)) {
+          const matchesExamAndStudent =
+            parsed &&
+            parsed.examId === examId &&
+            (parsed.studentId === currentUser.id ||
+              (Boolean(currentUser.nisn) && parsed.studentNisn === currentUser.nisn));
+          if (matchesExamAndStudent && (parsed.status === 'submitted' || parsed.finishedAt)) {
             session = parsed;
           }
         }

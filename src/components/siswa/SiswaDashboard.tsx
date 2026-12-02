@@ -213,25 +213,33 @@ export const SiswaDashboard: React.FC = () => {
       s => s.examId === examId && (s.studentId === currentUser.id || (Boolean(currentUser.nisn) && s.studentNisn === currentUser.nisn))
     );
 
-    // Fail-safe check: Always inspect local persistent storage for any submitted session
+    // Fail-safe check in local persistent storage scoped strictly to this exam & student
     if (!session || session.status !== 'submitted') {
       try {
-        const raw = localStorage.getItem(`educbt_submitted_ses-${currentUser.id}-${examId}`) ||
-                    localStorage.getItem(`educbt_submitted_ses-1`) ||
-                    localStorage.getItem(`educbt_session_ses-${currentUser.id}-${examId}`);
+        const legacyFallback =
+          examId === 'exam-mat-01' && (currentUser.id === 'usr-siswa-1' || currentUser.username === 'ahmad.fauzi')
+            ? localStorage.getItem('educbt_submitted_ses-1')
+            : null;
+        const raw =
+          localStorage.getItem(`educbt_submitted_ses-${currentUser.id}-${examId}`) ||
+          localStorage.getItem(`educbt_session_ses-${currentUser.id}-${examId}`) ||
+          legacyFallback;
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && (parsed.status === 'submitted' || parsed.finishedAt)) {
+          const matchesExamAndStudent =
+            parsed &&
+            parsed.examId === examId &&
+            (parsed.studentId === currentUser.id ||
+              (Boolean(currentUser.nisn) && parsed.studentNisn === currentUser.nisn));
+          if (matchesExamAndStudent && (parsed.status === 'submitted' || parsed.finishedAt)) {
             session = parsed;
           }
         }
       } catch {}
     }
 
-    const grade = myGrades.find(
-      g => g.code === examId.toUpperCase() || g.subject.toLowerCase() === exams.find(e => e.id === examId)?.subject.toLowerCase()
-    );
-    const isSubmitted = session?.status === 'submitted' || (grade && grade.status !== 'Belum Ujian');
+    const grade = myGrades.find(g => g.code.toUpperCase() === examId.toUpperCase());
+    const isSubmitted = session?.status === 'submitted' || Boolean(grade && grade.status !== 'Belum Ujian');
     const isPendingSync = session?.isOfflineSynced === false || (session?.status === 'submitted' && pendingOfflineSyncCount > 0);
     return {
       session,
@@ -261,12 +269,22 @@ export const SiswaDashboard: React.FC = () => {
 
     if (!session) {
       try {
-        const raw = localStorage.getItem(`educbt_submitted_ses-${currentUser.id}-${examId}`) ||
-                    localStorage.getItem(`educbt_submitted_ses-1`) ||
-                    localStorage.getItem(`educbt_session_ses-${currentUser.id}-${examId}`);
+        const legacyFallback =
+          examId === 'exam-mat-01' && (currentUser.id === 'usr-siswa-1' || currentUser.username === 'ahmad.fauzi')
+            ? localStorage.getItem('educbt_submitted_ses-1')
+            : null;
+        const raw =
+          localStorage.getItem(`educbt_submitted_ses-${currentUser.id}-${examId}`) ||
+          localStorage.getItem(`educbt_session_ses-${currentUser.id}-${examId}`) ||
+          legacyFallback;
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && (parsed.status === 'submitted' || parsed.finishedAt)) {
+          const matchesExamAndStudent =
+            parsed &&
+            parsed.examId === examId &&
+            (parsed.studentId === currentUser.id ||
+              (Boolean(currentUser.nisn) && parsed.studentNisn === currentUser.nisn));
+          if (matchesExamAndStudent && (parsed.status === 'submitted' || parsed.finishedAt)) {
             session = parsed;
           }
         }
@@ -848,7 +866,7 @@ export const SiswaDashboard: React.FC = () => {
                           <Lock className="w-3.5 h-3.5" />
                           <span>
                             {isAfterTime
-                              ? 'Selesai'
+                              ? 'Sesi Berakhir'
                               : isTimeWindow && !exam.isTokenActive
                               ? 'Belum Aktif'
                               : 'Menunggu Waktu'}

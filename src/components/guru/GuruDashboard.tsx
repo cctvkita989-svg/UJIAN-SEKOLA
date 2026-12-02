@@ -543,7 +543,7 @@ export const GuruDashboard: React.FC = () => {
                             </button>
                           ) : (
                             <button
-                              onClick={() => resetStudentSession(session.studentId)}
+                              onClick={() => resetStudentSession(session.studentId, session.id)}
                               className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-slate-100 rounded transition-colors"
                               title="Reset Sesi (Bila Laptop Hang)"
                             >

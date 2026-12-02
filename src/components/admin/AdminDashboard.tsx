@@ -1414,7 +1414,9 @@ export const AdminDashboard: React.FC = () => {
                       <button
                         onClick={() => {
                           setOpenSections(prev => ({ ...prev, manajemen_ujian: true }));
-                          setSelectedProctorExamId(ongoingExams[0]?.id || exams[0]?.id || '');
+                          const todayIso = getTodayIsoDate();
+                          const todayActive = exams.find(e => e.examDate === todayIso && e.status !== 'draft');
+                          setSelectedProctorExamId(ongoingExams[0]?.id || todayActive?.id || exams[0]?.id || '');
                           setActiveTab('konsol_proktor');
                         }}
                         className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer transition-colors"
@@ -1649,6 +1651,8 @@ export const AdminDashboard: React.FC = () => {
                                         ? 'bg-emerald-100 text-emerald-800'
                                         : session.status === 'blocked'
                                         ? 'bg-rose-100 text-rose-800'
+                                        : session.status === 'not_started'
+                                        ? 'bg-slate-100 text-slate-700'
                                         : session.isOfflineSynced === false
                                         ? 'bg-amber-100 text-amber-900 border border-amber-300'
                                         : 'bg-emerald-100 text-emerald-800'
@@ -1659,6 +1663,8 @@ export const AdminDashboard: React.FC = () => {
                                       ? 'Sedang Ujian'
                                       : session.status === 'blocked'
                                       ? 'Terkunci'
+                                      : session.status === 'not_started'
+                                      ? 'Belum Mulai'
                                       : session.isOfflineSynced === false
                                       ? 'Selesai (Sync Tertunda)'
                                       : 'Selesai'}
@@ -1693,7 +1699,10 @@ export const AdminDashboard: React.FC = () => {
                                     </button>
                                   )}
                                   <button
-                                    onClick={() => resetStudentSession(session.studentId)}
+                                    onClick={() => {
+                                      resetStudentSession(session.studentId, session.id);
+                                      showScheduleToast(`Sesi ujian ${session.studentName} berhasil direset.`);
+                                    }}
                                     className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-medium text-[10px] flex items-center gap-1 cursor-pointer"
                                     title="Reset sesi ujian siswa"
                                   >
@@ -5459,7 +5468,12 @@ export const AdminDashboard: React.FC = () => {
            ========================================================================= */}
         {activeTab === 'konsol_proktor' && (
           <ProctorConsole
-            initialExamId={selectedProctorExamId || ongoingExams[0]?.id || exams[0]?.id}
+            initialExamId={
+              selectedProctorExamId ||
+              ongoingExams[0]?.id ||
+              exams.find(e => e.examDate === getTodayIsoDate() && e.status !== 'draft')?.id ||
+              exams[0]?.id
+            }
             onBackToExams={() => setActiveTab('ujian')}
           />
         )}
@@ -6819,7 +6833,7 @@ export const AdminDashboard: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    resetStudentSession(student.id);
+                                    resetStudentSession(student.id, session?.id);
                                     showScheduleToast(`Sesi siswa ${student.name} berhasil direset.`);
                                   }}
                                   className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded cursor-pointer"

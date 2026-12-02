@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useCBT } from '../../context/CBTContext';
 import {
   LayoutDashboard,
@@ -181,7 +181,15 @@ export const AdminDashboard: React.FC = () => {
   } = useCBT();
   const [isLoadingAllHistory, setIsLoadingAllHistory] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
+  const [activeTab, setActiveTab] = useState<AdminTab>(() => {
+    if (typeof window !== 'undefined' && currentUser.role === 'admin') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tab') === 'konsol_proktor') {
+        return 'konsol_proktor';
+      }
+    }
+    return 'dashboard';
+  });
   const [isSidebarOpenMobile, setIsSidebarOpenMobile] = useState(false);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
   const [selectedDocType, setSelectedDocType] = useState<'kartu_peserta' | 'daftar_hadir' | 'berita_acara' | 'nomor_meja' | 'daftar_nilai'>('daftar_nilai');
@@ -204,7 +212,56 @@ export const AdminDashboard: React.FC = () => {
   const [isExamScheduleModalOpen, setIsExamScheduleModalOpen] = useState(false);
   const [editingExamSchedule, setEditingExamSchedule] = useState<Exam | null>(null);
   const [isImportBulkOpen, setIsImportBulkOpen] = useState(false);
-  const [selectedProctorExamId, setSelectedProctorExamId] = useState<string>('');
+  const [selectedProctorExamId, setSelectedProctorExamId] = useState<string>(() => {
+    if (typeof window !== 'undefined' && currentUser.role === 'admin') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('examId') || '';
+    }
+    return '';
+  });
+
+  const buildProctorTabUrl = (examId?: string) => {
+    if (typeof window === 'undefined') {
+      return examId && examId !== 'ALL'
+        ? `?tab=konsol_proktor&examId=${encodeURIComponent(examId)}`
+        : '?tab=konsol_proktor';
+    }
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', 'konsol_proktor');
+      if (examId && examId !== 'ALL') {
+        url.searchParams.set('examId', examId);
+      } else {
+        url.searchParams.delete('examId');
+      }
+      return url.toString();
+    } catch {
+      return examId && examId !== 'ALL'
+        ? `?tab=konsol_proktor&examId=${encodeURIComponent(examId)}`
+        : '?tab=konsol_proktor';
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || currentUser.role !== 'admin') return;
+    try {
+      const url = new URL(window.location.href);
+      if (activeTab === 'konsol_proktor') {
+        url.searchParams.set('tab', 'konsol_proktor');
+        if (selectedProctorExamId && selectedProctorExamId !== 'ALL') {
+          url.searchParams.set('examId', selectedProctorExamId);
+        } else {
+          url.searchParams.delete('examId');
+        }
+      } else if (url.searchParams.has('tab') || url.searchParams.has('examId')) {
+        url.searchParams.delete('tab');
+        url.searchParams.delete('examId');
+      } else {
+        return;
+      }
+      window.history.replaceState({}, '', url.toString());
+    } catch {}
+  }, [activeTab, selectedProctorExamId, currentUser.role]);
 
   // Interactive Modal: Status Peserta (Siapa Saja yang Mengerjakan, Terkunci, Mengumpulkan, Belum Mulai)
   const [statusListModal, setStatusListModal] = useState<{
@@ -887,13 +944,13 @@ export const AdminDashboard: React.FC = () => {
   };
 
   // State to track which main accordion menus are open (default open the active one and dashboard)
-  const [openSections, setOpenSections] = useState<Record<MainMenuId, boolean>>({
-    dashboard: true,
+  const [openSections, setOpenSections] = useState<Record<MainMenuId, boolean>>(() => ({
+    dashboard: activeTab !== 'konsol_proktor',
     data_master: true,
-    manajemen_ujian: false,
+    manajemen_ujian: activeTab === 'konsol_proktor',
     nilai_laporan: false,
     pengaturan_sistem: false,
-  });
+  }));
 
   const toggleSection = (sectionId: MainMenuId, defaultTab: AdminTab) => {
     setOpenSections(prev => {
@@ -1332,7 +1389,10 @@ export const AdminDashboard: React.FC = () => {
                     return (
                       <>
                         <div className="divide-y divide-slate-100">
-                          {pagedDashExams.map(exam => (
+                          {pagedDashExams.map(exam => {
+                            const examActiveCount = examSessions.filter(s => s.examId === exam.id && s.status === 'in_progress').length;
+                            const examDoneCount = examSessions.filter(s => s.examId === exam.id && s.status === 'submitted').length;
+                            return (
                             <div
                               key={exam.id}
                               className="flex flex-col sm:flex-row sm:items-center justify-between px-5 py-3.5 hover:bg-slate-50/70 transition-colors gap-3"
@@ -1351,6 +1411,11 @@ export const AdminDashboard: React.FC = () => {
                                   >
                                     {exam.status === 'ongoing' ? 'Sedang Berlangsung' : exam.status === 'draft' ? 'Draf' : 'Terjadwal'}
                                   </span>
+                                  {(examActiveCount > 0 || examDoneCount > 0) && (
+                                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                      {examActiveCount} Ujian · {examDoneCount} Selesai
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="text-xs text-slate-500 mt-1 truncate">
                                   {exam.title} • {formatTargetClassesSummary(exam)}
@@ -1358,7 +1423,7 @@ export const AdminDashboard: React.FC = () => {
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-2.5 shrink-0">
+                              <div className="flex items-center gap-2 shrink-0 flex-wrap">
                                 <div className="text-right">
                                   <div className="text-[10px] text-slate-400 uppercase font-semibold">Token</div>
                                   <span className="font-mono font-bold text-xs px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-md text-slate-800 tracking-wider inline-block">
@@ -1376,9 +1441,20 @@ export const AdminDashboard: React.FC = () => {
                                     <Copy className="w-4 h-4" />
                                   )}
                                 </button>
+                                <a
+                                  href={buildProctorTabUrl(exam.id)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-xs transition-colors whitespace-nowrap"
+                                  title={`Buka Live Proktoring ${exam.subject} di Tab Baru`}
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                  <span>Live Tab Baru</span>
+                                </a>
                               </div>
                             </div>
-                          ))}
+                            );
+                          })}
                         </div>
                         <PaginationBar
                           compact
@@ -1410,7 +1486,7 @@ export const AdminDashboard: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         onClick={() => {
                           setOpenSections(prev => ({ ...prev, manajemen_ujian: true }));
@@ -1425,6 +1501,20 @@ export const AdminDashboard: React.FC = () => {
                         <span>Buka Konsol Proktor Ruang Ujian</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
+                      <a
+                        href={buildProctorTabUrl(
+                          ongoingExams[0]?.id ||
+                            exams.find(e => e.examDate === getTodayIsoDate() && e.status !== 'draft')?.id ||
+                            exams[0]?.id
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
+                        title="Buka Konsol Proktor di tab browser baru"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Tab Baru</span>
+                      </a>
                     </div>
                   </div>
 
@@ -1633,11 +1723,16 @@ export const AdminDashboard: React.FC = () => {
                             return score(b) - score(a);
                           })
                           .slice(0, 5)
-                          .map(session => (
+                          .map(session => {
+                            const sessionExam = exams.find(e => e.id === session.examId);
+                            return (
                             <tr key={session.id} className="hover:bg-slate-50">
                               <td className="py-2 px-3">
                                 <div className="font-semibold text-slate-900 leading-tight">{session.studentName}</div>
-                                <div className="text-[10px] text-slate-400 font-mono">NISN: {session.studentNisn || '-'}</div>
+                                <div className="text-[10px] text-slate-400 font-mono">
+                                  NISN: {session.studentNisn || '-'}
+                                  {sessionExam?.subject ? ` · ${sessionExam.subject}` : ''}
+                                </div>
                               </td>
                               <td className="py-2 px-3">
                                 <span className="font-medium text-slate-700">{session.studentClass}</span>
@@ -1712,7 +1807,8 @@ export const AdminDashboard: React.FC = () => {
                                 </div>
                               </td>
                             </tr>
-                          ))
+                            );
+                          })
                         )}
                       </tbody>
                     </table>
@@ -2669,6 +2765,16 @@ export const AdminDashboard: React.FC = () => {
                         <Radio className="w-3.5 h-3.5 text-white animate-pulse" />
                         <span>Live Proktor</span>
                       </button>
+                      <a
+                        href={buildProctorTabUrl(exam.id)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs transition-colors whitespace-nowrap"
+                        title={`Buka Live Proktoring ${exam.subject} di Tab Baru (${examSessions.filter(s => s.examId === exam.id && s.status === 'in_progress').length} sedang ujian)`}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Tab Baru</span>
+                      </a>
 
                       {/* Publikasikan cepat jika Draf sudah punya soal */}
                       {exam.status === 'draft' && (questions[exam.id]?.length || 0) > 0 && (
@@ -3941,6 +4047,16 @@ export const AdminDashboard: React.FC = () => {
                             <Radio className="w-3.5 h-3.5 text-white" />
                             <span>Live Proktor</span>
                           </button>
+                          <a
+                            href={buildProctorTabUrl(exam.id)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs transition-colors whitespace-nowrap"
+                            title={`Buka Live Proktoring ${exam.subject} di Tab Baru (${examSessions.filter(s => s.examId === exam.id && s.status === 'in_progress').length} sedang ujian)`}
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Tab Baru</span>
+                          </a>
                           {exam.status === 'draft' && (questions[exam.id]?.length || 0) > 0 && (
                             <button
                               type="button"
@@ -5475,6 +5591,7 @@ export const AdminDashboard: React.FC = () => {
               exams[0]?.id
             }
             onBackToExams={() => setActiveTab('ujian')}
+            onSelectExamChange={setSelectedProctorExamId}
           />
         )}
 

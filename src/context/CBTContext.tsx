@@ -1793,7 +1793,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     setExamSessions(prev =>
       prev.map(s => {
-        if (s.studentId === studentId) {
+        if (s.studentId === studentId && s.status === 'blocked') {
           const updated: ExamSession = {
             ...s,
             status: 'in_progress',
@@ -1866,7 +1866,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const additionalSeconds = additionalMinutes * 60;
     setExamSessions(prev =>
       prev.map(s => {
-        if (s.studentId === studentId) {
+        if (s.studentId === studentId && s.status === 'in_progress') {
           const newRemaining = (s.remainingSeconds || 0) + additionalSeconds;
           const updated: ExamSession = {
             ...s,
@@ -1897,7 +1897,9 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const forceSubmitStudentSession = (studentId: string) => {
-    const targetSession = examSessionsRef.current.find(s => s.studentId === studentId);
+    const targetSession =
+      examSessionsRef.current.find(s => s.studentId === studentId && (s.status === 'in_progress' || s.status === 'blocked')) ||
+      examSessionsRef.current.find(s => s.studentId === studentId);
     if (!targetSession) return;
 
     const examQList = questionsRef.current[targetSession.examId] || [];

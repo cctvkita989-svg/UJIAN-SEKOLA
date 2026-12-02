@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useCBT } from '../../context/CBTContext';
 import {
   Users,
@@ -30,7 +30,8 @@ import {
   Check,
   RotateCcw,
   FileText,
-  X
+  X,
+  ExternalLink
 } from 'lucide-react';
 import { ExamSession, User, AttendanceStatus } from '../../types/cbt';
 import { AttendanceStatusModal } from '../common/AttendanceStatusModal';
@@ -40,9 +41,10 @@ import { getTodayIsoDate } from '../../utils/examSchedule';
 export interface ProctorConsoleProps {
   initialExamId?: string;
   onBackToExams?: () => void;
+  onSelectExamChange?: (examId: string) => void;
 }
 
-export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, onBackToExams }) => {
+export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, onBackToExams, onSelectExamChange }) => {
   const {
     users,
     exams,
@@ -59,6 +61,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
     updateAudioProctoringSettings,
     disciplineNotes,
     generateNewToken,
+    currentUser,
   } = useCBT();
 
   const todayIso = getTodayIsoDate();
@@ -73,6 +76,12 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
   const [selectedClass, setSelectedClass] = useState<string>('ALL');
   const [selectedExamFilter, setSelectedExamFilter] = useState<string>(defaultExamId);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialExamId) {
+      setSelectedExamFilter(initialExamId);
+    }
+  }, [initialExamId]);
 
   // Attendance Status Modal state (Ujian Tertulis, Sakit, Izin, Absen, CBT)
   const [attendanceModalStudent, setAttendanceModalStudent] = useState<User | null>(null);
@@ -104,8 +113,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
     const matches = examSessions.filter(s => s.studentId === studentId);
     if (matches.length === 0) return undefined;
     if (selectedExamFilter !== 'ALL') {
-      const exact = matches.find(s => s.examId === selectedExamFilter);
-      if (exact) return exact;
+      return matches.find(s => s.examId === selectedExamFilter);
     }
     return (
       matches.find(s => s.status === 'in_progress') ||
@@ -119,7 +127,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
   const filteredStudents = useMemo(() => {
     const getPriority = (st: User) => {
       const ses = getStudentSession(st.id);
-      if (ses?.status === 'blocked' || st.statusLogin === 'terkunci') return 4;
+      if (ses?.status === 'blocked' || (selectedExamFilter === 'ALL' && st.statusLogin === 'terkunci')) return 4;
       if (ses?.status === 'in_progress') return 3;
       if (ses?.status === 'submitted') return 2;
       if (ses) return 1;
@@ -177,7 +185,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
       grp.students.forEach((st, i) => {
         const ses = grp.sessions[i];
         if (ses?.status === 'in_progress') inProgress++;
-        if (ses?.status === 'blocked' || st.statusLogin === 'terkunci') blocked++;
+        if (ses?.status === 'blocked' || (selectedExamFilter === 'ALL' && st.statusLogin === 'terkunci')) blocked++;
         if (ses && (ses.audioViolationsCount || 0) > 0) {
           whisperCount += (ses.audioViolationsCount || 0);
         }
@@ -237,7 +245,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
   }).length;
   const blockedCount = filteredStudents.filter(s => {
     const ses = getStudentSession(s.id);
-    return ses?.status === 'blocked' || s.statusLogin === 'terkunci';
+    return ses?.status === 'blocked' || (selectedExamFilter === 'ALL' && s.statusLogin === 'terkunci');
   }).length;
   const submittedCount = filteredStudents.filter(s => {
     const ses = getStudentSession(s.id);
@@ -261,6 +269,36 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
     setCopiedToken(t);
     setTimeout(() => setCopiedToken(null), 2000);
   };
+
+  const buildNewTabUrl = (examId: string) => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', 'konsol_proktor');
+      if (examId && examId !== 'ALL') {
+        url.searchParams.set('examId', examId);
+      } else {
+        url.searchParams.delete('examId');
+      }
+      return url.toString();
+    } catch {
+      return examId && examId !== 'ALL'
+        ? `?tab=konsol_proktor&examId=${encodeURIComponent(examId)}`
+        : '?tab=konsol_proktor';
+    }
+  };
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || currentUser.role !== 'admin') return;
+    const prevTitle = document.title;
+    const selectedExamObj = exams.find(e => e.id === selectedExamFilter);
+    const label = selectedExamFilter === 'ALL'
+      ? 'Semua Mapel'
+      : selectedExamObj?.subject || selectedExamObj?.title || 'Konsol Proktor';
+    document.title = `(${inProgressCount} Ujian) Live Proktor: ${label}`;
+    return () => {
+      document.title = prevTitle;
+    };
+  }, [currentUser.role, exams, selectedExamFilter, inProgressCount]);
 
   return (
     <div className="space-y-6">
@@ -291,22 +329,43 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
               <span className="text-xs text-slate-300 font-medium">Pilih Jadwal Ujian:</span>
               <select
                 value={selectedExamFilter}
-                onChange={e => setSelectedExamFilter(e.target.value)}
+                onChange={e => {
+                  const val = e.target.value;
+                  setSelectedExamFilter(val);
+                  onSelectExamChange?.(val);
+                }}
                 className="py-1.5 px-3 bg-white text-slate-900 text-xs font-bold rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 shadow-xs cursor-pointer max-w-md"
               >
                 {exams.length === 0 ? (
                   <option value="ALL">Belum Ada Jadwal Ujian Aktif (Mode Standby Ruang)</option>
                 ) : (
                   <>
-                    {exams.map(ex => (
-                      <option key={ex.id} value={ex.id}>
-                        {ex.title} ({ex.subject} - {ex.gradeLevel})
-                      </option>
-                    ))}
+                    {exams.map(ex => {
+                      const activeCount = examSessions.filter(
+                        s => s.examId === ex.id && s.status === 'in_progress'
+                      ).length;
+                      return (
+                        <option key={ex.id} value={ex.id}>
+                          {ex.title} ({ex.subject} - {ex.gradeLevel}){activeCount > 0 ? ` — ${activeCount} Ujian` : ''}
+                        </option>
+                      );
+                    })}
                     <option value="ALL">Semua Paket Ujian</option>
                   </>
                 )}
               </select>
+              {currentUser.role === 'admin' && exams.length > 0 && (
+                <a
+                  href={buildNewTabUrl(selectedExamFilter)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-1.5 px-3 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-xs transition-colors whitespace-nowrap"
+                  title="Buka pemantauan jadwal/mapel ini di tab browser baru (khusus Admin)"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Buka di Tab Baru</span>
+                </a>
+              )}
             </div>
 
             {(() => {
@@ -644,7 +703,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                   {pagedStudents.map((student, idx) => {
                     const globalIdx = (currentSeatPage - 1) * seatsPerPage + idx;
               const session = getStudentSession(student.id);
-              const isBlocked = session?.status === 'blocked' || student.statusLogin === 'terkunci';
+              const isBlocked = session?.status === 'blocked' || (selectedExamFilter === 'ALL' && student.statusLogin === 'terkunci');
               const isInProgress = session?.status === 'in_progress';
               const isSubmitted = session?.status === 'submitted';
               const hasViolations = (session?.violationsCount || 0) > 0;
@@ -721,6 +780,11 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                         <span>Ruang Kelas {student.kelas}</span>
                         <span>NISN: {student.nisn || '-'}</span>
                       </div>
+                      {sessionExam && selectedExamFilter === 'ALL' && (
+                        <div className="text-[10px] font-semibold text-indigo-700 truncate" title={sessionExam.subject}>
+                          {sessionExam.subject}
+                        </div>
+                      )}
                     </div>
 
                     {/* Question Progress indicator (4-min checkpoints + live) */}
@@ -935,7 +999,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                   const globalIdx = (safeSessionsPage - 1) * sessionsPerPage + idx;
                   const session = getStudentSession(st.id);
                   const sessionExam = session ? exams.find(e => e.id === session.examId) : undefined;
-                  const isBlocked = session?.status === 'blocked' || st.statusLogin === 'terkunci';
+                  const isBlocked = session?.status === 'blocked' || (selectedExamFilter === 'ALL' && st.statusLogin === 'terkunci');
                   const isInProgress = session?.status === 'in_progress';
                   const isSubmitted = session?.status === 'submitted';
 
@@ -957,6 +1021,9 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                       <td className="py-2.5 px-3">
                         <div className="font-bold text-slate-900">{st.name}</div>
                         <div className="text-[10px] text-slate-500 font-mono">{st.nisn || '-'}</div>
+                        {sessionExam && selectedExamFilter === 'ALL' && (
+                          <div className="text-[10px] font-semibold text-indigo-700 truncate max-w-[180px]">{sessionExam.subject}</div>
+                        )}
                       </td>
                       <td className="py-2.5 px-3">
                         <div className="font-semibold text-slate-800">Ruang Kelas {st.kelas}</div>
@@ -1453,7 +1520,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                     return pagedAudioStudents.map((st, idx) => {
                     const globalIdx = (safeAudioPage - 1) * audioPerPage + idx;
                     const session = getStudentSession(st.id);
-                    const isBlocked = session?.status === 'blocked' || st.statusLogin === 'terkunci';
+                    const isBlocked = session?.status === 'blocked' || (selectedExamFilter === 'ALL' && st.statusLogin === 'terkunci');
                     const audioViolations = session?.audioViolationsCount || 0;
                     const hasDb = typeof session?.currentAudioLevel === 'number' && session.currentAudioLevel > 0;
                     const dbVal = hasDb ? session!.currentAudioLevel! : 0;

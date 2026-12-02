@@ -771,7 +771,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [hasLoadedAllSessionsHistory, setHasLoadedAllSessionsHistory] = useState(false);
 
   // Firestore Sync Helpers for Multi-Device Real-Time Exam
-  const syncSessionToFirestore = async (session: ExamSession) => {
+  const syncSessionToFirestore = async (session: ExamSession): Promise<boolean> => {
     try {
       const inferredExamDate =
         session.examDate ||
@@ -781,8 +781,10 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         JSON.stringify({ ...session, examDate: inferredExamDate })
       );
       await setDoc(doc(db, 'examSessions', session.id), sanitizedSession, { merge: true });
+      return true;
     } catch (e) {
       console.warn('[Firestore] Sync session note (device might be offline):', e);
+      return false;
     }
   };
 
@@ -3171,7 +3173,29 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     clearScheduledAnswerSync();
 
     if (onlineNow) {
-      syncSessionToFirestore(completedSession);
+      syncSessionToFirestore(completedSession).then(ok => {
+        if (!ok) {
+          const fallbackSession: ExamSession = { ...completedSession, isOfflineSynced: false };
+          offlineStorage.saveSubmittedSession(fallbackSession);
+          try {
+            localStorage.setItem(`educbt_submitted_${fallbackSession.id}`, JSON.stringify(fallbackSession));
+            localStorage.setItem(`educbt_session_${fallbackSession.id}`, JSON.stringify(fallbackSession));
+          } catch {}
+          setActiveExamTaking(prev =>
+            prev && prev.session.id === fallbackSession.id ? { ...prev, session: fallbackSession } : prev
+          );
+          setExamSessions(all =>
+            all.map(s => (s.id === fallbackSession.id ? fallbackSession : s))
+          );
+          enqueueOfflineSync({
+            id: `submit-${fallbackSession.id}-${Date.now()}`,
+            type: 'submit',
+            sessionId: fallbackSession.id,
+            sessionData: fallbackSession,
+            timestamp: Date.now(),
+          });
+        }
+      });
     } else {
       enqueueOfflineSync({
         id: `submit-${completedSession.id}-${Date.now()}`,

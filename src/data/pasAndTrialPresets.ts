@@ -277,7 +277,7 @@ export function buildTrialExamsAndQuestions(): {
       token: 'SMPN1PANDAN',
       isTokenActive: true,
       dayLabel: 'Uji Coba Hari ke-2 (Mandiri)',
-      examDate: '2026-12-01',
+      examDate: '2026-12-02',
       startTime: '06:00',
       endTime: '23:00',
       status: 'published',

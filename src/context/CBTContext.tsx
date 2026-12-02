@@ -165,6 +165,7 @@ interface CBTContextType {
   clearTrialData: () => Promise<{ success: boolean; message: string }>;
   resetStudentAttemptsAndPastSchedules: () => Promise<{ success: boolean; message: string }>;
   loadPasAndTrialPresets: () => Promise<{ addedExams: number; addedQuestions: number }>;
+  publishDraftExamsWithQuestions: () => Promise<{ publishedCount: number; titles: string[] }>;
   hasLoadedAllSessionsHistory: boolean;
   loadAllExamSessionsFromFirestore: () => Promise<{ success: boolean; count: number; message: string }>;
 }
@@ -1895,10 +1896,32 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
     }
 
-    const existingIds = new Set(examsRef.current.map(e => e.id));
-    const missingExams = allPresetExams.filter(e => !existingIds.has(e.id));
+    let baseExams = examsRef.current;
+    if (isOnlineNow && baseExams.length === 0) {
+      try {
+        const examsSnap = await getDocs(collection(db, 'exams'));
+        if (!examsSnap.empty) {
+          baseExams = examsSnap.docs.map(d => {
+            const examData = d.data() as Exam;
+            return { ...examData, id: examData.id || d.id };
+          });
+        }
+      } catch {
+        // Ignore read error when offline
+      }
+    }
 
-    const outdatedTrialExams = examsRef.current
+    const existingIds = new Set(baseExams.map(e => e.id));
+    const missingExams = allPresetExams
+      .filter(e => !existingIds.has(e.id))
+      .map(e => {
+        if (e.status === 'draft' && (cloudQuestionCounts.get(e.id) || 0) > 0) {
+          return { ...e, status: 'published' as const };
+        }
+        return e;
+      });
+
+    const outdatedTrialExams = baseExams
       .filter(e => {
         if (trialIds.has(e.id)) {
           const preset = presetById.get(e.id);
@@ -1937,6 +1960,10 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             (e.id === 'pas-draft-h1-ipa-viii' && e.totalQuestions !== 30)
           );
         }
+        if (e.status === 'draft') {
+          const localCount = currentQuestions[e.id]?.length || 0;
+          return localCount > 0;
+        }
         return false;
       })
       .map(e => {
@@ -1960,33 +1987,40 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             publishAnswers: false,
           };
         }
-        const preset = presetById.get(e.id);
-        const effectiveQCount =
-          cloudQuestionCounts.get(e.id) ?? (currentQuestions[e.id]?.length || 0);
-        const desiredStatus: Exam['status'] =
-          e.status === 'ongoing' || e.status === 'completed'
-            ? e.status
-            : effectiveQCount > 0
-            ? 'published'
-            : 'draft';
+        if (e.id.startsWith('pas-draft-')) {
+          const preset = presetById.get(e.id);
+          const effectiveQCount =
+            cloudQuestionCounts.get(e.id) ?? (currentQuestions[e.id]?.length || 0);
+          const desiredStatus: Exam['status'] =
+            e.status === 'ongoing' || e.status === 'completed'
+              ? e.status
+              : effectiveQCount > 0
+              ? 'published'
+              : 'draft';
+          return {
+            ...e,
+            ...(e.id === 'pas-draft-h1-ipa-viii'
+              ? { totalQuestions: 30 }
+              : {}),
+            ...(preset?.examDate ? { examDate: preset.examDate } : {}),
+            status: desiredStatus,
+            showScoreImmediate: false,
+            publishAnswers: e.publishAnswers === true,
+          };
+        }
         return {
           ...e,
-          ...(e.id === 'pas-draft-h1-ipa-viii'
-            ? { totalQuestions: 30 }
-            : {}),
-          ...(preset?.examDate ? { examDate: preset.examDate } : {}),
-          status: desiredStatus,
-          showScoreImmediate: false,
-          publishAnswers: e.publishAnswers === true,
+          status: 'published' as const,
         };
       });
 
     if (missingExams.length > 0 || outdatedTrialExams.length > 0) {
       const updatedMap = new Map(outdatedTrialExams.map(u => [u.id, u]));
       setExams(prev => {
-        const ids = new Set(prev.map(e => e.id));
-        const toAdd = allPresetExams.filter(e => !ids.has(e.id));
-        const updatedPrev = prev.map(e => updatedMap.get(e.id) || e);
+        const base = prev.length > 0 ? prev : baseExams;
+        const ids = new Set(base.map(e => e.id));
+        const toAdd = missingExams.filter(e => !ids.has(e.id));
+        const updatedPrev = base.map(e => updatedMap.get(e.id) || e);
         return [...toAdd, ...updatedPrev];
       });
     }
@@ -2030,7 +2064,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     try {
-      localStorage.setItem('educbt_pas_trial_seeded_v12', 'true');
+      localStorage.setItem('educbt_pas_trial_seeded_v16', 'true');
     } catch {}
 
     const addedQuestionsCount = questionsToWrite.reduce((acc, [, qList]) => acc + qList.length, 0);
@@ -2041,15 +2075,87 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   };
 
+  const publishDraftExamsWithQuestions = async (): Promise<{ publishedCount: number; titles: string[] }> => {
+    const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+    const currentQuestions = questionsRef.current;
+    const draftExams = examsRef.current.filter(e => e.status === 'draft');
+    if (draftExams.length === 0) {
+      return { publishedCount: 0, titles: [] };
+    }
+
+    const toPublish: Exam[] = [];
+    const hydratedQuestions: Array<[string, Question[]]> = [];
+
+    for (const exam of draftExams) {
+      const localList = currentQuestions[exam.id];
+      if (localList && localList.length > 0) {
+        toPublish.push({
+          ...exam,
+          status: 'published',
+          totalQuestions: Math.max(exam.totalQuestions || 0, localList.length),
+        });
+        continue;
+      }
+      if (isOnlineNow) {
+        try {
+          const snap = await getDoc(doc(db, 'examQuestions', exam.id));
+          if (snap.exists()) {
+            const data = snap.data() as { questions?: Question[] };
+            if (Array.isArray(data.questions) && data.questions.length > 0) {
+              hydratedQuestions.push([exam.id, data.questions]);
+              toPublish.push({
+                ...exam,
+                status: 'published',
+                totalQuestions: Math.max(exam.totalQuestions || 0, data.questions.length),
+              });
+            }
+          }
+        } catch {
+          // Ignore offline check error
+        }
+      }
+    }
+
+    if (toPublish.length === 0) {
+      return { publishedCount: 0, titles: [] };
+    }
+
+    const updatedMap = new Map(toPublish.map(e => [e.id, e]));
+    setExams(prev => prev.map(e => updatedMap.get(e.id) || e));
+
+    if (hydratedQuestions.length > 0) {
+      setQuestions(prev => {
+        const next = { ...prev };
+        hydratedQuestions.forEach(([id, qList]) => {
+          if (!next[id] || next[id].length === 0) {
+            next[id] = qList;
+          }
+        });
+        return next;
+      });
+    }
+
+    if (isOnlineNow) {
+      await Promise.allSettled(toPublish.map(ex => syncExamToFirestore(ex)));
+    }
+
+    return {
+      publishedCount: toPublish.length,
+      titles: toPublish.map(e => e.title),
+    };
+  };
+
   useEffect(() => {
     if (!isAuthenticated || currentUser.role !== 'admin') return;
     try {
-      if (localStorage.getItem('educbt_pas_trial_seeded_v12') === 'true') return;
+      if (localStorage.getItem('educbt_pas_trial_seeded_v16') === 'true') return;
     } catch {
       return;
     }
     const timer = setTimeout(() => {
-      loadPasAndTrialPresets().catch(() => {});
+      loadPasAndTrialPresets()
+        .then(() => publishDraftExamsWithQuestions())
+        .catch(() => {});
     }, 1500);
     return () => clearTimeout(timer);
   }, [isAuthenticated, currentUser.role]);
@@ -2157,7 +2263,11 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     questionsRef.current = { ...questionsRef.current, [examId]: updated };
     setQuestions(prev => ({ ...prev, [examId]: updated }));
     syncQuestionsToFirestoreDebounced(examId, updated);
-    updateExam(examId, { totalQuestions: updated.length });
+    const targetExam = examsRef.current.find(e => e.id === examId);
+    updateExam(examId, {
+      totalQuestions: updated.length,
+      ...(targetExam?.status === 'draft' ? { status: 'published' as const } : {}),
+    });
   };
 
   const updateQuestion = (examId: string, questionId: string, data: Partial<Question>) => {
@@ -3205,6 +3315,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearTrialData,
         resetStudentAttemptsAndPastSchedules,
         loadPasAndTrialPresets,
+        publishDraftExamsWithQuestions,
         hasLoadedAllSessionsHistory,
         loadAllExamSessionsFromFirestore,
         theme,

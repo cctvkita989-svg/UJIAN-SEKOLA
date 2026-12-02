@@ -478,10 +478,2651 @@ export function buildPasQuestionsMap(): Record<string, Question[]> {
   const pktViiId = 'pas-draft-h5-pkt-vii';
   const pktViiiId = 'pas-draft-h5-pkt-viii';
   const pktIxId = 'pas-draft-h5-pkt-ix';
+  const paiViiId = 'pas-draft-h5-pai-vii';
+  const paiViiiId = 'pas-draft-h5-pai-viii';
+  const paiIxId = 'pas-draft-h5-pai-ix';
+  const binViiiId = 'pas-draft-h3-bin-viii';
+  const sbkIxId = 'pas-draft-h3-sbk-ix';
+  const matIxId = 'pas-draft-h2-mat-ix';
   const P = 2.5; // 40 soal x 2.5 = 100
   const P9 = 10; // 30 soal x 10 = 300 (dinormalisasi ke skala 100)
 
   return {
+    [paiIxId]: [
+      makePg(
+        paiIxId,
+        1,
+        'Dalam ajaran Islam, mencari ilmu merupakan kewajiban bagi setiap muslim. Hal ini menunjukkan bahwa Islam sangat menghargai ....',
+        [
+          'Kekayaan dan jabatan',
+          'Ilmu pengetahuan dan pendidikan',
+          'Kekuatan fisik',
+          'Keturunan dan kedudukan',
+        ],
+        'B',
+        'Kewajiban menuntut ilmu menunjukkan betapa tingginya penghargaan Islam terhadap ilmu pengetahuan dan pendidikan.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        2,
+        'Perhatikan perilaku berikut!\n1. Membaca buku setiap hari.\n2. Menghormati guru.\n3. Menyontek saat ujian.\n4. Mengamalkan ilmu yang diperoleh.\n\nPerilaku yang mencerminkan semangat mencari ilmu ditunjukkan oleh nomor ....',
+        ['1, 2, dan 3', '1, 3, dan 4', '1, 2, dan 4', '2, 3, dan 4'],
+        'C',
+        'Membaca buku setiap hari (1), menghormati guru (2), dan mengamalkan ilmu (4) mencerminkan semangat mencari ilmu; menyontek (3) adalah perilaku curang.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        3,
+        'Kandungan utama Q.S. Al-Mujadalah ayat 11 adalah ....',
+        [
+          'Allah memerintahkan manusia untuk berdagang',
+          'Allah meninggikan derajat orang beriman dan berilmu',
+          'Allah memerintahkan manusia untuk berpuasa',
+          'Allah melarang manusia bekerja',
+        ],
+        'B',
+        'Q.S. Al-Mujadalah ayat 11 menegaskan bahwa Allah akan mengangkat derajat orang-orang yang beriman dan berilmu pengetahuan beberapa derajat.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        4,
+        'Seorang peserta didik selalu bertanya kepada guru ketika belum memahami pelajaran. Sikap tersebut menunjukkan ....',
+        [
+          'Kesombongan',
+          'Rasa ingin tahu dan semangat belajar',
+          'Sikap tidak percaya diri',
+          'Keinginan mencari perhatian',
+        ],
+        'B',
+        'Aktif bertanya ketika belum paham mencerminkan rasa ingin tahu dan semangat belajar yang tinggi.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        5,
+        'Berikut ini yang termasuk adab terhadap guru adalah ....',
+        [
+          'Memotong pembicaraan guru',
+          'Mengabaikan nasihat guru',
+          'Mendengarkan penjelasan dengan sopan',
+          'Membantah setiap perkataan guru',
+        ],
+        'C',
+        'Mendengarkan penjelasan guru dengan sopan merupakan bagian penting dari adab murid kepada guru.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        6,
+        'Ilmu yang bermanfaat adalah ilmu yang ....',
+        [
+          'Hanya disimpan untuk diri sendiri',
+          'Digunakan untuk menyombongkan diri',
+          'Diamalkan dan memberikan manfaat bagi orang lain',
+          'Digunakan untuk merendahkan orang lain',
+        ],
+        'C',
+        'Ilmu yang bermanfaat adalah ilmu yang diamalkan dan memberi kebaikan bagi diri sendiri maupun orang lain.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        7,
+        'Ketika menghadapi kesulitan dalam memahami pelajaran, sikap yang tepat adalah ....',
+        [
+          'Menyerah dan tidak mau belajar',
+          'Menyalahkan guru',
+          'Berusaha kembali, bertanya, dan berdoa',
+          'Menyalin pekerjaan teman',
+        ],
+        'C',
+        'Saat mengalami kesulitan belajar, seorang muslim harus tetap berusaha, bertanya kepada yang lebih paham, serta berdoa.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        8,
+        'Salah satu manfaat memiliki ilmu pengetahuan adalah ....',
+        [
+          'Mudah meremehkan orang lain',
+          'Mampu membedakan yang benar dan salah',
+          'Merasa paling hebat',
+          'Tidak membutuhkan bantuan orang lain',
+        ],
+        'B',
+        'Ilmu pengetahuan membimbing manusia agar dapat membedakan kebenaran dan kebatilan.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        9,
+        'Dalam hadis disebutkan bahwa siapa yang menempuh jalan untuk mencari ilmu, Allah akan memudahkan baginya jalan menuju ....',
+        ['Kekayaan', 'Kekuasaan', 'Surga', 'Kemewahan'],
+        'C',
+        'Rasulullah Saw. bersabda bahwa barang siapa menempuh jalan mencari ilmu, Allah akan memudahkan baginya jalan menuju surga.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        10,
+        'Perhatikan ilustrasi berikut!\nRina menggunakan internet untuk mencari referensi pelajaran, membaca artikel pendidikan, dan mengikuti pembelajaran daring.\n\nPerilaku Rina mencerminkan ....',
+        [
+          'Penyalahgunaan teknologi',
+          'Pemanfaatan teknologi untuk mencari ilmu',
+          'Menghabiskan waktu tanpa tujuan',
+          'Perilaku konsumtif',
+        ],
+        'B',
+        'Menggunakan internet untuk mencari referensi belajar merupakan pemanfaatan teknologi secara positif dalam menuntut ilmu.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        11,
+        'Sikap yang harus dihindari oleh orang berilmu adalah ....',
+        [
+          'Rendah hati',
+          'Gemar berbagi ilmu',
+          'Menghormati orang lain',
+          'Sombong dan merasa paling pintar',
+        ],
+        'D',
+        'Orang berilmu hendaknya bersikap tawadhu (rendah hati) dan menjauhi sifat sombong.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        12,
+        'Menuntut ilmu hendaknya dilakukan sepanjang ....',
+        ['Masa sekolah saja', 'Usia muda saja', 'Kehidupan', 'Waktu ujian saja'],
+        'C',
+        'Dalam Islam, menuntut ilmu dianjurkan sepanjang hayat (seumur hidup).',
+        P
+      ),
+      makePg(
+        paiIxId,
+        13,
+        'Contoh penerapan ilmu agama dalam kehidupan sehari-hari adalah ....',
+        [
+          'Mengetahui tata cara salat tetapi tidak melaksanakannya',
+          'Mempelajari kejujuran dan menerapkannya',
+          "Membaca Al-Qur'an tanpa berusaha memahami ajarannya",
+          'Menasihati orang lain tetapi tidak memperbaiki diri',
+        ],
+        'B',
+        'Mempelajari nilai kejujuran lalu mempraktikkannya dalam keseharian adalah wujud nyata pengamalan ilmu.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        14,
+        'Hari akhir adalah hari ketika ....',
+        [
+          'Manusia memulai kehidupan di dunia',
+          'Seluruh alam semesta mengalami kehancuran dan manusia dibangkitkan untuk mempertanggungjawabkan amalnya',
+          'Manusia mendapatkan kekayaan',
+          'Seluruh manusia berpindah tempat tinggal',
+        ],
+        'B',
+        'Hari akhir ditandai hancurnya alam semesta dan dibangkitkannya manusia untuk mempertanggungjawabkan seluruh amal perbuatannya.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        15,
+        'Kiamat dibagi menjadi dua macam, yaitu ....',
+        [
+          'Kiamat kecil dan kiamat besar',
+          'Kiamat panjang dan kiamat pendek',
+          'Kiamat dunia dan kiamat akhirat',
+          'Kiamat sementara dan selamanya',
+        ],
+        'A',
+        'Kiamat terbagi dua, yaitu kiamat sugra (kiamat kecil) dan kiamat kubra (kiamat besar).',
+        P
+      ),
+      makePg(
+        paiIxId,
+        16,
+        'Kiamat sugra berarti ....',
+        [
+          'Kehancuran seluruh alam semesta',
+          'Berakhirnya kehidupan seseorang atau sebagian makhluk',
+          'Hari kebangkitan manusia',
+          'Hari pembalasan seluruh amal',
+        ],
+        'B',
+        'Kiamat sugra adalah berakhirnya kehidupan sebagian makhluk, seperti kematian seseorang atau terjadinya bencana alam.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        17,
+        'Contoh kiamat kubra adalah ....',
+        [
+          'Seseorang meninggal dunia',
+          'Terjadinya kecelakaan',
+          'Hancurnya seluruh alam semesta',
+          'Bencana banjir di suatu wilayah',
+        ],
+        'C',
+        'Kiamat kubra adalah kehancuran total seluruh alam semesta beserta isinya.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        18,
+        "Yaumul Ba'ats adalah hari ....",
+        [
+          'Perhitungan amal',
+          'Kebangkitan manusia dari alam kubur',
+          'Penimbangan amal',
+          'Pembalasan amal',
+        ],
+        'B',
+        "Yaumul Ba'ats merupakan hari dibangkitkannya seluruh manusia dari alam kubur setelah tiupan sangkakala kedua.",
+        P
+      ),
+      makePg(
+        paiIxId,
+        19,
+        'Yaumul Hisab berarti hari ....',
+        [
+          'Perhitungan amal manusia',
+          'Kebangkitan manusia',
+          'Pengumpulan manusia',
+          'Menimbang amal perbuatan manusia',
+        ],
+        'A',
+        'Yaumul Hisab adalah hari diperhitungkannya seluruh amal perbuatan manusia selama hidup di dunia.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        20,
+        'Tempat berkumpulnya manusia setelah dibangkitkan dari kubur disebut ....',
+        ['Barzakh', 'Mahsyar', 'Mizan', 'Sirat'],
+        'B',
+        'Padang Mahsyar adalah tempat berkumpulnya seluruh umat manusia setelah dibangkitkan dari kubur.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        21,
+        'Perhatikan perilaku berikut!\n1. Rajin beribadah.\n2. Membantu orang yang membutuhkan.\n3. Berbohong demi keuntungan.\n4. Menjauhi perbuatan maksiat.\n\nPerilaku yang mencerminkan iman kepada hari akhir adalah ....',
+        ['1, 2, dan 4', '1, 2, dan 3', '2, 3, dan 4', '1, 3, dan 4'],
+        'A',
+        'Beriman kepada hari akhir mendorong seseorang rajin beribadah (1), menolong sesama (2), dan menjauhi maksiat (4).',
+        P
+      ),
+      makePg(
+        paiIxId,
+        22,
+        'Hikmah beriman kepada hari akhir adalah ....',
+        [
+          'Membuat manusia takut bekerja',
+          'Mendorong manusia berbuat baik dan menjauhi kemaksiatan',
+          'Membuat manusia tidak peduli dunia',
+          'Membebaskan manusia dari tanggung jawab',
+        ],
+        'B',
+        'Keyakinan akan adanya pembalasan di akhirat mendorong manusia senantiasa berbuat kebajikan dan menjauhi maksiat.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        23,
+        'Ketika mendapatkan kesempatan untuk berbuat curang, seseorang mengurungkan niatnya karena yakin Allah akan membalas setiap perbuatannya. Sikap tersebut menunjukkan ....',
+        [
+          'Iman kepada kitab Allah',
+          'Iman kepada hari akhir',
+          'Iman kepada malaikat',
+          'Iman kepada rasul',
+        ],
+        'B',
+        'Menghindari kecurangan karena yakin akan balasan amal di akhirat merupakan wujud iman kepada hari akhir.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        24,
+        'Dalam Islam, etika pergaulan disebut juga dengan istilah ....',
+        ['Adab pergaulan', 'Muamalah ekonomi', 'Ibadah mahdah', 'Sejarah Islam'],
+        'A',
+        'Etika dalam berinteraksi dengan sesama dalam Islam dikenal dengan istilah adab pergaulan.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        25,
+        'Tujuan utama menjaga etika pergaulan dalam Islam adalah ....',
+        [
+          'Agar disegani karena ditakuti',
+          'Menciptakan hubungan yang harmonis dan saling menghormati',
+          'Agar memiliki banyak pengikut',
+          'Agar dapat menguasai orang lain',
+        ],
+        'B',
+        'Menjaga adab pergaulan bertujuan membangun kerukunan, keharmonisan, serta sikap saling menghargai antarsesama.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        26,
+        'Ghibah adalah perbuatan ....',
+        [
+          'Membicarakan kebaikan orang lain',
+          'Membicarakan keburukan orang lain yang benar adanya ketika orang tersebut tidak menyukainya',
+          'Memberikan nasihat secara langsung',
+          'Menyampaikan informasi yang bermanfaat',
+        ],
+        'B',
+        'Ghibah adalah membicarakan keburukan atau aib saudara kita saat ia tidak ada, yang seandainya ia dengar tentu ia tidak menyukainya.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        27,
+        'Ketika menerima berita yang belum jelas kebenarannya di media sosial, tindakan yang tepat adalah ....',
+        [
+          'Langsung membagikannya',
+          'Menambahkan cerita sendiri',
+          'Memeriksa sumber dan kebenaran berita terlebih dahulu',
+          'Menyebarkannya ke semua grup',
+        ],
+        'C',
+        'Dalam Islam kita wajib melakukan tabayyun (klarifikasi) dengan memeriksa kebenaran sumber sebelum menyebarkan informasi.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        28,
+        'Komunikasi Islami harus dilakukan dengan perkataan yang ....',
+        [
+          'Kasar dan keras',
+          'Menyakiti hati',
+          'Sopan, jujur, dan santun',
+          'Mengandung ejekan',
+        ],
+        'C',
+        'Islam mengajarkan berkomunikasi dengan kata-kata yang baik (qaulan ma’rufa), jujur, sopan, dan santun.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        29,
+        'Salah satu contoh etika pergaulan dengan teman sebaya adalah ....',
+        [
+          'Mengejek kekurangan teman',
+          'Memaksakan kehendak',
+          'Menghargai pendapat dan perbedaan',
+          'Mengucilkan teman',
+        ],
+        'C',
+        'Menghargai pendapat dan perbedaan teman sebaya merupakan ciri pergaulan yang sehat dan Islami.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        30,
+        'Ketika teman sedang berbicara, sikap yang baik adalah ....',
+        [
+          'Memotong pembicaraannya',
+          'Mendengarkan dengan penuh perhatian',
+          'Menertawakan perkataannya',
+          'Mengabaikannya',
+        ],
+        'B',
+        'Mendengarkan dengan baik saat teman berbicara adalah bentuk penghormatan dalam berkomunikasi.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        31,
+        'Berikut ini yang termasuk perilaku menjaga kehormatan orang lain di media sosial adalah ....',
+        [
+          'Mengunggah foto teman tanpa mempertimbangkan izinnya',
+          'Menulis komentar yang menghina',
+          'Tidak menyebarkan rahasia dan aib orang lain',
+          'Membuat akun untuk mengejek teman',
+        ],
+        'C',
+        'Menjaga kehormatan sesama berarti menahan diri dari menyebarkan rahasia, privasi, atau aib orang lain.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        32,
+        'Seorang peserta didik melihat temannya menjadi korban perundungan di grup kelas. Tindakan yang tepat adalah ....',
+        [
+          'Ikut mengejek agar diterima kelompok',
+          'Membagikan tangkapan layar untuk hiburan',
+          'Mendukung korban, tidak ikut menyebarkan, dan melaporkan kepada guru',
+          'Membiarkan karena bukan urusannya',
+        ],
+        'C',
+        'Sikap terpuji saat melihat perundungan adalah membela/mendukung korban, menghentikan penyebaran, dan melapor kepada guru.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        33,
+        'Akikah adalah penyembelihan hewan sebagai bentuk rasa syukur kepada Allah atas ....',
+        [
+          'Keberhasilan berdagang',
+          'Kelahiran seorang anak',
+          'Kelulusan sekolah',
+          'Pembangunan rumah',
+        ],
+        'B',
+        'Akikah disyariatkan sebagai ungkapan rasa syukur kepada Allah Swt. atas kelahiran seorang anak.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        34,
+        'Hukum melaksanakan akikah menurut jumhur ulama adalah ....',
+        ['Wajib', 'Sunah muakkadah', 'Makruh', 'Haram'],
+        'B',
+        'Mayoritas (jumhur) ulama menetapkan hukum akikah adalah sunah muakkadah (sunah yang sangat dianjurkan).',
+        P
+      ),
+      makePg(
+        paiIxId,
+        35,
+        'Jumlah hewan akikah yang dianjurkan untuk anak laki-laki adalah ....',
+        ['Satu ekor kambing', 'Dua ekor kambing', 'Tiga ekor kambing', 'Empat ekor kambing'],
+        'B',
+        'Sesuai tuntunan hadis Nabi Saw., akikah untuk anak laki-laki adalah dua ekor kambing.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        36,
+        'Jumlah hewan akikah yang dianjurkan untuk anak perempuan adalah ....',
+        ['Satu ekor kambing', 'Dua ekor kambing', 'Tiga ekor kambing', 'Empat ekor kambing'],
+        'A',
+        'Akikah yang dianjurkan untuk anak perempuan adalah satu ekor kambing.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        37,
+        'Waktu yang paling utama untuk melaksanakan akikah adalah hari ke ....',
+        [
+          '3 setelah kelahiran',
+          '5 setelah kelahiran',
+          '7 setelah kelahiran',
+          '10 setelah kelahiran',
+        ],
+        'C',
+        'Waktu paling utama melaksanakan akikah adalah pada hari ketujuh setelah kelahiran bayi.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        38,
+        'Salah satu hikmah pelaksanaan akikah adalah ....',
+        [
+          'Menunjukkan kekayaan keluarga',
+          'Sebagai ungkapan syukur kepada Allah',
+          'Mendapatkan pujian tetangga',
+          'Meningkatkan status sosial',
+        ],
+        'B',
+        'Hikmah utama akikah adalah mensyukuri karunia kelahiran anak dan mempererat silaturahmi dengan berbagi makanan.',
+        P
+      ),
+      makePg(
+        paiIxId,
+        39,
+        'Kurban dilaksanakan pada tanggal ....',
+        ['1–10 Ramadan', '1–7 Syawal', '10–13 Zulhijah', '1–10 Muharam'],
+        'C',
+        'Penyembelihan hewan kurban dilaksanakan pada Hari Raya Iduladha (10 Zulhijah) dan hari-hari Tasyrik (11–13 Zulhijah).',
+        P
+      ),
+      makePg(
+        paiIxId,
+        40,
+        'Perbedaan utama akikah dan kurban adalah ....',
+        [
+          'Akikah berkaitan dengan kelahiran anak, sedangkan kurban berkaitan dengan ibadah Iduladha',
+          'Akikah hanya dilakukan saat Iduladha',
+          'Kurban hanya dilakukan ketika anak lahir',
+          'Keduanya tidak memiliki perbedaan',
+        ],
+        'A',
+        'Akikah dilaksanakan dalam rangka mensyukuri kelahiran anak, sedangkan kurban merupakan ibadah penyembelihan pada Iduladha dan hari Tasyrik.',
+        P
+      ),
+    ],
+    [paiViiId]: [
+      makePg(
+        paiViiId,
+        1,
+        'Ulil amri adalah pemimpin yang harus kita taati, kecuali jika ulil amri memerintahkan berbuat maksiat. Yang tidak termasuk ulil amri dalam surah An-Nisa ayat 59 adalah …',
+        ['Ketua RT', 'Walikota atau Bupati', 'Kepala Desa', 'Mubaligh'],
+        'D',
+        'Mubaligh merupakan juru dakwah/penceramah agama, bukan pemegang otoritas pemerintahan/ulil amri dalam konteks ayat tersebut.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        2,
+        'Sumber hukum pertama dan utama dalam Islam adalah …',
+        ['Hadis', 'Ijtihad', "Al-Qur'an", 'Tafsir'],
+        'C',
+        "Al-Qur'an adalah wahyu Allah Swt. yang menjadi sumber hukum pertama dan utama dalam ajaran Islam.",
+        P
+      ),
+      makePg(
+        paiViiId,
+        3,
+        'Pernyataan yang benar tentang kandungan surah An-Nisa ayat 59 adalah …',
+        [
+          'Perintah taat kepada orang tua',
+          'Larangan memakan harta anak yatim',
+          'Perintah taat kepada Allah Swt., Rasulullah Saw., dan Ulil Amri',
+          'Perintah melaksanakan Ibadah Haji',
+        ],
+        'C',
+        'Q.S. An-Nisa ayat 59 berisi perintah bagi orang beriman untuk taat kepada Allah Swt., taat kepada Rasul-Nya, dan Ulil Amri.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        4,
+        "Kata taat berasal dari bahasa Arab, yaitu Ta'at. Kata ini memiliki makna …",
+        ['Meninggalkan', 'Kebaikan', 'Mengikuti atau menuruti', 'Berjuang'],
+        'C',
+        "Secara bahasa, kata ta'at berarti tunduk, patuh, mengikuti, atau menuruti perintah.",
+        P
+      ),
+      makePg(
+        paiViiId,
+        5,
+        'Berikut yang merupakan cara menunjukkan ketaatan kepada Allah Swt. adalah …',
+        [
+          'Melaksanakan salat tepat pada waktunya',
+          'Suka mencela orang lain',
+          'Durhaka kepada orang tua',
+          'Tidak percaya pada kenabian Nabi Muhammad Saw.',
+        ],
+        'A',
+        'Melaksanakan salat tepat pada waktunya merupakan wujud nyata ketaatan seorang hamba kepada perintah Allah Swt.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        6,
+        "Apabila ada pemimpin yang mengajak kepada kemaksiatan, sikap kita sebagaimana dijelaskan pada Q.S. an-Nisa': 59 adalah …",
+        [
+          'Memeranginya dengan cara yang keras',
+          'Menolaknya dengan cara yang halus',
+          'Melakukan demo untuk menentangnya',
+          'Membiarkan dan masa bodoh saja',
+        ],
+        'B',
+        'Ketaatan kepada pemimpin gugur apabila ia mengajak pada kemaksiatan, dan penolakan dilakukan dengan cara yang baik/halus.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        7,
+        "Al-Qur'an berfungsi sebagai hudan yang artinya …",
+        ['Hiasan', 'Petunjuk', 'Penerang', 'Penyempurna'],
+        'B',
+        "Kata 'hudan' dalam bahasa Arab berarti petunjuk bagi umat manusia.",
+        P
+      ),
+      makePg(
+        paiViiId,
+        8,
+        'Nama-nama yang baik bagi Allah Swt. disebut dengan …',
+        ['Asmaul Husna', 'Asmaut Tayyibah', 'Asmaul Hasanah', 'Asmaul Sittah'],
+        'A',
+        'Asmaul Husna artinya nama-nama Allah Swt. yang indah lagi baik.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        9,
+        'Seorang yang meyakini bahwa Allah Swt. memiliki nama-nama yang baik disebut dengan …',
+        ['Muslim', 'Musyrik', 'Mukmin', 'Mukhlis'],
+        'C',
+        'Orang yang beriman dan meyakini kebesaran Allah beserta Asmaul Husna disebut Mukmin.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        10,
+        'Menyebutkan nama Allah menggunakan Asmaul Husna berarti ...',
+        [
+          'Perkara yang baru',
+          'Perkara biasa saja',
+          'Suatu cara yang tidak lazim',
+          'Suatu cara untuk mengagungkan-Nya',
+        ],
+        'D',
+        'Berdoa dan menyebut nama Allah melalui Asmaul Husna merupakan cara memuji serta mengagungkan-Nya.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        11,
+        'Allah mempunyai nama al-Khabir, yang artinya …',
+        ['Maha Melihat', 'Maha Teliti', 'Maha Mendengar', 'Maha Mengetahui'],
+        'B',
+        'Al-Khabir berarti Allah Maha Teliti hingga mengetahui perkara-perkara yang tersembunyi.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        12,
+        "Di antara bentuk pengamalan dari keyakinan terhadap as-Sami' adalah ....",
+        [
+          'Introspeksi diri untuk kebaikan',
+          "Amar Ma'ruf nahi Munkar",
+          'Menjadi suri tauladan bagi orang lain',
+          'Mau mendengarkan nasihat guru',
+        ],
+        'D',
+        "Meneladani sifat as-Sami' (Maha Mendengar) diwujudkan dengan mau mendengarkan nasihat kebaikan, termasuk nasihat guru.",
+        P
+      ),
+      makePg(
+        paiViiId,
+        13,
+        'Bukti tentang kebenaran adanya Allah Swt. dapat dipahami dengan dalil naqli dan dalil aqli. Dalil naqli adalah dalil yang berdasarkan ....',
+        ['Pemikiran yang matang', "Al-Qur'an dan Hadis", 'Pendapat cendekiawan', 'Hukum yang berlaku di negaranya'],
+        'B',
+        "Dalil naqli adalah dalil yang bersumber dari wahyu Allah, yakni Al-Qur'an dan Hadis.",
+        P
+      ),
+      makePg(
+        paiViiId,
+        14,
+        'Allah Swt. memiliki Asmaul Husna yang berjumlah … nama.',
+        ['99', '88', '89', '100'],
+        'A',
+        'Jumlah Asmaul Husna Allah Swt. yang masyhur adalah 99 nama.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        15,
+        'Mempelajari Asmaul Husna berarti memiliki ketertarikan untuk mengenal Allah Swt. Mengenal Allah Swt. merupakan salah satu bukti keimanan kepada Allah Swt. Iman kepada Allah Swt. merupakan rukun iman yang ke …',
+        ['1', '2', '3', '4'],
+        'A',
+        'Rukun iman yang pertama adalah iman kepada Allah Swt.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        16,
+        'Cara meneladani Asmaul Husna adalah dengan mengilhami dalam hati, mengucapkan dengan lisan serta ....',
+        [
+          'Melakukan zikir sepanjang waktu',
+          'Menghafalkan seluruh Asmaul Husna',
+          'Menulis di buku catatan',
+          'Mengamalkan pada setiap perbuatan',
+        ],
+        'D',
+        'Meneladani Asmaul Husna tidak cukup dihafal atau diucapkan, melainkan diamalkan dalam perilaku sehari-hari.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        17,
+        'Pendengaran Allah Swt. tidak sama dengan pendengaran …',
+        ['Khalik', 'Jin', 'Makhluk', 'Malaikat'],
+        'C',
+        'Pendengaran Allah Swt. bersifat mutlak dan tidak terbatas, berbeda dengan pendengaran makhluk ciptaan-Nya.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        18,
+        'Nama Allah Swt. Al-Alim berarti …',
+        ['Mendengar', 'Maha Mengetahui', 'Perasaan yang paling', 'Maha Melihat'],
+        'B',
+        'Al-Alim berarti Allah Swt. Maha Mengetahui segala sesuatu yang tampak maupun tersembunyi.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        19,
+        'Berikut bukan tujuan Allah Swt. menciptakan dua telinga bagi manusia ....',
+        [
+          'Mendengar suara-suara di sekeliling kita',
+          'Mendengar suara rintihan kaum papa yang mengharap pertolongan sesama',
+          'Mendengar nasihat-nasihat yang datang dari berbagai penjuru arah untuk memaknai kebesaran-Nya',
+          'Memusuhi sesama warga masyarakat',
+        ],
+        'D',
+        'Memusuhi sesama warga masyarakat bertentangan dengan tujuan penciptaan pendengaran dan ajaran Islam.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        20,
+        'Salat secara bahasa artinya …',
+        ['Berdiri', 'Bergerak', 'Berdoa', 'Bersujud'],
+        'C',
+        'Secara bahasa (etimologi), salat berarti doa atau memohon kebaikan.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        21,
+        'Ibadah yang dapat mencegah perbuatan keji dan munkar adalah …',
+        ['Shalat', 'Zakat', 'Haji', 'Puasa'],
+        'A',
+        'Sebagaimana firman Allah Swt. dalam Q.S. Al-Ankabut ayat 45, sesungguhnya shalat itu mencegah dari perbuatan keji dan munkar.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        22,
+        'Ucapan takbir yang pertama kali ketika hendak salat disebut …',
+        ['Takbiratul Ihram', 'Takbirul ula', 'Takbir intiqal', 'Sujud'],
+        'A',
+        'Takbir pembuka dalam salat disebut Takbiratul Ihram.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        23,
+        'Beriman kepada kitab-kitab Allah SWT. merupakan Rukun Iman yang ke....',
+        ['Pertama', 'Kedua', 'Ketiga', 'Keempat'],
+        'C',
+        'Rukun Iman ke-1 Allah, ke-2 Malaikat, ke-3 Kitab-kitab Allah Swt.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        24,
+        'Berikut adalah syarat wajibnya salat, kecuali …',
+        ['Islam', 'Baligh', 'Telah sampai dakwah kepadanya', 'Berdiri bagi yang mampu'],
+        'D',
+        'Berdiri bagi yang mampu termasuk rukun salat, bukan syarat wajib salat.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        25,
+        "Kitab suci Al-Qur'an diturunkan oleh Allah SWT. kepada Nabi…",
+        ['Nabi Musa a.s.', 'Nabi Ibrahim a.s.', 'Nabi Isa a.s.', 'Nabi Muhammad Saw.'],
+        'D',
+        "Al-Qur'an diturunkan Allah Swt. kepada Nabi Muhammad Saw. sebagai nabi terakhir.",
+        P
+      ),
+      makePg(
+        paiViiId,
+        26,
+        'Kitab Taurat diturunkan kepada Nabi…',
+        ['Nabi Musa a.s.', 'Nabi Ibrahim a.s.', 'Nabi Isa a.s.', 'Nabi Muhammad Saw.'],
+        'A',
+        'Kitab Taurat diturunkan kepada Nabi Musa a.s. untuk Bani Israil.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        27,
+        'Kitab Injil diturunkan oleh Allah SWT. kepada Nabi…',
+        ['Nabi Musa a.s.', 'Nabi Ibrahim a.s.', 'Nabi Isa a.s.', 'Nabi Muhammad Saw.'],
+        'C',
+        'Kitab Injil diturunkan kepada Nabi Isa a.s.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        28,
+        'Berikut ini yang termasuk penyebab hadas kecil adalah ....',
+        ['Haid dan nifas', 'Keluar air mani', 'Buang angin dan buang air kecil', 'Murtad'],
+        'C',
+        'Buang angin, buang air kecil, atau buang air besar menyebabkan hadas kecil yang disucikan dengan berwudhu.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        29,
+        'Hal berikut yang dapat membatalkan wudu adalah ....',
+        ['Makan sebelum wudu', 'Tertidur pulas hingga tidak sadar', 'Memakai pakaian bersih', 'Membaca doa setelah wudu'],
+        'B',
+        'Tidur nyenyak/pulas hingga hilang kesadaran termasuk hal yang membatalkan wudu.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        30,
+        'Secara bahasa, arti dari thaharah adalah ....',
+        ['Mandi wajib', 'Bersuci atau membersihkan diri', 'Berwudhu sebelum shalat', 'Menghilangkan hadas besar'],
+        'B',
+        'Thaharah secara bahasa berarti bersuci atau membersihkan diri dari hadas maupun najis.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        31,
+        'Kotoran yang melekat pada badan, pakaian, atau tempat yang membuat shalat tidak sah disebut ....',
+        ['Hadas', 'Najis', 'Istinja', 'Tayamum'],
+        'B',
+        'Najis adalah kotoran lahiriah yang melekat pada badan, pakaian, atau tempat ibadah sehingga menghalangi sahnya shalat.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        32,
+        'Air kencing bayi laki-laki yang belum berusia dua tahun dan belum makan apa pun selain ASI termasuk najis ....',
+        ['Mukhaffafah (ringan)', 'Mutawassithah (sedang)', 'Mughalladhah (berat)', 'Hukmiyah'],
+        'A',
+        'Air kencing bayi laki-laki di bawah dua tahun yang hanya minum ASI tergolong najis mukhaffafah (ringan).',
+        P
+      ),
+      makePg(
+        paiViiId,
+        33,
+        'Hal-hal berikut yang membatalkan wudhu adalah ....',
+        ['Bersin', 'Sesuatu yang keluar dari kubul dan dubur', 'Berkeringat', 'Berbicara saat berwudhu'],
+        'B',
+        'Keluarnya sesuatu dari jalan depan (kubul) atau jalan belakang (dubur) membatalkan wudhu.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        34,
+        'Menyapu wajah dan kedua tangan sampai siku menggunakan debu yang suci sebagai pengganti wudhu atau mandi wajib karena uzur disebut ....',
+        ['Istinja', 'Tayamum', 'Masah khuf', 'Istijmar'],
+        'B',
+        'Tayamum adalah bersuci menggunakan debu yang suci sebagai pengganti wudhu atau mandi wajib saat ada uzur.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        35,
+        'Cara menghilangkan hadas besar (seperti setelah haid atau junub) adalah dengan melakukan ....',
+        ['Wudhu', 'Istinja', 'Mandi wajib', 'Tayamum'],
+        'C',
+        'Hadas besar dihilangkan dengan mandi wajib (mandi janabah).',
+        P
+      ),
+      makePg(
+        paiViiId,
+        36,
+        'Sujud sebagai bentuk terima kasih seorang hamba kepada Allah Swt. disebut …',
+        ['Sujud Shalat', 'Sujud Tilawah', 'Sujud Syukur', 'Sujud Ibadah'],
+        'C',
+        'Sujud yang dilakukan untuk mengungkapkan rasa syukur kepada Allah Swt. disebut sujud syukur.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        37,
+        'Hukum sujud syukur adalah …',
+        ['Wajib', 'Makruh', 'Sunnah', 'Jaiz/Mubah'],
+        'C',
+        'Hukum melaksanakan sujud syukur adalah sunnah.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        38,
+        'Sujud syukur dilaksanakan sebanyak …',
+        ['Sekali', 'Tiga kali', 'Dua kali', 'Empat kali'],
+        'A',
+        'Sujud syukur dilaksanakan cukup satu kali sujud di luar shalat.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        39,
+        'Sujud syukur dilakukan karena …',
+        [
+          'Mendapatkan nikmat',
+          'Terhindar dari musibah',
+          'Mendapat musibah',
+          'Mendapat nikmat dan terhindar dari musibah',
+        ],
+        'D',
+        'Dua sebab disunnahkannya sujud syukur adalah memperoleh nikmat besar atau terhindar dari musibah/bahaya.',
+        P
+      ),
+      makePg(
+        paiViiId,
+        40,
+        'Terhindar dari musibah merupakan sebab dilakukan sujud …',
+        ['Syukur', 'Sahwi', 'Tilawah', 'Shalat'],
+        'A',
+        'Terhindar dari marabahaya atau musibah menjadi sebab dilakukannya sujud syukur.',
+        P
+      ),
+    ],
+    [paiViiiId]: [
+      makePg(
+        paiViiiId,
+        1,
+        'Menjaga dan melestarikan lingkungan meliputi lingkungan ....',
+        ['hewani dan nabati', 'nabati dan jamadi', 'hewani', 'hewani, nabati, dan jamadi'],
+        'A',
+        'Sesuai kunci jawaban soal Sumatif 1 PAI Kelas VIII, menjaga dan melestarikan lingkungan meliputi lingkungan hewani dan nabati.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        2,
+        'Perhatikan potongan ayat berikut:\nظَهَرَ .... فِي الْبَرِّ وَالْبَحْرِ بِمَا كَسَبَتْ أَيْدِي النَّاسِ\n\nLafal yang tepat untuk melengkapi bagian yang kosong adalah ....',
+        ['يَرْحَمْكُمْ', 'الْفَسَادُ', 'خَزَائِنُهُ', 'وَتَقُولُوا'],
+        'B',
+        'Dalam Q.S. Ar-Rum ayat 41, lafal yang tepat setelah "zhahara" adalah "al-fasadu" (الْفَسَادُ) yang berarti kerusakan.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        3,
+        'Lingkungan alam dan sekitarnya harus senantiasa ....',
+        ['dibiarkan saja', 'dijaga dan dipelihara', 'digunakan secara berlebihan', 'diperjualbelikan'],
+        'B',
+        'Islam mengajarkan umatnya untuk menjaga dan memelihara lingkungan alam sebagai amanah dari Allah Swt.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        4,
+        'Kata yang berarti "sayangilah oleh kalian" adalah ....',
+        ['اِرْحَمُوا', 'فِي السَّمَاءِ', 'أَخِي', 'مَيْتَةً'],
+        'A',
+        'Kata "irhamu" (اِرْحَمُوا) merupakan kata kerja perintah yang berarti sayangilah oleh kalian.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        5,
+        'Allah Swt. menciptakan alam semesta untuk .... (HOTS)',
+        ['menunjukkan kekuasaan-Nya', 'kepentingan manusia', 'memenuhi kewajiban-Nya', 'melengkapi kehendak-Nya'],
+        'B',
+        'Alam semesta beserta isinya diciptakan Allah Swt. dan ditundukkan untuk kepentingan serta kemaslahatan hidup manusia.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        6,
+        'Kata yang berarti "barang siapa" adalah ....',
+        ['مَنْ', 'يَرْحَمْكُمْ', 'بَرَأَ', 'صَدَقَةٌ'],
+        'A',
+        'Kata "man" (مَنْ) dalam bahasa Arab berarti barang siapa atau siapa saja.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        7,
+        'Pemanfaatan lingkungan dan alam sekitar yang diciptakan Allah Swt. menjadi tanggung jawab ....',
+        ['Allah Swt.', 'anak sekolah', 'manusia', 'pemerintah desa'],
+        'C',
+        'Sebagai khalifah di bumi, manusia bertanggung jawab atas pemanfaatan dan kelestarian alam sekitar.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        8,
+        'Perhatikan potongan ayat berikut: وَأَنْزَلَ مِنَ السَّمَاءِ مَاءً\nLafal yang bergaris bawah (مَاءً) artinya ....',
+        ['air hujan', 'air mineral', 'air tangki', 'air mendidih'],
+        'A',
+        'Potongan ayat "wa anzala minas-sama\'i ma\'an" berarti dan Dia menurunkan air hujan dari langit.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        9,
+        'Terjemah potongan ayat وَتَقُولُوا سُبْحَانَ الَّذِي سَخَّرَ لَنَا هٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ tersebut adalah ....',
+        [
+          'agar kamu duduk di atas punggungnya kemudian kamu ingat nikmat Tuhanmu',
+          'apabila kamu telah duduk di atasnya',
+          'dan agar kamu mengucapkan, "Mahasuci (Allah) yang telah menundukkan semua ini bagi kami padahal kami sebelumnya tidak mampu menguasainya"',
+          'bahwa telah tampak kerusakan di laut dan di darat sebagai akibat dari perbuatan manusia',
+        ],
+        'C',
+        'Potongan Q.S. Az-Zukhruf ayat 13 tersebut berarti "dan agar kamu mengucapkan, Mahasuci (Allah) yang telah menundukkan semua ini bagi kami padahal kami sebelumnya tidak mampu menguasainya."',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        10,
+        'Arti lafal yang bergaris bawah (مِنَ الثَّمَرَاتِ) dalam potongan ayat (فَأَخْرَجَ بِهِ مِنَ الثَّمَرَاتِ رِزْقًا لَكُمْ) adalah ....',
+        ['menurunkan air hujan', 'berbagai buah-buahan', 'mengeluarkan dengan air hujan', 'menjadi rezeki untukmu'],
+        'B',
+        'Lafal "minats-tsamarati" (مِنَ الثَّمَرَاتِ) artinya berbagai buah-buahan.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        11,
+        'Kitab Al-Qur\'an diturunkan kepada Nabi Muhammad saw. menggunakan bahasa ....',
+        ['Ibrani', 'Arab', 'Qibti', 'Suryani'],
+        'B',
+        'Al-Qur\'an diturunkan dalam bahasa Arab yang jelas dan fasih sebagaimana dijelaskan dalam Q.S. Yusuf ayat 2.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        12,
+        'Suhuf berarti sahifah yang artinya ....',
+        ['lembaran wahyu Allah', 'firman-firman Allah', 'wahyu yang belum dibukukan', 'berita tentang keagamaan'],
+        'A',
+        'Kata suhuf berasal dari bentuk tunggal sahifah yang berarti lembaran wahyu Allah.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        13,
+        'Berikut nabi yang tidak menerima suhuf adalah Nabi ....',
+        ['Syis a.s.', 'Isa a.s.', 'Muhammad saw.', 'Musa a.s.'],
+        'C',
+        'Nabi Muhammad saw. menerima wahyu berupa Kitab Al-Qur\'an, bukan suhuf.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        14,
+        'Berikut yang bukan keistimewaan Al-Qur\'an adalah .... (HOTS)',
+        [
+          'mukjizat Nabi Muhammad saw.',
+          'dibacanya bernilai ibadah',
+          'sebagai petunjuk untuk seluruh umat manusia',
+          'bacaannya panjang-panjang',
+        ],
+        'D',
+        'Keistimewaan Al-Qur\'an meliputi mukjizat terbesar Nabi Muhammad saw., bernilai ibadah saat dibaca, serta petunjuk bagi seluruh umat manusia.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        15,
+        'Khalifah yang mengusulkan pengumpulan lembaran-lembaran Al-Qur\'an adalah ....',
+        ['Usman bin Affan', 'Abu Bakar as-Siddiq', 'Umar bin Khattab', 'Ali bin Abi Talib'],
+        'C',
+        'Umar bin Khattab r.a. mengusulkan kepada Khalifah Abu Bakar as-Siddiq agar lembaran Al-Qur\'an dikumpulkan karena banyak penghafal yang gugur di Perang Yamamah.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        16,
+        'Berikut bukan merupakan hikmah diturunkannya Al-Qur\'an secara berangsur-angsur adalah ....',
+        [
+          'memudahkan dalam menghafalkan',
+          'memudahkan dalam memahami',
+          'meringankan Nabi Muhammad saw. dalam menerima wahyu',
+          'agar mudah menggantinya',
+        ],
+        'D',
+        'Al-Qur\'an diturunkan berangsur-angsur agar mudah dihafal, dipahami, diamalkan, dan meringankan Nabi saw., bukan untuk diganti.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        17,
+        'Kitab suci yang harus kita amalkan seluruh isinya adalah ....',
+        ['Taurat', 'Injil', 'Zabur', 'Al-Qur\'an'],
+        'D',
+        'Sebagai umat Islam, kitab suci yang wajib diimani sekaligus diamalkan seluruh ajarannya adalah Al-Qur\'an.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        18,
+        'Dalam Al-Qur\'an, ada kitab yang diturunkan kepada para rasul. Rasul-rasul tersebut adalah ....',
+        [
+          'Nuh, Ibrahim, Musa, Muhammad',
+          'Nuh, Dawud, Isa, Muhammad',
+          'Musa, Ibrahim, Isa, Muhammad',
+          'Musa, Dawud, Isa, Muhammad',
+        ],
+        'D',
+        'Empat kitab Allah diturunkan kepada Nabi Musa a.s. (Taurat), Nabi Dawud a.s. (Zabur), Nabi Isa a.s. (Injil), dan Nabi Muhammad saw. (Al-Qur\'an).',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        19,
+        'Semua kitab Allah berisi ajaran yang benar dan baik sesuai dengan masanya. Ajaran yang sama dan tertuang dalam semua kitab Allah adalah tentang ....',
+        ['tata cara bersuami istri', 'larangan membunuh', 'perintah mengesakan Allah Swt.', 'perintah bersatu padu'],
+        'C',
+        'Pokok ajaran tauhid, yakni perintah mengesakan Allah Swt., sama di seluruh kitab suci yang diturunkan Allah.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        20,
+        'Suhuf adalah ....',
+        [
+          'wahyu yang diterima para nabi dan dibukukan',
+          'ucapan para nabi yang sudah tertulis dan dibukukan',
+          'ketetapan para sahabat nabi yang telah dibukukan',
+          'lembaran wahyu Allah Swt. yang tidak dibukukan',
+        ],
+        'D',
+        'Suhuf adalah wahyu Allah Swt. yang disampaikan kepada nabi atau rasul berupa lembaran-lembaran yang tidak dibukukan.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        21,
+        'Seorang yang berperilaku jujur ketika berjanji, ia akan ....',
+        ['mengabaikan', 'menepati janji', 'mengingkari', 'melupakan'],
+        'B',
+        'Orang yang jujur akan berusaha menepati janji yang telah diucapkannya.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        22,
+        'Seseorang yang terdorong untuk melakukan sesuatu karena Allah Swt. termasuk jujur dalam hal ....',
+        ['perkataan', 'menepati janji', 'perbuatan', 'niat'],
+        'C',
+        'Sesuai kunci jawaban paket Sumatif 3 PAI Kelas VIII, perilaku tersebut termasuk kategori jujur dalam perbuatan.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        23,
+        'Salah satu bentuk perilaku jujur dalam penampilan adalah ....',
+        [
+          'berusaha mendapatkan sesuatu yang diinginkan dengan segala cara',
+          'selalu mengikuti perkembangan model agar tidak ketinggalan',
+          'berusaha keras untuk mendapatkan barang-barang yang mahal',
+          'tidak memaksakan diri untuk memiliki sesuatu di luar kemampuan',
+        ],
+        'D',
+        'Jujur dalam penampilan berarti tampil apa adanya dan tidak memaksakan diri di luar kemampuan.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        24,
+        'Memupuk sifat jujur dapat dilakukan dengan hal ....',
+        [
+          'membagikan hasil ulangan kepada teman-teman sekelas',
+          'menjawab pertanyaan guru dengan benar tanpa melakukan kesalahan',
+          'belajar kelompok untuk menyelesaikan tugas',
+          'tidak menyontek saat ujian',
+        ],
+        'D',
+        'Tidak menyontek saat ujian adalah wujud nyata kejujuran dan melatih integritas siswa.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        25,
+        'Jujur dalam perkataan artinya ....',
+        [
+          'berkata sesuai perkataan orang lain',
+          'berkata sedikit berbeda dengan kenyataan',
+          'bertindak dengan benar',
+          'berkata sesuai kenyataan, tidak ditambah atau dikurangi',
+        ],
+        'D',
+        'Jujur dalam perkataan (shidqul hadits) berarti menyampaikan sesuatu sesuai fakta yang sebenarnya tanpa menambah atau mengurangi.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        26,
+        'Berikut ciri-ciri siswa yang amanah adalah ....',
+        [
+          'selalu berkata jujur',
+          'selalu taat kepada orang tua',
+          'menjaga nama baiknya dan sekolahnya',
+          'menggunakan tangan kanan jika memberikan sesuatu kepada teman',
+        ],
+        'C',
+        'Menjaga nama baik diri sendiri dan sekolah merupakan bagian dari menjaga amanah sebagai pelajar.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        27,
+        'Pengertian amanah yakni pesan yang dititipkan dapat .... kepada orang yang berhak.',
+        ['disampaikan', 'diberikan', 'memfungsikan', 'diperbantukan'],
+        'A',
+        'Secara bahasa dan istilah, amanah berarti dapat dipercaya serta menyampaikan pesan atau titipan kepada yang berhak menerimanya.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        28,
+        'Bentuk perilaku amanah dibagi menjadi tiga, yakni kepada Allah Swt., sesama manusia, dan ....',
+        ['orang lain', 'diri sendiri', 'makhluk lain', 'lingkungan sekitar'],
+        'B',
+        'Tiga bentuk amanah meliputi amanah kepada Allah Swt., amanah kepada sesama manusia, dan amanah kepada diri sendiri.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        29,
+        'Amanah yang dijalani dengan memelihara dan menggunakan segenap kemampuannya demi menjaga kelangsungan hidup, kesejahteraan, dan kebahagiaan diri yaitu ....',
+        [
+          'amanah kepada Allah Swt.',
+          'amanah kepada sesama manusia',
+          'amanah kepada diri sendiri',
+          'amanah kepada bangsa dan negara',
+        ],
+        'C',
+        'Menjaga kesehatan, keselamatan, dan kebaikan bagi diri sendiri termasuk amanah kepada diri sendiri.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        30,
+        'لَا إِيمَانَ لِمَنْ لَا أَمَانَةَ لَهُ artinya ....',
+        [
+          'datangkanlah amanat yang diamanatkan pada kalian, dan jangan membalas khianat pada orang yang mengkhianati kalian',
+          'orang yang beriman adalah orang yang menjaga amanat dan janjinya',
+          'bukan orang iman jika dia tidak menjaga amanat',
+          'sesungguhnya Allah memerintahkan kalian semua untuk mendatangkan amanat pada ahlinya',
+        ],
+        'C',
+        'Hadis "La imana liman la amanata lahu" berarti tidak ada iman (tidak sempurna imannya) bagi orang yang tidak menjaga amanat.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        31,
+        'Salat gerhana bulan disebut juga ....',
+        ['tahajud', 'kusuf', 'jenazah', 'khusyuf'],
+        'D',
+        'Salat gerhana bulan disebut salat khusuf/khusyuf, sedangkan salat gerhana matahari disebut salat kusuf.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        32,
+        'Berikut ini tata cara pelaksanaan salat gerhana yang benar adalah ....',
+        [
+          'salat 2 rakaat, pada rakaat pertama 7 kali takbir dan rakaat kedua 5 kali takbir',
+          'salat 2 rakaat sebelum kita duduk di masjid',
+          'salat 2 rakaat, setiap rakaat terdiri dari 2 qiyam dengan 2 rukuk',
+          'salat 2 rakaat sebelum kita keluar dari masjid',
+        ],
+        'C',
+        'Salat gerhana dilaksanakan 2 rakaat, dan pada setiap rakaatnya terdapat 2 kali berdiri membaca Al-Fatihah/surah (qiyam) dan 2 kali rukuk.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        33,
+        'Salat gerhana baik matahari maupun bulan dilaksanakan dengan melaksanakan rukuk dan sujud. Rukuk dan sujud sebanyak ....',
+        [
+          '4 kali rukuk dan 4 kali sujud',
+          '4 kali rukuk dan 2 kali sujud',
+          '2 kali rukuk dan 4 kali sujud',
+          '2 kali rukuk dan 2 kali sujud',
+        ],
+        'C',
+        'Sesuai kunci jawaban lembar soal Sumatif 4 PAI Kelas VIII (jawaban: C).',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        34,
+        'Perhatikan pernyataan berikut:\n(1) Dilaksanakan di lapangan.\n(2) Berjumlah dua rakaat.\n(3) Berjumlah empat rakaat.\n(4) Melakukan rukuk empat kali.\n(5) Membaca takbir empat kali.\n\nPernyataan yang berhubungan dengan salat gerhana terdapat pada nomor .... (HOTS)',
+        ['(1), (2), dan (3)', '(2), (3), dan (4)', '(1), (2), dan (4)', '(2), (4), dan (5)'],
+        'C',
+        'Salat gerhana dapat dilaksanakan di masjid/lapangan (1), berjumlah 2 rakaat (2), dengan total 4 kali rukuk (4).',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        35,
+        'Pada suatu malam sekitar pukul 21.00 ayah mengajak Arman ke masjid. Sesampainya di masjid sudah banyak jamaah yang berkumpul. Sejenak kemudian imam salat mengajak jamaah untuk membentuk barisan salat. Salat dilaksanakan sebanyak dua rakaat. Di tiap satu rakaat ada dua kali rukuk yang dikerjakan. Salat yang dilakukan pada ilustrasi tersebut adalah salat ....',
+        ['khusuf', 'istisqa\'', 'kusuf', 'jenazah'],
+        'A',
+        'Salat gerhana pada malam hari pukul 21.00 adalah salat gerhana bulan atau salat khusuf.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        36,
+        'إِنَّ الشَّمْسَ وَالْقَمَرَ لَا يَنْكَسِفَانِ لِمَوْتِ أَحَدٍ وَلَا لِحَيَاتِهِ وَلَكِنَّهُمَا آيَتَانِ مِنْ آيَاتِ اللَّهِ يُخَوِّفُ اللَّهُ بِهِمَا عِبَادَهُ\n\nLafal yang tepat untuk melengkapi titik-titik pada potongan hadis tersebut adalah ....',
+        ['وَلَكِنَّ آيَاتِ اللَّهِ تَعَالَى', 'أُصَلِّي عَلَى الْبَيْتِ', 'آيَاتُ اللَّهِ', 'يُخَوِّفُ بِهَا عِبَادَهُ'],
+        'A',
+        'Sesuai kunci jawaban lembar soal PAI Kelas VIII, pilihan yang tepat adalah A.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        37,
+        'Sesungguhnya ketika tertutup cahaya matahari dan bulan (gerhana) bukanlah sebab karena ada yang mati atau karena ada yang hidup, namun itu adalah .... untuk menakut-nakuti hamba-Nya dengan terjadi gerhana tersebut.',
+        ['tanda kuasa Allah', 'tanda tangan manusia', 'tanda hari kiamat', 'tanda kenabian'],
+        'A',
+        'Dalam hadis Nabi saw., gerhana matahari dan bulan merupakan tanda-tanda kekuasaan Allah Swt.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        38,
+        'Pernah terjadi gerhana di masa Rasulullah saw. saat kematian Ibrahim. Orang-orang beranggapan bahwa gerhana matahari itu terjadi karena ....',
+        ['kematian Ibrahim', 'ulah manusia', 'campur tangan Allah', 'hembusan awan'],
+        'A',
+        'Sebagian masyarakat mengira gerhana matahari terjadi karena wafatnya putra Rasulullah saw., yaitu Ibrahim, lalu Rasulullah meluruskannya.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        39,
+        'Kusufus syamsi berarti ....',
+        ['salat sunah gerhana matahari', 'salat sunah tasbih', 'salat sunah gerhana bulan', 'salat sunah puasa'],
+        'A',
+        'Kusufus syamsi berarti salat sunah gerhana matahari.',
+        P
+      ),
+      makePg(
+        paiViiiId,
+        40,
+        'Salat sunah untuk meminta diturunkan hujan oleh Allah yakni salat ....',
+        ['salat khusuf', 'salat istisqa\'', 'salat rawatib', 'salat tarawih'],
+        'B',
+        'Salat istisqa\' adalah salat sunah dua rakaat yang dilakukan untuk memohon diturunkannya hujan kepada Allah Swt.',
+        P
+      ),
+    ],
+    [binViiiId]: (() => {
+      const busKotaText =
+        'Bacalah teks laporan hasil observasi berikut:\n"Bus kota adalah alat transportasi umum atau transportasi publik yang digunakan antara satu tempat ke tempat lain dalam suatu area perkotaan. Keberadaan bus kota membantu transportasi masyarakat perkotaan. Masyarakat perkotaan menggunakan jasa layanan transportasi bus kota ini disebut dengan penumpang bus kota. Mereka menggunakan bus kota untuk menuju tempat-tempat tertentu, seperti tempat kerja, sekolah, kantor, dan tempat tujuan lainnya. Bus kota beroperasi setiap hari di dalam kota dengan jadwal operasional sekitar pukul 05.00 WIB sampai dengan pukul 20.00 WIB. Pada pukul 07.00 WIB, bus kota nomor 17 melaju di sepanjang Jalan Jenderal Sudirman. Aktivitas penumpang di dalam bus kota cukup beragam. Sebagian penumpang sedang melihat-lihat layar ponsel mereka. Seorang laki-laki berumur sekitar 50 tahun dan mengenakan kemeja biru sedang berbicara melalui ponsel. Beberapa orang penumpang lain berdiri sambil berpegangan pada handle grip."';
+      const sayurText =
+        'Perhatikan teks artikel ilmiah populer berikut:\n"Kurang makan sayur memiliki dampak negatif bagi kesehatan anak. Pertumbuhan dan perkembangan anak bisa tidak optimal jika mereka kurang asupan gizi dari sayur. Orang tua perlu mencukupi kebutuhan gizi anak saat memasuki usia 1 tahun hingga 12 tahun agar dapat mengoptimalkan pertumbuhan dan perkembangan yang sehat pada anak, termasuk memperhatikan asupan sayur. Sayangnya, tidak jarang orang tua menghadapi tantangan ketika anak menjadi susah makan, termasuk tidak mau makan sayur. Jenama suplemen VegeBlend 21 Jr, seperti dikutip dari Antara pada Minggu (26/2/2023), menilai ada tiga cara yang bisa dilakukan orang tua supaya anak berselera untuk makan sayur, yaitu menyajikan sayur dalam bentuk yang menarik, membiarkan anak memilih sayur yang disukai saat berbelanja, dan mengajak mereka memasak sayur bersama. Ada tiga dampak negatif terhadap kesehatan jika anak kurang makan sayur, yaitu risiko obesitas dan masalah kesehatan lainnya, masalah mental dan emosional, dan masalah kesehatan gigi dan mulut."';
+      const bisnisText =
+        'Bacalah teks berikut:\n"Uang bukanlah modal utama yang diperlukan apabila seseorang hendak memulai bisnis. Menurut motivator dan pengusaha muda, Edvac Muhamad Kautsar, aspek penting yang dibutuhkan seseorang untuk memulai bisnis adalah ilmu dan pengetahuan tentang bisnis yang dirintis. Calon pengusaha dapat belajar langsung dengan praktisi yang telah terlebih dahulu menekuni bisnis. Cara itu memungkinkan para calon pengusaha dapat bereksperimen secara langsung dalam memilih bisnis yang sesuai."';
+
+      return [
+        makePg(
+          binViiiId,
+          1,
+          'Struktur teks Laporan Hasil Observasi yang benar dimulai dari ....',
+          [
+            'Simpulan – deskripsi – pernyataan umum',
+            'Pernyataan umum – deskripsi aspek – simpulan',
+            'Deskripsi – simpulan – deskripsi',
+            'Pernyataan umum – simpulan – deskripsi',
+          ],
+          'B',
+          'Struktur teks Laporan Hasil Observasi tersusun dari pernyataan umum (definisi umum), deskripsi bagian/aspek, dan simpulan.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          2,
+          'Berikut merupakan kalimat yang berisi data dalam laporan hasil observasi adalah ....',
+          [
+            'Dari pusat Kota Karanganyar, jaraknya sekitar 22 kilometer dengan waktu tempuh sekitar 40 menit.',
+            'Air terjun Jumog terkenal dengan keindahan alam dan airnya yang bersih.',
+            'Air terjun Jumog menjadi destinasi wisata alam yang ideal bagi wisatawan.',
+            'Keindahan alam yang asri dan berbagai aktivitas yang dapat dilakukan menjadi air terjun Jumog sebagai tempat yang cocok untuk menghabiskan waktu bersama keluarga.',
+          ],
+          'A',
+          'Kalimat data memuat informasi terukur/angka nyata, yaitu jarak 22 kilometer dan waktu tempuh 40 menit.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          3,
+          `${busKotaText}\n\nGagasan pokok teks di atas adalah ....`,
+          ['bus kota', 'transportasi kota', 'lalu-lalang di kota', 'aktivitas di Jalan Sudirman'],
+          'A',
+          'Keseluruhan paragraf membahas pengertian, operasional, dan aktivitas di dalam bus kota.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          4,
+          `${busKotaText}\n\nBerikut informasi yang tidak terdapat dalam teks di atas adalah ....`,
+          [
+            'Bus kota adalah alat transportasi umum.',
+            'Keberadaan bus kota membantu transportasi masyarakat kota.',
+            'Aktivitas penumpang di dalam bus kota cukup beragam.',
+            'Kebanyakan penumpang bus kota merupakan anak sekolah dan pegawai kantor.',
+          ],
+          'D',
+          'Teks hanya menyebut tujuan perjalanan (tempat kerja, sekolah, kantor), tidak menyatakan bahwa kebanyakan penumpang adalah anak sekolah dan pegawai kantor.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          5,
+          `${busKotaText}\n\nKalimat yang mengandung data adalah ....`,
+          [
+            'Bus kota adalah alat transportasi umum atau transportasi publik yang digunakan antara satu tempat ke tempat lain dalam suatu area perkotaan.',
+            'Keberadaan bus kota membantu transportasi masyarakat perkotaan.',
+            'Pada pukul 07.00 WIB, bus kota nomor 17 melaju di sepanjang Jalan Jenderal Sudirman.',
+            'Beberapa orang penumpang lain berdiri sambil berpegangan pada handle grip.',
+          ],
+          'C',
+          'Kalimat tersebut memuat data waktu spesifik (pukul 07.00 WIB), nomor bus (17), dan lokasi (Jalan Jenderal Sudirman).',
+          P
+        ),
+        makePg(
+          binViiiId,
+          6,
+          'Pada pukul 07.00 WIB, bus kota nomor 17 melaju di sepanjang Jalan Jenderal Sudirman...\nSinonim kata "melaju" pada kalimat di atas adalah ....',
+          ['Meluncur', 'Berjalan', 'Berlalu', 'memancar'],
+          'A',
+          'Kata "melaju" bersinonim dengan bergerak cepat atau meluncur.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          7,
+          'Berikut paragraf yang merupakan isi dalam laporan hasil observasi adalah ....',
+          [
+            'Bus kota adalah alat transportasi umum atau transportasi publik yang digunakan antara satu tempat ke tempat lain dalam suatu area perkotaan. Keberadaan bus kota membantu transportasi masyarakat perkotaan. Masyarakat perkotaan menggunakan jasa layanan transportasi bus kota ini disebut dengan penumpang bus kota. Mereka menggunakan bus kota untuk menuju tempat-tempat tertentu, seperti tempat kerja, sekolah, kantor, dan tempat tujuan lainnya.',
+            'Penumpang prioritas merupakan penumpang yang didahulukan untuk mendapatkan tempat duduk dalam transportasi umum, seperti bus kota, pesawat terbang, dan kereta api.',
+            'Seorang ibu hamil duduk sekitar satu meter dari peserta didik tersebut. Tepat di depan peserta didik itu, seorang ibu lain duduk sembari memangku anak balitanya. Tidak jauh dari ibu itu, duduk seorang laki-laki penyandang disabilitas atau difabel dengan kruk yang disandarkan pada kursi.',
+            'Bendi adalah salah satu alat transportasi tradisional yang ditarik oleh kuda yang masih digunakan di Kota Padang. Bendi ada yang beroda dua, tiga, atau empat. Bendi dikendalikan oleh seorang kusir dengan cara menarik tali kekang. Tali kekang bermanfaat untuk mengatur langkah kuda dalam menjaga keseimbangan posisi penumpang ataupun barang yang ada di atas bendi.',
+          ],
+          'C',
+          'Paragraf C berisi hasil pengamatan langsung secara faktual di lapangan yang merupakan bagian isi/deskripsi observasi.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          8,
+          'Berikut teks yang merupakan paragraf deskripsi adalah ....',
+          [
+            'Aktivitas penumpang di dalam bus kota cukup beragam. Sebagian penumpang sedang melihat-lihat layar ponsel mereka. Seorang laki-laki berumur sekitar 50 tahun dan mengenakan kemeja biru sedang berbicara melalui ponsel. Beberapa orang penumpang lain berdiri sambil berpegangan pada handle grip.',
+            'Bus kota adalah alat transportasi umum atau transportasi publik yang digunakan antara satu tempat ke tempat lain dalam suatu area perkotaan. Keberadaan bus kota membantu transportasi masyarakat perkotaan.',
+            'Sepeda adalah kendaraan yang umum dipakai anak SMP Perwira. Setiap hari puluhan pelajar mengayuh sepeda ke sekolah dan menaruhnya di tempat parkir khusus sepeda yang dibangun sekolah dua tahun lalu.',
+            'Bendi pertama kali ditemukan oleh sarjana Hindia Belanda bernama Charles Theodore Deeleman. Di beberapa daerah lain di Indonesia, bendi dikenal dengan sebutan delman sesuai dengan nama penemunya. Di Pulau Jawa, bendi dikenal dengan sebutan dokar, andong, dan kahar atau keretek. Di Nusa Tenggara Barat bendi dikenal dengan sebutan cidomo.',
+          ],
+          'A',
+          'Paragraf A menggambarkan ciri fisik dan aktivitas penumpang secara rinci sehingga pembaca seolah dapat melihatnya langsung.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          9,
+          'Perhatikan gambar berikut! Gambar di atas mengandung ....',
+          ['Iklan', 'Poster', 'Slogan', 'semboyan'],
+          'A',
+          'Gambar tersebut mempromosikan produk Pocari Sweat 350 ml lengkap dengan manfaatnya sehingga termasuk iklan komersial.',
+          P,
+          '/assets/questions/bin-viii-q9-pocari.jpg'
+        ),
+        makePg(
+          binViiiId,
+          10,
+          'Perhatikan gambar berikut! Berikut informasi yang tidak terdapat dalam gambar di atas adalah ....',
+          [
+            'Pocari Sweat dapat menjaga cairan tubuh di saat demam.',
+            'Pocari Sweat memiliki berat bersih 350 ml.',
+            'Pocari Sweat dapat disimpan di lemari es.',
+            'Pocari Sweat berbentuk cair.',
+          ],
+          'C',
+          'Pada gambar tertulis manfaat menjaga cairan tubuh saat demam dan ukuran 350 ml, namun tidak tercantum keterangan penyimpanan di lemari es.',
+          P,
+          '/assets/questions/bin-viii-q9-pocari.jpg'
+        ),
+        makePg(
+          binViiiId,
+          11,
+          'Perhatikan iklan berikut!\nKalimat yang merupakan slogan adalah ....',
+          [
+            'Manis sih...',
+            'Stop merokok!',
+            'Sehat Itu Mahal!!!',
+            'Satu batang rokok mengandung 4000 racun.',
+          ],
+          'C',
+          'Kalimat "Sehat Itu Mahal!!!" merupakan ungkapan singkat yang menarik dan mudah diingat sebagai slogan kesehatan.',
+          P,
+          '/assets/questions/bin-viii-q11-rokok.jpg'
+        ),
+        makePg(
+          binViiiId,
+          12,
+          'Perhatikan gambar berikut!\nInformasi yang terdapat dalam iklan di atas adalah ....',
+          [
+            'Lampu itu juga capek, jadi perlu istirahat',
+            'Apabila tidak digunakan, sebaiknya lampu dimatikan.',
+            'Ketika kita beristirahat, sebaiknya lampu juga beristirahat.',
+            'Lampu akan tertidur jika lampu merasa capek dan perlu istirahat.',
+          ],
+          'B',
+          'Tulisan "ISTIRAHATkan LAMPU bila tidak di gunakan" mengajak pembaca mematikan lampu saat tidak dipakai untuk menghemat energi.',
+          P,
+          '/assets/questions/bin-viii-q12-lampu.jpg'
+        ),
+        makePg(
+          binViiiId,
+          13,
+          'Perhatikan iklan berikut!\nKalimat yang terdapat dalam iklan tersebut termasuk kalimat ....',
+          ['imperatif', 'persuasif', 'deskriptif', 'naratif'],
+          'A',
+          'Kalimat "Istirahatkan lampu bila tidak digunakan" menggunakan kata kerja perintah sehingga termasuk kalimat imperatif.',
+          P,
+          '/assets/questions/bin-viii-q12-lampu.jpg'
+        ),
+        makePg(
+          binViiiId,
+          14,
+          'Perhatikan iklan berikut!\nIklan di atas ditujukan kepada ....',
+          ['para murid', 'semua orang', 'warga lingkungan RT', 'makhluk hidup di dunia'],
+          'B',
+          'Ajakan menghemat energi dengan mematikan lampu ditujukan kepada seluruh lapisan masyarakat atau semua orang.',
+          P,
+          '/assets/questions/bin-viii-q12-lampu.jpg'
+        ),
+        makePg(
+          binViiiId,
+          15,
+          'Perhatikan gambar berikut!\nIklan di samping bertema ....',
+          ['Pendidikan', 'Kesehatan', 'Lingkungan', 'Kebersihan'],
+          'A',
+          'Poster bertuliskan "BELAJAR TANPA MENGENAL PUTUS ASA" dengan ilustrasi buku dan pelajar bertemakan pendidikan.',
+          P,
+          '/assets/questions/bin-viii-q15-belajar.jpg'
+        ),
+        makePg(
+          binViiiId,
+          16,
+          '"Hasil korupsi bukanlah rezeki"\nKalimat tersebut termasuk ....',
+          ['Iklan', 'Slogan', 'Poster', 'Iklan baris'],
+          'C',
+          'Sesuai kunci jawaban pada lembar soal Bahasa Indonesia Kelas VIII (jawaban: C).',
+          P
+        ),
+        makePg(
+          binViiiId,
+          17,
+          '"Mulutmu harimaumu"\nMakna slogan di atas adalah ....',
+          [
+            'Kita harus menjaga ucapan',
+            'Kita harus bersikap toleran',
+            'Kita harus menghormati orang lain',
+            'Kita perlu menjaga disiplin',
+          ],
+          'A',
+          'Peribahasa/slogan "Mulutmu harimaumu" bermakna kita harus berhati-hati dalam berucap agar tidak mencelakai diri sendiri.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          18,
+          'Berikut slogan yang tepat untuk digunakan di bidang kesehatan adalah ....',
+          [
+            'Prestasimu masa depanmu.',
+            'Rokok akan membunuhmu.',
+            'Sukses itu dimulai dari usaha.',
+            'Jaga kebersihan dengan buang sampah di tempatnya.',
+          ],
+          'B',
+          'Slogan "Rokok akan membunuhmu" berkaitan langsung dengan ajakan hidup sehat dan bahaya merokok.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          19,
+          'Perhatikan gambar berikut!\nMaksud poster tersebut adalah ....',
+          [
+            'Jangan lupa matikan lampu kalau siang hari.',
+            'Jangan lupa matikan lampu kalau meninggalkan ruangan.',
+            'Jangan lupa matikan lampu kalau akan tidur.',
+            'Kita harus menghemat listrik dengan mematikan lampu kalau tidak digunakan.',
+          ],
+          'D',
+          'Poster bertuliskan "MATIKAN LAMPU KALAU TIDAK DIPAKAI" mengajak kita menghemat listrik dengan mematikan lampu saat tidak digunakan.',
+          P,
+          '/assets/questions/bin-viii-q19-lampu.jpg'
+        ),
+        makePg(
+          binViiiId,
+          20,
+          'Perhatikan iklan berikut!\nTujuan iklan tersebut adalah ....',
+          [
+            'Supaya kita melestarikan bahasa Indonesia.',
+            'Supaya kita selalu menggunakan bahasa Indonesia.',
+            'Supaya kita melestarikan bahasa daerah kita masing-masing.',
+            'Supaya kita selalu menggunakan bahasa yang digunakan oleh ibu kita.',
+          ],
+          'A',
+          'Sesuai kunci jawaban pada lembar soal Bahasa Indonesia Kelas VIII (jawaban: A).',
+          P,
+          '/assets/questions/bin-viii-q20-bahasa-ibu.jpg'
+        ),
+        makePg(
+          binViiiId,
+          21,
+          'Perhatikan kalimat-kalimat berikut!\n1) Perubahan zaman akan makin cepat dengan kemajuan teknologi.\n2) Salah satu kemajuan teknologi adalah kecerdasan buatan.\n3) Jika jangkauan internet merata, literasi digital masyarakat dapat meningkat.\n4) Indeks Literasi Digital Indonesia pada tahun 2021 adalah 3.49.\n\nKalimat fakta terdapat pada nomor ....',
+          ['(1) dan (2)', '(1) dan (4)', '(2) dan (3)', '(2) dan (4)'],
+          'D',
+          'Kalimat (2) dan (4) menyatakan kenyataan yang dapat dibuktikan kebenarannya (keberadaan kecerdasan buatan dan angka indeks 3.49 tahun 2021).',
+          P
+        ),
+        makePg(
+          binViiiId,
+          22,
+          'Kalimat yang menggunakan bahasa perbandingan adalah ....',
+          [
+            'Para remaja lebih banyak menggunakan Tik Tok daripada Twitter.',
+            'Mengatasi kecanduan gawai pada anak memang tidak seperti membalik telapak tangan.',
+            'Layaknya jamur di musim penghujan, bisnis di jalur digital mulai bermunculan.',
+            'Mengatasi hoaks di zaman sekarang adalah perkara yang cukup sulit.',
+          ],
+          'A',
+          'Kalimat A membandingkan tingkat penggunaan dua platform oleh remaja menggunakan penanda perbandingan "lebih ... daripada ...".',
+          P
+        ),
+        makePg(
+          binViiiId,
+          23,
+          'Kalimat berikut yang mengandung antonim adalah ....',
+          [
+            'Di media sosial kita bisa membagikan cerita hidup kita maupun kisah orang lain.',
+            'Banyak orang tidak sadar bahwa media sosial telah menjadi media curahan hati saat senang maupun susah.',
+            'Di Instagram kita bisa mengunggah gambar, foto, maupun video pengalaman kita.',
+            'Layaknya buku harian, media sosial bisa menjadi tempat menampung isi hati kita.',
+          ],
+          'B',
+          'Kata "senang" dan "susah" merupakan pasangan kata yang berlawanan makna (antonim).',
+          P
+        ),
+        makePg(
+          binViiiId,
+          24,
+          'Kalimat berikut yang merupakan fakta adalah ....',
+          [
+            'Bersepeda selama 30 menit dapat menurunkan risiko penyakit jantung hingga 20%.',
+            'Bersepeda adalah olahraga terbaik untuk semua orang.',
+            'Lingkungan asri merupakan lingkungan terbaik untuk bersepeda.',
+            'Setiap orang harus bersepeda setiap hari.',
+          ],
+          'A',
+          'Kalimat A berisi pernyataan berbasis data/hasil pengukuran (30 menit dan hingga 20%), sedangkan opsi lain berupa opini.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          25,
+          `${sayurText}\n\nTopik yang dibahas dalam artikel ilmiah populer di atas adalah ....`,
+          ['Pendidikan', 'Kuliner', 'Kesehatan', 'Psikologi'],
+          'B',
+          'Sesuai kunci jawaban pada lembar soal Bahasa Indonesia Kelas VIII (jawaban: B).',
+          P
+        ),
+        makePg(
+          binViiiId,
+          26,
+          `${sayurText}\n\nBerdasarkan isi artikel ilmiah populer di atas, dampak negatif jika anak jarang makan sayur adalah ....`,
+          [
+            'Pertumbuhan anak bisa tidak optimal.',
+            'Mengurangi resiko kegemukan',
+            'Emosional anak lebih cepat berkembang.',
+            'Mengurangi risiko terkena depresi.',
+          ],
+          'A',
+          'Kalimat kedua teks menegaskan bahwa pertumbuhan dan perkembangan anak bisa tidak optimal jika kurang asupan gizi dari sayur.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          27,
+          `${sayurText}\n\nCara agar anak tertarik makan sayur berdasarkan teks di atas adalah ....`,
+          [
+            'Mengajak anak untuk membeli sayur kesukaan.',
+            'Menemani anak saat memakan sayur yang disajikan.',
+            'Memberi nasihat tentang manfaat sayur kepada anak.',
+            'Memberi nasihat tentang cara memasak sayur kepada anak.',
+          ],
+          'A',
+          'Salah satu dari tiga cara dalam teks adalah membiarkan anak memilih sayur yang disukai saat berbelanja.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          28,
+          `${sayurText}\n\nIde pokok paragraf teks artikel ilmiah populer di atas adalah ....`,
+          [
+            'Dampak negatif jika anak tidak mau makan sayuran.',
+            'Manfaat yang didapat jika anak memakan sayur.',
+            'Pengaruh nutrisi di dalam sayuran terhadap pertumbuhan.',
+            'Cara-cara yang bisa dilakukan agar anak suka memakan sayuran.',
+          ],
+          'A',
+          'Kalimat utama di awal paragraf menyatakan bahwa kurang makan sayur memiliki dampak negatif bagi kesehatan anak.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          29,
+          `${sayurText}\n\nPernyataan yang sesuai dengan isi teks artikel ilmiah populer di atas adalah ....`,
+          [
+            'Mengonsumsi sayuran segar dapat membantu membersihkan gigi.',
+            'Sayuran termasuk makanan yang memiliki kandungan serat yang rendah.',
+            'Sayuran mengandung asam folat yang sangat baik untuk daya tahan tubuh.',
+            'Makanan mengandung kalori yang tinggi menyebabkan anak menjadi kurus.',
+          ],
+          'A',
+          'Dalam teks disebutkan salah satu dampak kurang makan sayur adalah masalah kesehatan gigi dan mulut, sehingga konsumsi sayur segar membantu menjaga kesehatan gigi.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          30,
+          `${sayurText}\n\nArti kata "obesitas" dalam teks artikel ilmiah populer adalah ....`,
+          [
+            'Kurangnya konsentrasi seseorang',
+            'Kondisi tubuh yang susah bergerak',
+            'Kegemukan yang berlebihan',
+            'Penumpukan kolesterol di dalam tubuh',
+          ],
+          'C',
+          'Menurut KBBI, obesitas berarti penumpukan lemak yang berlebihan di dalam tubuh atau kegemukan yang berlebihan.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          31,
+          'Berikut topik artikel yang tepat untuk tujuan penulisan mengetahui banyak murid di kelas yang sarapan sebelum sekolah adalah ....',
+          [
+            'Budaya membaca murid.',
+            'Kebiasaan makan pagi bagi murid.',
+            'Minat murid dalam mengonsumsi sayuran.',
+            'Kebiasaan murid di kelas membawa bekal di sekolah.',
+          ],
+          'B',
+          'Sarapan sebelum berangkat ke sekolah berkaitan langsung dengan topik kebiasaan makan pagi bagi murid.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          32,
+          'Murid difabel sudah selayaknya mendapat layanan khusus saat berinteraksi di sekolah inklusi. Kata "difabel" memiliki arti ....',
+          [
+            'Orang yang suka cerita fabel',
+            'Orang yang tidak suka cerita fabel',
+            'Sebutan bagi orang penyandang disabilitas',
+            'Orang yang tidak memiliki keterbatasan fisik',
+          ],
+          'C',
+          'Difabel adalah istilah untuk menyebut penyandang disabilitas atau orang yang memiliki keterbatasan fisik, mental, intelektual, maupun sensorik.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          33,
+          'Berikut bukan merupakan makna kata "motivator" adalah ....',
+          [
+            'Orang yang mendorong seseorang untuk melakukan sesuatu',
+            'Orang yang menggerakkan seseorang untuk melakukan sesuatu',
+            'Orang yang menginspirasi seseorang untuk melakukan sesuatu',
+            'Orang yang melakukan praktikum',
+          ],
+          'D',
+          'Motivator adalah orang yang mendorong, menggerakkan, atau menginspirasi orang lain, bukan orang yang melakukan praktikum.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          34,
+          `${bisnisText}\n\nInformasi yang tidak terdapat dalam teks di atas adalah ....`,
+          [
+            'Uang bukan modal utama ketika hendak memulai bisnis.',
+            'Edvac Muhamad Kautsar merupakan motivator dan pengusaha muda.',
+            'Aspek penting dalam memulai bisnis adalah ilmu dan pengetahuan tentang bisnis.',
+            'Calon pengusaha tidak perlu belajar langsung kepada praktisi.',
+          ],
+          'D',
+          'Teks justru menyatakan bahwa calon pengusaha dapat belajar langsung dengan praktisi yang telah terlebih dahulu menekuni bisnis.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          35,
+          `${bisnisText}\n\nDi bawah ini bukan merupakan contoh kalimat analogi adalah ....`,
+          [
+            'Membicarakan fasilitas untuk murid difabel cukup rumit, bak mencari jarum dalam jerami.',
+            'Bagi murid difabel, menaiki tangga sekolah laksana mendaki gunung yang sangat tinggi.',
+            'Pemerintah harus menyediakan fasilitas bagi kaum difabel seumpama menyediakan fasilitas bagi kaum sendiri.',
+            'Murid difabel kesulitan mengikuti pelajaran di sekolah karena fasilitas yang mendukung',
+          ],
+          'D',
+          'Kalimat A, B, dan C memakai kata pembanding analogi ("bak", "laksana", "seumpama"), sedangkan kalimat D merupakan pernyataan sebab akibat biasa.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          36,
+          'Perhatikan penggalan wawancara berikut!\nPenanya: "Bagaimana caranya kita sebagai remaja terhindar dari dampak negatif penggunaan teknologi elektronika masa kini?"\nPenyaji: "Dengan memanfaatkan teknologi tersebut sebaik-baiknya sesuai kebutuhan."\n\nInformasi yang terdapat dalam penggalan wawancara di atas adalah ....',
+          [
+            'Penjelasan tentang dampak negatif penggunaan teknologi.',
+            'Penjelasan tentang dampak positif penggunaan teknologi.',
+            'Solusi pemanfaatan teknologi elektronik.',
+            'Alasan diperlukannya teknologi.',
+          ],
+          'C',
+          'Jawaban penyaji berisi cara/solusi memanfaatkan teknologi sebaik-baiknya sesuai kebutuhan.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          37,
+          'Perhatikan teks berikut!\n"Kebersihan lingkungan sangat penting bagi kehidupan manusia. Lingkungan yang bersih akan memberikan udara yang segar, air yang bersih, dan bebas dari penyakit. Sayangnya, masih banyak masyarakat yang kurang peduli terhadap kebersihan lingkungan. Sampah berserakan di mana-mana, sungai tercemar, dan udara penuh polusi."\n\nTujuan utama penulis menulis artikel di atas adalah ....',
+          [
+            'Menjelaskan jenis-jenis sampah.',
+            'Menyebutkan penyakit akibat lingkungan kotor.',
+            'Mengimbau masyarakat untuk menjaga kebersihan lingkungan.',
+            'Menjelaskan proses daur ulang sampah.',
+          ],
+          'C',
+          'Penulis menekankan pentingnya kebersihan lingkungan sekaligus menyoroti kurangnya kepedulian masyarakat agar terdorong menjaga kebersihan.',
+          P
+        ),
+        makePg(
+          binViiiId,
+          38,
+          'Kalimat yang menggunakan bahasa perbandingan adalah ....',
+          [
+            'Kucing merupakan hewan karnivor yang sangat cantik.',
+            'Kakak beradik itu sangat mirip laksana pinang dibelah dua.',
+            'Topi itu terbuat dari daun pandan kering.',
+            'Kami memilih perjalanan darat daripada perjalanan laut.',
+          ],
+          'B',
+          'Kalimat B membandingkan kemiripan kakak beradik dengan perumpamaan "laksana pinang dibelah dua".',
+          P
+        ),
+        makePg(
+          binViiiId,
+          39,
+          'Kalimat yang di dalamnya mengandung antonim adalah ....',
+          [
+            'Kini Kota Solo menempati urutan ketiga kota terbaik yang dipilih masyarakat untuk menikmati masa tua.',
+            'Dari sejumlah indikator yang ditawarkan, suasana kota yang tenang dan damai menjadi alasan paling tinggi bagi masyarakat untuk menghabiskan masa tua di suatu kota.',
+            'Kota Solo tentu punya cerita dan kesan positif dan negatif yang tidak bisa dipisahkan.',
+            'Hasil survei ini menambah citra positif Kota Solo di mata masyarakat luas.',
+          ],
+          'C',
+          'Kata "positif" dan "negatif" adalah pasangan kata yang berlawanan makna (antonim).',
+          P
+        ),
+        makePg(
+          binViiiId,
+          40,
+          'Di antara judul di bawah ini yang termasuk kategori artikel ilmiah populer adalah ....',
+          [
+            'Misteri Gunung Merapi',
+            'Berlibur ke Pantai Pangandaran',
+            'Pengaruh Gadget terhadap Kesehatan Mata',
+            'Perjalanan ke Desa Awan',
+          ],
+          'C',
+          '"Pengaruh Gadget terhadap Kesehatan Mata" membahas topik faktual berbasis pengetahuan ilmiah dengan bahasa yang mudah dipahami masyarakat umum.',
+          P
+        ),
+      ];
+    })(),
+    [sbkIxId]: [
+      makePg(
+        sbkIxId,
+        1,
+        'Penyusunan elemen desain pada poster membutuhkan penerapan prinsip...',
+        [
+          'Proporsi untuk warna poster',
+          'Kedekatan untuk tekstur objek',
+          'Hierarki untuk pencahayaan',
+          'Keseimbangan untuk distribusi visual',
+        ],
+        'D',
+        'Prinsip keseimbangan memastikan distribusi elemen visual pada poster tertata harmonis dan nyaman dipandang.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        2,
+        'Display pameran dari bahan kayu alami cocok untuk...',
+        [
+          'Menciptakan pola abstrak',
+          'Menciptakan kontras yang kuat',
+          'Menambah kedalaman warna',
+          'Meningkatkan pengalaman visual',
+        ],
+        'D',
+        'Penggunaan material kayu alami pada display pameran memperkaya tekstur ruang dan meningkatkan pengalaman visual pengunjung.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        3,
+        'Perencanaan properti pameran harus disesuaikan dengan...',
+        [
+          'Ruang pameran dan tujuan acara',
+          'Tekstur properti yang dipilih',
+          'Jenis aksesoris yang digunakan',
+          'Warna pencahayaan display',
+        ],
+        'A',
+        'Properti pameran dirancang menyesuaikan kondisi ruang pameran serta tujuan dan tema acara.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        4,
+        'Kontras dalam desain poster meningkatkan...',
+        [
+          'Fokus pada elemen utama',
+          'Kecepatan pembacaan teks',
+          'Harmoni warna di latar',
+          'Proporsi objek yang seimbang',
+        ],
+        'A',
+        'Kontras membedakan elemen penting dari latar belakang sehingga fokus pembaca tertuju pada elemen utama poster.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        5,
+        'Hierarki display pameran mempermudah...',
+        [
+          'Pencahayaan pada ruang pameran',
+          'Penataan tekstur objek',
+          'Pengunjung memahami pesan pameran',
+          'Harmoni elemen dekorasi',
+        ],
+        'C',
+        'Hierarki penataan membantu mengarahkan alur pandang sehingga pengunjung mudah menangkap pesan utama pameran.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        6,
+        'Prinsip kedekatan dalam desain poster membantu...',
+        [
+          'Menciptakan kontras yang lebih kuat',
+          'Mengelompokkan elemen yang terkait',
+          'Menonjolkan hierarki utama',
+          'Menambahkan kesan dinamis',
+        ],
+        'B',
+        'Prinsip kedekatan (proximity) menyatukan elemen-elemen yang saling berhubungan agar informasi lebih terstruktur.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        7,
+        'Ruang negatif pada poster berfungsi untuk...',
+        [
+          'Memberi keseimbangan visual',
+          'Meningkatkan kontras warna',
+          'Menambah proporsi objek',
+          'Menciptakan pola yang jelas',
+        ],
+        'A',
+        'Ruang negatif (white space) memberi ruang bernapas bagi mata sehingga tercipta keseimbangan visual.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        8,
+        'Display pameran yang menggantung efektif untuk...',
+        [
+          'Menciptakan kesan proporsional',
+          'Mengurangi elemen hierarki',
+          'Menambah tekstur dekorasi',
+          'Menciptakan harmoni warna',
+        ],
+        'A',
+        'Display gantung memanfaatkan ruang vertikal sehingga penataan pameran terlihat lebih proporsional.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        9,
+        'Elemen dasar dalam menggambar yang berbentuk titik-titik berurutan disebut...',
+        ['Tekstur', 'Warna', 'Garis', 'Bentuk'],
+        'C',
+        'Garis terbentuk dari rangkaian atau deretan titik-titik yang saling berhubungan secara berurutan.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        10,
+        'Warna yang dihasilkan dari campuran warna merah dan biru disebut...',
+        ['Ungu', 'Biru', 'Tosca', 'Emerald'],
+        'A',
+        'Pencampuran dua warna primer merah dan biru menghasilkan warna sekunder ungu (violet).',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        11,
+        'Teknik menggambar yang menggunakan sapuan pensil lembut untuk memberikan efek bayangan disebut...',
+        ['Akuarel', 'Arsir', 'Cetak', 'Doodle'],
+        'B',
+        'Teknik arsir menggunakan goresan pensil berulang untuk membentuk gradasi gelap terang serta efek bayangan.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        12,
+        'Prinsip desain yang memastikan semua elemen memiliki bobot visual yang sama adalah...',
+        ['Keseimbangan', 'Hierarki', 'Kedekatan', 'Kontras'],
+        'A',
+        'Keseimbangan (balance) mengatur distribusi bobot visual elemen desain agar terasa stabil dan merata.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        13,
+        'Kumpulan lagu yang berasal dari berbagai daerah di Nusantara dan populer di kalangan masyarakat setempat disebut ...',
+        ['Lagu wajib nasional', 'Lagu perjuangan', 'Lagu daerah', 'Lagu tembang kenangan'],
+        'C',
+        'Lagu daerah adalah lagu yang lahir dari budaya suatu daerah di Nusantara dan populer di tengah masyarakat setempat.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        14,
+        'Perhatikan gambar berikut!\nGambar tersebut adalah...',
+        ['Kunci C', 'Kunci B', 'Kunci F', 'Kunci G'],
+        'D',
+        'Simbol pada gambar merupakan tanda Kunci G (treble clef) dalam notasi balok.',
+        P,
+        '/assets/questions/sbk-ix-q14-kunci-g.jpg'
+      ),
+      makePg(
+        sbkIxId,
+        15,
+        'Pernapasan yang dianjurkan efektif digunakan saat bernyanyi adalah...',
+        ['Dada', 'Diafragma', 'Hidung', 'Leher/Tenggorokan'],
+        'B',
+        'Pernapasan diafragma menghasilkan napas yang lebih panjang, stabil, dan bertenaga saat bernyanyi.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        16,
+        'Suara yang sering digunakan untuk mencapai nada-nada tinggi dalam vokal disebut...',
+        ['Suara campuran', 'Suara dada', 'Suara kepala', 'Suara hidung'],
+        'C',
+        'Suara kepala (head voice) menghasilkan resonansi di rongga kepala untuk menjangkau nada-nada tinggi dengan ringan.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        17,
+        'Register vokal pada manusia yang sering digunakan untuk mengambil nada rendah adalah...',
+        ['Suara mix voice', 'Suara dada', 'Suara kepala', 'Suara hidung'],
+        'B',
+        'Suara dada (chest voice) memberikan karakter suara yang tebal dan kuat untuk menjangkau nada-nada rendah.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        18,
+        'Perhatikan gambar berikut!\nHarga ketukan untuk gambar di atas adalah... ketuk',
+        ['2', '4', '3', '1'],
+        'C',
+        'Not setengah bernilai 2 ketuk dan titik di belakangnya menambah setengah nilainya (1 ketuk), sehingga jumlahnya 3 ketuk.',
+        P,
+        '/assets/questions/sbk-ix-q18-not-titik.jpg'
+      ),
+      makePg(
+        sbkIxId,
+        19,
+        'Perhatikan gambar berikut!\nJumlah not di atas adalah...',
+        ['4', '3', '5', '6'],
+        'B',
+        'Not setengah (2 ketuk) ditambah not seperempat (1 ketuk) berjumlah 3 ketuk.',
+        P,
+        '/assets/questions/sbk-ix-q19-jumlah-not.jpg'
+      ),
+      makePg(
+        sbkIxId,
+        20,
+        'Perhatikan gambar berikut!\nTeknik gambar yang digunakan pada gambar tersebut adalah...',
+        ['Akuarel', 'Zentangle', 'Under painting', 'Doodle'],
+        'D',
+        'Gambar pada soal menampilkan berbagai karakter dan coretan imajinatif khas seni gambar Doodle.',
+        P,
+        '/assets/questions/sbk-ix-q20-doodle.jpg'
+      ),
+      makePg(
+        sbkIxId,
+        21,
+        'Tari kreasi yang memadukan unsur tradisional dan modern disebut...',
+        ['Tari kolaboratif', 'Tari kontemporer', 'Tari eksperimental', 'Tari fungsional'],
+        'B',
+        'Tari kontemporer merupakan tari kreasi masa kini yang memadukan unsur tradisi dan sentuhan modern.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        22,
+        'Gerak tari yang terinspirasi dari aktivitas sehari-hari termasuk gerak...',
+        ['Murni', 'Maknawi', 'Kontemporer', 'Tradisional'],
+        'B',
+        'Gerak maknawi adalah gerak tari yang mengandung arti atau maksud tertentu, termasuk meniru aktivitas kehidupan sehari-hari.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        23,
+        'Fungsi utama dari tari tradisional yang sakral adalah...',
+        [
+          'Hiburan bagi masyarakat umum',
+          'Media penyampaian pesan moral',
+          'Sarana ritual atau keagamaan',
+          'Pengembangan teknik dari kontemporer',
+        ],
+        'C',
+        'Tari sakral dipentaskan secara khusus sebagai sarana upacara adat, ritual, atau kegiatan keagamaan.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        24,
+        'Fungsi utama dari gerak tari ritual adalah...',
+        [
+          'Untuk hiburan semata',
+          'Mematuhi tradisi spiritual',
+          'Menciptakan kesan modern',
+          'Mengikuti perkembangan mode terkini',
+        ],
+        'B',
+        'Gerak tari ritual memiliki aturan pakem yang dijalankan untuk mematuhi serta menghormati tradisi spiritual masyarakatnya.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        25,
+        'Pola lantai dalam tari estetik cenderung...',
+        [
+          'Berulang tanpa perubahan',
+          'Dinamis dan melibatkan variasi',
+          'Tidak berguna dalam presentasi',
+          'Hanya mengikuti irama musik',
+        ],
+        'B',
+        'Pola lantai pada tari pertunjukan/estetik dibuat dinamis dengan variasi garis agar pementasan tampak menarik.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        26,
+        'Gerak tari simbolik seringkali menggambarkan...',
+        [
+          'Emosi mendalam',
+          'Kejadian sehari-hari',
+          'Nilai-nilai budaya tertentu',
+          'Gerakan acak tanpa makna',
+        ],
+        'C',
+        'Gerak simbolik digunakan untuk melambangkan pesan, filosofi, dan nilai-nilai budaya tertentu.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        27,
+        'Gerak tari yang murni hanya menampilkan...',
+        [
+          'Keindahan visual saja',
+          'Simbol tanpa makna',
+          'Teknik tanpa emosi',
+          'Ekspresi tanpa cerita',
+        ],
+        'C',
+        'Sesuai kunci jawaban lembar soal Seni Budaya Kelas IX (jawaban: C).',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        28,
+        'Improvisasi dalam kreasi tari berguna untuk...',
+        [
+          'Menciptakan gerak tanpa terikat pakem',
+          'Mempertahankan struktur gerakan tari klasik',
+          'Menyelaraskan gerakan dengan musik',
+          'Membatasi ruang gerak penari',
+        ],
+        'A',
+        'Improvisasi memberi kebebasan penari bereksplorasi menciptakan gerak baru secara spontan tanpa terikat pakem baku.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        29,
+        'Pola lantai yang sering digunakan dalam tari kelompok adalah...',
+        [
+          'Garis lurus atau melingkar',
+          'Segitiga dan persegi panjang',
+          'Zigzag atau acak',
+          'Pola statis tanpa perubahan',
+        ],
+        'A',
+        'Formasi dasar pola lantai tari kelompok umumnya dikembangkan dari pola garis lurus dan garis lengkung/melingkar.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        30,
+        'Perhatikan gambar berikut!\nNama tarian dari gambar tersebut adalah tari...',
+        ['Jaipong', 'Saman', 'Janger', 'Merak'],
+        'C',
+        'Kostum mahkota kipas khas penari Bali pada gambar menunjukkan pertunjukan Tari Janger.',
+        P,
+        '/assets/questions/sbk-ix-q30-janger.jpg'
+      ),
+      makePg(
+        sbkIxId,
+        31,
+        'Tarian pada gambar di atas berasal dari daerah...',
+        ['Sumatera Selatan', 'Bali', 'Maluku', 'Aceh'],
+        'B',
+        'Tari Janger merupakan tarian pergaulan tradisional yang berasal dari Provinsi Bali.',
+        P,
+        '/assets/questions/sbk-ix-q30-janger.jpg'
+      ),
+      makePg(
+        sbkIxId,
+        32,
+        'Perhatikan gambar!\nTarian berikut berasal dari daerah...',
+        ['Padang', 'Bali', 'Riau', 'Aceh'],
+        'D',
+        'Tari duduk berbaris rapat dengan gerak serempak pada gambar berasal dari Aceh (Suku Gayo).',
+        P,
+        '/assets/questions/sbk-ix-q32-saman.jpg'
+      ),
+      makePg(
+        sbkIxId,
+        33,
+        'Nama tarian dari gambar tersebut adalah tari...',
+        ['Pendet', 'Saman', 'Serampang Duabelas', 'Tortor'],
+        'B',
+        'Tarian berkelompok asal Aceh dengan kekompakan tepukan dan gerakan cepat tersebut adalah Tari Saman.',
+        P,
+        '/assets/questions/sbk-ix-q32-saman.jpg'
+      ),
+      makePg(
+        sbkIxId,
+        34,
+        'Perhatikan gambar berikut!\nGambar di atas merupakan rumah adat...',
+        ['Maluku', 'Jawa', 'Riau', 'Papua'],
+        'D',
+        'Rumah beratap jerami berbentuk kerucut/bulat pada gambar adalah rumah adat khas masyarakat pegunungan Papua.',
+        P,
+        '/assets/questions/sbk-ix-q34-honai.jpg'
+      ),
+      makePg(
+        sbkIxId,
+        35,
+        'Nama rumah adat pada gambar tersebut adalah...',
+        ['Honai', 'Joglo', 'Jabu Bolon', 'Lamin'],
+        'A',
+        'Rumah adat khas Papua berbentuk bundar dengan atap kerucut jerami disebut Honai.',
+        P,
+        '/assets/questions/sbk-ix-q34-honai.jpg'
+      ),
+      makePg(
+        sbkIxId,
+        36,
+        'Nama makanan khas dari gambar tersebut adalah...',
+        ['Bubur', 'Papeda', 'Naniura', 'Asam padeh'],
+        'B',
+        'Hidangan bertekstur kental bening dari sagu yang disajikan bersama kuah ikan tersebut adalah Papeda.',
+        P,
+        '/assets/questions/sbk-ix-q36-papeda.jpg'
+      ),
+      makePg(
+        sbkIxId,
+        37,
+        'Simbolisme dalam tari tradisional biasanya diwujudkan melalui...',
+        [
+          'Alat musik pengiring',
+          'Pola lantai penari',
+          'Gerakan tubuh tertentu',
+          'Warna kostum yang dikenakan',
+        ],
+        'C',
+        'Makna simbolik dalam tari tradisional paling utama diwujudkan melalui gerakan tubuh tertentu yang mengandung filosofi.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        38,
+        'Kreasi tari yang baik harus memperhatikan keseimbangan antara...',
+        [
+          'Gerak, musik, dan properti',
+          'Teknik dan improvisasi gerakan',
+          'Simbolisme dan struktur koreografi',
+          'Tempo dan kecepatan gerakan',
+        ],
+        'A',
+        'Keserasian gerak tari, iringan musik, serta penggunaan properti menciptakan pertunjukan tari kreasi yang utuh dan menarik.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        39,
+        'Eksplorasi gerak tari kontemporer sering melibatkan...',
+        [
+          'Pola lantai statis',
+          'Improvisasi gerak bebas',
+          'Gerakan tradisional yang ketat',
+          'Musik klasik yang formal',
+        ],
+        'B',
+        'Tari kontemporer banyak bertumpu pada eksplorasi dan improvisasi gerak bebas sesuai ekspresi penciptanya.',
+        P
+      ),
+      makePg(
+        sbkIxId,
+        40,
+        'Gerak tari yang dapat mengkomunikasikan pesan kepada penonton lebih efektif melalui...',
+        [
+          'Simbol yang kompleks',
+          'Teknik berbasis modern',
+          'Kostum mencolok',
+          'Eksplorasi gerak sederhana',
+        ],
+        'D',
+        'Gerakan sederhana yang dieksplorasi secara tepat lebih mudah dipahami dan dirasakan pesannya oleh penonton.',
+        P
+      ),
+    ],
+    [matIxId]: [
+      makePg(
+        matIxId,
+        1,
+        'Di bawah ini yang merupakan persamaan linear dua variabel adalah ...',
+        [
+          '3t - 5y = 8t + 6y²',
+          '7y - x = 3 + x²',
+          '6t - 3 = -t + 7',
+          'w - t = 3w - 6w',
+        ],
+        'D',
+        'Persamaan linear dua variabel memiliki dua jenis variabel yang masing-masing berpangkat satu, yaitu w - t = 3w - 6w (variabel w dan t).',
+        3
+      ),
+      makePg(
+        matIxId,
+        2,
+        'Dalam eliminasi, jika tanda koefisien berbeda, maka ...',
+        [
+          'Persamaan dijumlahkan',
+          'Persamaan dikurangkan',
+          'Persamaan dikalikan',
+          'Persamaan dibagikan',
+        ],
+        'A',
+        'Jika koefisien variabel yang akan dieliminasi memiliki tanda berlawanan (positif dan negatif), kedua persamaan dijumlahkan agar variabel tersebut tereliminasi.',
+        3
+      ),
+      makePg(
+        matIxId,
+        3,
+        'Penyelesaian sistem persamaan 2x - 3y = 7 dan 3x + 2y = 4 adalah x dan y, maka nilai x - y = ....',
+        ['3', '-3', '1', '-1'],
+        'A',
+        'Eliminasi menghasilkan x = 2 dan y = -1, sehingga x - y = 2 - (-1) = 3.',
+        3
+      ),
+      makePg(
+        matIxId,
+        4,
+        'Sebuah bangun ruang kubus memiliki sisi yang berbentuk persegi sebanyak ...',
+        ['4', '6', '8', '12'],
+        'B',
+        'Kubus memiliki 6 buah sisi yang seluruhnya berbentuk persegi kongruen.',
+        3
+      ),
+      makePg(
+        matIxId,
+        5,
+        'Sebuah kubus memiliki sisi 6 cm. Maka luas permukaan kubus adalah ...',
+        ['36 cm²', '72 cm²', '108 cm²', '216 cm²'],
+        'D',
+        'Luas permukaan kubus = 6 × s² = 6 × 6² = 6 × 36 = 216 cm².',
+        3
+      ),
+      makePg(
+        matIxId,
+        6,
+        'Jumlah rusuk pada prisma segi enam adalah ...',
+        ['12', '15', '18', '24'],
+        'C',
+        'Jumlah rusuk prisma segi-n adalah 3n, sehingga pada prisma segi enam terdapat 3 × 6 = 18 rusuk.',
+        3
+      ),
+      makePg(
+        matIxId,
+        7,
+        'Sebuah prisma dengan alas berbentuk segitiga siku-siku yang alasnya 9 cm dan tinggi 6 cm. Jika tinggi prisma 10 cm, maka volume prisma adalah ...',
+        ['210 cm³', '270 cm³', '330 cm³', '360 cm³'],
+        'B',
+        'Volume prisma = Luas alas × tinggi = (1/2 × 9 × 6) × 10 = 27 × 10 = 270 cm³.',
+        3
+      ),
+      makePg(
+        matIxId,
+        8,
+        'Pada gambar prisma di samping, yang merupakan tinggi prisma adalah ...',
+        ['AB', 'EB', 'EF', 'DC'],
+        'C',
+        'Alas prisma berupa segitiga siku-siku ABE dan tutupnya DCF, sehingga ruas garis tegak yang menghubungkan alas dan tutup (EF, AD, BC) merupakan tinggi prisma.',
+        3,
+        '/assets/questions/mat-ix-q8-prisma.png'
+      ),
+      makePg(
+        matIxId,
+        9,
+        'Jumlah titik pada limas segilima beraturan adalah ....',
+        ['4', '5', '6', '7'],
+        'C',
+        'Jumlah titik sudut limas segi-n adalah n + 1, sehingga pada limas segilima beraturan terdapat 5 + 1 = 6 titik sudut.',
+        3
+      ),
+      makePg(
+        matIxId,
+        10,
+        'Sebuah bangun berbentuk limas, alasnya berbentuk persegi dengan sisi 18 cm. Jika tinggi limas tersebut 20 cm, maka volumenya .... cm³',
+        ['2.150', '2.160', '2.164', '2.170'],
+        'B',
+        'Volume limas = 1/3 × Luas alas × tinggi = 1/3 × (18 × 18) × 20 = 108 × 20 = 2.160 cm³.',
+        3
+      ),
+      makePg(
+        matIxId,
+        11,
+        'Berikut ini merupakan jari-jari lingkaran pada gambar di atas, kecuali ...',
+        ['Ruas garis AO', 'Ruas garis BO', 'Ruas garis BC', 'Ruas garis CO'],
+        'C',
+        'Jari-jari menghubungkan titik pusat O ke titik pada keliling lingkaran (AO, BO, CO). Ruas garis BC bukan jari-jari.',
+        3,
+        '/assets/questions/mat-ix-q11-lingkaran.png'
+      ),
+      makePg(
+        matIxId,
+        12,
+        'Sebuah hiasan dibuat berbentuk seperti setengah lingkaran seperti pada gambar. Keliling hiasan itu adalah ...',
+        ['88 cm', '116 cm', '144 cm', '176 cm'],
+        'A',
+        'Berdasarkan kunci jawaban paket soal, panjang busur setengah lingkaran dengan jari-jari 28 cm adalah π × r = (22/7) × 28 = 88 cm.',
+        3,
+        '/assets/questions/mat-ix-q12-setengah-lingkaran.png'
+      ),
+      makePg(
+        matIxId,
+        13,
+        'Jika kita gambarkan akan seperti gambar berikut ini. Apotema ditunjukkan oleh garis ...',
+        ['AD', 'BA', 'OB', 'OD'],
+        'D',
+        'Apotema adalah garis terpendek (tegak lurus) dari titik pusat O ke tali busur AB, yaitu garis OD.',
+        3,
+        '/assets/questions/mat-ix-q13-apotema.png'
+      ),
+      makePg(
+        matIxId,
+        14,
+        'Sebuah lingkaran memiliki jari-jari (r) 14 cm dan sudut pusat ∠AOB sebesar 135°. Jika π = 22/7, maka panjang busur AB adalah ....',
+        ['28 cm', '33 cm', '36 cm', '44 cm'],
+        'B',
+        'Panjang busur AB = (135°/360°) × 2 × (22/7) × 14 = (3/8) × 88 = 33 cm.',
+        3
+      ),
+      makePg(
+        matIxId,
+        15,
+        'Luas juring sebuah lingkaran dengan sudut pusat 45° dan jari-jari 10 cm adalah .... cm²',
+        ['7,85', '78,5', '314', '39,25'],
+        'D',
+        'Luas juring = (45°/360°) × 3,14 × 10² = (1/8) × 314 = 39,25 cm².',
+        3
+      ),
+      makePg(
+        matIxId,
+        16,
+        'Sebuah tabung tanpa tutup memiliki diameter 14 cm dan tinggi 10 cm. Luas permukaan tabung adalah ....',
+        ['440 cm²', '594 cm²', '748 cm²', '1.188 cm²'],
+        'B',
+        'Jari-jari r = 7 cm. Luas tabung tanpa tutup = πr² + 2πrt = (22/7 × 7²) + (2 × 22/7 × 7 × 10) = 154 + 440 = 594 cm².',
+        3
+      ),
+      makePg(
+        matIxId,
+        17,
+        'Bangun ruang yang tidak termasuk bangun ruang sisi lengkung adalah ...',
+        ['Tabung', 'Kerucut', 'Balok', 'Bola'],
+        'C',
+        'Tabung, kerucut, dan bola merupakan bangun ruang sisi lengkung, sedangkan balok adalah bangun ruang sisi datar.',
+        3
+      ),
+      makePg(
+        matIxId,
+        18,
+        'Volume tabung dengan panjang diameter 7 cm dan tinggi 12 cm adalah ... cm³',
+        ['462', '562', '662', '762'],
+        'A',
+        'Volume = πr²t = (22/7) × (7/2)² × 12 = (22/7) × (49/4) × 12 = 462 cm³.',
+        3
+      ),
+      makePg(
+        matIxId,
+        19,
+        'Bangun ruang sisi lengkung yang memiliki sisi alas ditunjukkan oleh nomor ...',
+        ['(i) dan (ii)', '(i) dan (iii)', '(ii) dan (iii)', '(iii) saja'],
+        'A',
+        'Tabung (i) dan kerucut (ii) memiliki sisi alas berbentuk lingkaran, sedangkan bola (iii) tidak memiliki sisi alas.',
+        3,
+        '/assets/questions/mat-ix-q19-bangun-lengkung.jpg'
+      ),
+      makePg(
+        matIxId,
+        20,
+        'Luas permukaan bangun ruang di samping dengan diameter 20 cm adalah ...',
+        ['314', '628', '942', '1.256'],
+        'C',
+        'Jari-jari r = 10 cm dan garis pelukis s = 20 cm. Luas permukaan kerucut = πr(r + s) = 3,14 × 10 × (10 + 20) = 942 cm².',
+        3,
+        '/assets/questions/mat-ix-q20-kerucut-20.jpg'
+      ),
+      makePg(
+        matIxId,
+        21,
+        'Diketahui drum seperti pada gambar di atas memiliki diameter 70 cm dan tinggi 100 cm. Jika drum telah berisi 3/5 dari kapasitas penuhnya, maka volume minyak yang harus ditambahkan agar drum penuh adalah ...',
+        ['115 liter', '134 liter', '192 liter', '154 liter'],
+        'D',
+        'Sisa kapasitas = 1 - 3/5 = 2/5 bagian. Volume tambahan = (2/5) × (22/7) × 35² × 100 = 154.000 cm³ = 154 liter.',
+        4,
+        '/assets/questions/mat-ix-q19-bangun-lengkung.jpg'
+      ),
+      makePg(
+        matIxId,
+        22,
+        'Sebuah lilin berbentuk tabung dengan diameter 5 cm dan tinggi 14 cm. Jika setiap 1 cm³ lilin habis terbakar selama 3 menit, maka lilin tersebut akan terbakar habis dalam ... (Gunakan π = 22/7)',
+        ['91,7 menit', '275 menit', '555 menit', '825 menit'],
+        'D',
+        'Volume lilin = (22/7) × (2,5)² × 14 = 275 cm³. Waktu habis = 275 × 3 = 825 menit.',
+        4
+      ),
+      makePg(
+        matIxId,
+        23,
+        'Sebuah mainan terbuat dari gabungan tabung dan setengah bola yang menempel pada bagian atasnya. Jika jari-jari alas tabung adalah 7 cm dan tinggi 10 cm, maka luas permukaan mainan tersebut adalah ...',
+        ['616 cm²', '748 cm²', '902 cm²', '1.056 cm²'],
+        'C',
+        'Luas permukaan = alas tabung (πr²) + selimut tabung (2πrt) + setengah bola (2πr²) = 154 + 440 + 308 = 902 cm².',
+        4
+      ),
+      makePg(
+        matIxId,
+        24,
+        'Sebuah tabung memiliki volume 36.960 cm³. Jika tinggi tabung 15 cm, maka diameter tabung tersebut adalah ... cm',
+        ['26', '28', '30', '32'],
+        'B',
+        'Dari V = πr²t, diperoleh r² = 36.960 / (15 × 22/7) = 784 sehingga r = 28 cm (kunci paket soal memilih 28).',
+        4
+      ),
+      makePg(
+        matIxId,
+        25,
+        'Volume bangun ruang di gambar ini dengan jari-jari 7 cm adalah ... cm³',
+        ['1.232', '2.464', '3.696', '3.850'],
+        'A',
+        'Volume kerucut dengan r = 7 cm dan tinggi 24 cm adalah 1/3 × (22/7) × 7² × 24 = 1.232 cm³.',
+        4,
+        '/assets/questions/mat-ix-q25-kerucut.jpg'
+      ),
+      makePg(
+        matIxId,
+        26,
+        'Sebuah benda mirip kerucut volumenya 770 cm³. Jika diameternya 14 cm, maka tinggi kerucut tersebut ... cm',
+        ['12', '13', '14', '15'],
+        'D',
+        'r = 7 cm. V = 1/3 × πr²t => 770 = 1/3 × (22/7) × 49 × t => 770 = (154/3)t => t = 15 cm.',
+        4
+      ),
+      makePg(
+        matIxId,
+        27,
+        'Volume sebuah kerucut adalah 314 cm³. Jika jari-jari alasnya 5 cm dan π = 3,14, maka panjang garis pelukisnya adalah ...',
+        ['12 cm', '13 cm', '20 cm', '27 cm'],
+        'B',
+        'Tinggi t = (3 × 314) / (3,14 × 25) = 12 cm. Garis pelukis s = √(5² + 12²) = 13 cm.',
+        4
+      ),
+      makePg(
+        matIxId,
+        28,
+        'Apabila luas kulit bola 616 cm² dan π = 22/7, maka jari-jari bola itu adalah ...',
+        ['28 cm', '21 cm', '14 cm', '7 cm'],
+        'D',
+        'Luas bola = 4πr² => 616 = 4 × (22/7) × r² => r² = 49 => r = 7 cm.',
+        4
+      ),
+      makePg(
+        matIxId,
+        29,
+        'Sebuah bola memiliki jari-jari 21 cm. Volume bola tersebut dengan π = 22/7 adalah ...',
+        ['9.261', '1.780', '2.890', '3.880'],
+        'D',
+        'Berdasarkan kunci jawaban paket soal, pilihan yang ditandai adalah 3.880 (nilai hitungan tepat 4/3 × 22/7 × 21³ = 38.808 cm³).',
+        4
+      ),
+      makePg(
+        matIxId,
+        30,
+        'Luas permukaan bangun ruang pada gambar di samping adalah ....',
+        ['308', '550', '858', '1.088'],
+        'C',
+        'Garis pelukis kerucut s = √(7² + 24²) = 25 cm. Luas permukaan gabungan = selimut kerucut (πrs = 550) + setengah bola (2πr² = 308) = 858 cm².',
+        4,
+        '/assets/questions/mat-ix-q30-kerucut-7-24.jpg'
+      ),
+    ],
     [ppknViiId]: [
       makePg(
         ppknViiId,

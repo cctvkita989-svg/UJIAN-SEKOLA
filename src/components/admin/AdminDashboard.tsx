@@ -174,6 +174,7 @@ export const AdminDashboard: React.FC = () => {
     clearTrialData,
     resetStudentAttemptsAndPastSchedules,
     loadPasAndTrialPresets,
+    publishDraftExamsWithQuestions,
     hasLoadedAllSessionsHistory,
     loadAllExamSessionsFromFirestore,
     currentUser,
@@ -498,7 +499,7 @@ export const AdminDashboard: React.FC = () => {
   const [bankSoalQPageMap, setBankSoalQPageMap] = useState<Record<string, number>>({});
   const [paketUjianPage, setPaketUjianPage] = useState(1);
   const [paketUjianSearch, setPaketUjianSearch] = useState('');
-  const [paketUjianStatusFilter, setPaketUjianStatusFilter] = useState<'ALL' | 'ongoing' | 'ready' | 'draft' | 'completed'>('ALL');
+  const [paketUjianStatusFilter, setPaketUjianStatusFilter] = useState<'ALL' | 'ongoing' | 'published' | 'draft' | 'completed'>('ALL');
   const [manajemenTokenPage, setManajemenTokenPage] = useState(1);
   const [manajemenTokenSearch, setManajemenTokenSearch] = useState('');
   const [analisisItemPage, setAnalisisItemPage] = useState(1);
@@ -2208,18 +2209,43 @@ export const AdminDashboard: React.FC = () => {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                {(() => {
+                  const readyDraftCount = exams.filter(
+                    e => e.status === 'draft' && (questions[e.id]?.length || 0) > 0
+                  ).length;
+                  if (readyDraftCount === 0) return null;
+                  return (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await publishDraftExamsWithQuestions();
+                        showScheduleToast(
+                          res.publishedCount > 0
+                            ? `${res.publishedCount} paket draf yang sudah memiliki soal berhasil dipublikasikan.`
+                            : 'Semua paket yang sudah memiliki soal sudah berstatus Terjadwal/Publikasi.'
+                        );
+                      }}
+                      className="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+                      title="Ubah semua paket berstatus Draf yang sudah memiliki soal menjadi Publikasi (Terjadwal)"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-amber-600" />
+                      <span>Publikasikan Draf Bersoal ({readyDraftCount})</span>
+                    </button>
+                  );
+                })()}
                 <button
                   type="button"
                   onClick={async () => {
                     const res = await loadPasAndTrialPresets();
+                    const pubRes = await publishDraftExamsWithQuestions();
                     showScheduleToast(
-                      res.addedExams > 0 || res.addedQuestions > 0
-                        ? `Berhasil memuat ${res.addedExams} paket jadwal & ${res.addedQuestions} soal (Draf PAS & Uji Coba Semua Rombel).`
-                        : 'Seluruh paket Draf PAS, Soal PAS yang tersedia, & Uji Coba Semua Rombel sudah terpasang.'
+                      res.addedExams > 0 || res.addedQuestions > 0 || pubRes.publishedCount > 0
+                        ? `Berhasil menyinkronkan ${res.addedExams + pubRes.publishedCount} paket jadwal & ${res.addedQuestions} soal (PAS bersoal otomatis terpublikasi).`
+                        : 'Seluruh paket Draf PAS, Soal PAS yang tersedia, & Uji Coba Semua Rombel sudah terpasang dan terpublikasi.'
                     );
                   }}
                   className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
-                  title="Pasang 36 Draf Jadwal PAS (Semua Rombel) & 6 Paket Uji Coba (10 Soal/Mapel)"
+                  title="Pasang 36 Jadwal PAS (Semua Rombel) & 5 Paket Uji Coba serta publikasikan paket yang sudah ada soalnya"
                 >
                   <Layers className="w-4 h-4 text-indigo-600" />
                   <span>Pasang Draf PAS &amp; Uji Coba</span>
@@ -2634,6 +2660,22 @@ export const AdminDashboard: React.FC = () => {
                         <Radio className="w-3.5 h-3.5 text-white animate-pulse" />
                         <span>Live Proktor</span>
                       </button>
+
+                      {/* Publikasikan cepat jika Draf sudah punya soal */}
+                      {exam.status === 'draft' && (questions[exam.id]?.length || 0) > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateExam(exam.id, { status: 'published' });
+                            showScheduleToast(`"${exam.title}" berhasil diubah dari Draf menjadi Publikasi (Terjadwal).`);
+                          }}
+                          className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors border border-amber-300"
+                          title="Publikasikan jadwal ini agar siap dijadwalkan untuk siswa"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-amber-700" />
+                          Publikasikan
+                        </button>
+                      )}
 
                       {/* Ganti / Ubah Jadwal */}
                       <button
@@ -3768,17 +3810,39 @@ export const AdminDashboard: React.FC = () => {
                   <select
                     value={paketUjianStatusFilter}
                     onChange={e => {
-                      setPaketUjianStatusFilter(e.target.value as 'ALL' | 'ongoing' | 'ready' | 'draft' | 'completed');
+                      setPaketUjianStatusFilter(e.target.value as 'ALL' | 'ongoing' | 'published' | 'draft' | 'completed');
                       setPaketUjianPage(1);
                     }}
                     className="py-2 px-3 text-xs border border-slate-300 rounded-lg bg-white font-medium"
                   >
                     <option value="ALL">Semua Status</option>
                     <option value="ongoing">Sedang Berlangsung</option>
-                    <option value="ready">Terjadwal</option>
+                    <option value="published">Publikasi / Terjadwal</option>
                     <option value="draft">Draf</option>
                     <option value="completed">Selesai</option>
                   </select>
+                  {(() => {
+                    const readyDraftCount = exams.filter(
+                      e => e.status === 'draft' && (questions[e.id]?.length || 0) > 0
+                    ).length;
+                    if (readyDraftCount === 0) return null;
+                    return (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await publishDraftExamsWithQuestions();
+                          showScheduleToast(
+                            res.publishedCount > 0
+                              ? `${res.publishedCount} paket draf bersoal berhasil dipublikasikan.`
+                              : 'Semua paket yang sudah memiliki soal sudah berstatus Publikasi.'
+                          );
+                        }}
+                        className="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                      >
+                        <CheckCircle2 className="w-4 h-4 text-amber-600" /> Publikasikan Draf Bersoal ({readyDraftCount})
+                      </button>
+                    );
+                  })()}
                   <button
                     onClick={handleOpenAddSchedule}
                     className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors whitespace-nowrap shrink-0"
@@ -3868,6 +3932,19 @@ export const AdminDashboard: React.FC = () => {
                             <Radio className="w-3.5 h-3.5 text-white" />
                             <span>Live Proktor</span>
                           </button>
+                          {exam.status === 'draft' && (questions[exam.id]?.length || 0) > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateExam(exam.id, { status: 'published' });
+                                showScheduleToast(`"${exam.title}" berhasil dipublikasikan.`);
+                              }}
+                              className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5 text-amber-700" />
+                              Publikasikan
+                            </button>
+                          )}
                           <button
                             onClick={() => handleOpenEditSchedule(exam)}
                             className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"

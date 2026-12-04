@@ -79,13 +79,22 @@ export const SiswaDashboard: React.FC = () => {
   // Student Card Print Modal
   const [isCardModalOpen, setIsCardModalOpen] = useState(false);
 
+  // Live clock tick (10s) so scheduled exams automatically unlock right at startTime (e.g. 07:30) without manual refresh
+  const [clockTick, setClockTick] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setClockTick(Date.now());
+    }, 10000);
+    return () => clearInterval(timer);
+  }, []);
+
   // If student is actively taking an exam, render the full-screen CBT Room!
   if (activeExamTaking) {
     return <CBTExamRoom />;
   }
 
   const handleStartExam = (exam: Exam) => {
-    const timingStatus = getExamTimingStatus(exam);
+    const timingStatus = getExamTimingStatus(exam, new Date());
     const isWindowOpen = timingStatus === 'ongoing' || timingStatus === 'ready';
     if (!isWindowOpen || !exam.isTokenActive) {
       setTokenError(prev => ({
@@ -562,7 +571,7 @@ export const SiswaDashboard: React.FC = () => {
               {todayExams.map((exam, idx) => {
                 const sessionNumber = idx + 1;
                 const examState = getExamStudentState(exam.id);
-                const timingStatus = getExamTimingStatus(exam);
+                const timingStatus = getExamTimingStatus(exam, new Date(clockTick));
                 const isTimeWindow = timingStatus === 'ongoing' || timingStatus === 'ready';
                 const isOpenAndActive = isTimeWindow && exam.isTokenActive;
                 const isAfterTime = timingStatus === 'after_time' || timingStatus === 'completed';

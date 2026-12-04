@@ -1,23 +1,27 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { initializeFirestore, getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import { initializeFirestore, getFirestore, doc, getDocFromServer, setLogLevel } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
 export const auth = getAuth(app);
 
-// Use initializeFirestore with experimentalForceLongPolling (must NOT be combined with
-// experimentalAutoDetectLongPolling, which throws INVALID_ARGUMENT in Firestore SDK v13)
-// to prevent WebChannelConnection stream transport errors in proxy/Cloud Run/WebView environments.
+// Prevent @firebase/firestore's internal OnlineStateTracker from emitting console.error
+// on transient offline/Watch reconnect blips in an offline-capable CBT environment.
+// Explicit application-level Firestore errors are still surfaced via handleFirestoreError.
+setLogLevel('silent');
+
+// Use initializeFirestore with experimentalAutoDetectLongPolling (must NOT be combined with
+// experimentalForceLongPolling, which throws INVALID_ARGUMENT in Firestore SDK v13)
+// so Firestore uses modern streaming transport and only falls back to long-polling behind buffering proxies.
 let firestoreDb;
 try {
   firestoreDb = initializeFirestore(
     app,
     typeof window !== 'undefined'
       ? {
-          experimentalForceLongPolling: true,
-          experimentalLongPollingOptions: { timeoutSeconds: 25 },
+          experimentalAutoDetectLongPolling: true,
         }
       : {},
     firebaseConfig.firestoreDatabaseId || undefined
@@ -80,13 +84,20 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 
 // Test connection on boot as required by skill guidelines
 export async function testFirestoreConnection(): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return false;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
     console.log('[Firebase] Connected to Firestore successfully.');
     return true;
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.warn('[Firebase] Client is offline or database initializing.');
+    if (
+      error instanceof Error &&
+      (error.message.includes('the client is offline') ||
+        error.message.includes('unavailable'))
+    ) {
+      console.warn('[Firebase] Client is offline or database temporarily unavailable.');
     }
     return false;
   }

@@ -29,7 +29,7 @@ import {
 } from '../data/mockData';
 import { OFFICIAL_STUDENTS_LIST } from '../data/officialStudentsData';
 import { generate800StudentsData } from '../utils/simulation800';
-import { db } from '../lib/firebase';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
   collection,
   doc,
@@ -41,6 +41,8 @@ import {
   query,
   where,
   limit,
+  enableNetwork,
+  disableNetwork,
 } from 'firebase/firestore';
 import { offlineStorage } from '../lib/offlineStorage';
 import { isInsideExamApp, notifyKioskExamActive } from '../utils/examAppGuard';
@@ -170,7 +172,7 @@ interface CBTContextType {
   loadAllExamSessionsFromFirestore: () => Promise<{ success: boolean; count: number; message: string }>;
 }
 
-export const CBT_STORAGE_VERSION = 'v25_clean_reset_idb';
+export const CBT_STORAGE_VERSION = 'v26_trial_pkn_40q_20261205';
 
 // Clean official baseline: keep Admin, Teachers, and 834 Official Students (all offline, zero trial exams)
 const CLEAN_OFFICIAL_USERS: User[] = [
@@ -188,9 +190,10 @@ if (typeof window !== 'undefined') {
         currentVersion === 'v21_real_students_roster' ||
         currentVersion === 'v22_clean_trial_day2' ||
         currentVersion === 'v23_reset_simulasi_dec02' ||
-        currentVersion === 'v24_fix_simulasi_auto_finish'
+        currentVersion === 'v24_fix_simulasi_auto_finish' ||
+        currentVersion === 'v25_clean_reset_idb'
       ) {
-        // Non-destructive upgrade: reset all student attempt caches & reschedule past simulations while keeping 834 students, passwords, and today/future exams
+        // Non-destructive upgrade: reset student attempt caches & purge past/legacy trial schedules while keeping 834 students, passwords, and today/future exams
         const attemptCacheKeys: string[] = [];
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
@@ -213,28 +216,22 @@ if (typeof window !== 'undefined') {
         localStorage.removeItem('educbt_offline_sync_queue');
         offlineStorage.clearAllExamCaches().catch(() => {});
 
-        // Move past simulation/trial exams to today while removing non-simulation past exams
+        // Remove all past schedules (examDate < todayIso) and legacy trial schedules
         try {
           const todayIso = getTodayIsoDate();
+          const legacyTrialIds = new Set([
+            'trial-ipa-all',
+            'trial-pkn-all',
+            'trial-pai-all',
+            'trial-pak-all',
+            'trial-pkt-all',
+          ]);
           const savedExamsRaw = localStorage.getItem('educbt_exams');
           if (savedExamsRaw) {
             const parsedExams: Exam[] = JSON.parse(savedExamsRaw);
-            const keptExams = parsedExams
-              .map(e => {
-                const isSimulationExam =
-                  e.id.startsWith('trial-') ||
-                  e.title.toLowerCase().includes('simulasi') ||
-                  e.title.toLowerCase().includes('uji coba');
-                if (isSimulationExam && e.examDate && e.examDate < todayIso) {
-                  return {
-                    ...e,
-                    examDate: todayIso,
-                    status: e.status === 'completed' ? ('published' as const) : e.status,
-                  };
-                }
-                return e;
-              })
-              .filter(e => !e.examDate || e.examDate >= todayIso);
+            const keptExams = parsedExams.filter(
+              e => !legacyTrialIds.has(e.id) && (!e.examDate || e.examDate >= todayIso)
+            );
             const keptIds = new Set(keptExams.map(e => e.id));
             localStorage.setItem('educbt_exams', JSON.stringify(keptExams));
             const savedQsRaw = localStorage.getItem('educbt_questions');
@@ -971,17 +968,39 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Real-time network listeners: native online/offline events + low-frequency (4 min) visible heartbeat
+  // Track whether we explicitly called disableNetwork(db) so enableNetwork(db) is NEVER
+  // invoked while Firestore's WatchStream is already active (prevents "Target ID already exists").
+  const isFirestoreNetworkDisabledRef = useRef<boolean>(false);
+
+  // Real-time network listeners: native online/offline events + low-frequency (5 min) visible heartbeat
   useEffect(() => {
+    const pauseFirestoreNetwork = () => {
+      if (!isFirestoreNetworkDisabledRef.current) {
+        isFirestoreNetworkDisabledRef.current = true;
+        disableNetwork(db).catch(() => {});
+      }
+    };
+
+    const resumeFirestoreNetwork = (): Promise<void> => {
+      if (isFirestoreNetworkDisabledRef.current) {
+        isFirestoreNetworkDisabledRef.current = false;
+        return enableNetwork(db).catch(() => {});
+      }
+      return Promise.resolve();
+    };
+
     const handleOnline = () => {
       setIsOnline(true);
-      setTimeout(() => {
-        syncPendingOfflineData();
-      }, 400);
+      resumeFirestoreNetwork().finally(() => {
+        setTimeout(() => {
+          syncPendingOfflineData();
+        }, 400);
+      });
     };
 
     const handleOffline = () => {
       setIsOnline(false);
+      pauseFirestoreNetwork();
     };
 
     const handleVisibilityOrPageHide = () => {
@@ -1005,6 +1024,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const probe = async () => {
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         setIsOnline(false);
+        pauseFirestoreNetwork();
         return;
       }
       if (!isAuthenticatedRef.current || document.visibilityState !== 'visible') {
@@ -1016,14 +1036,18 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         await fetch('/manifest.json?_t=' + Date.now(), { method: 'HEAD', signal: controller.signal });
         clearTimeout(tid);
         setIsOnline(true);
+        resumeFirestoreNetwork();
       } catch {
         setIsOnline(false);
       }
     };
     const heartbeatTimer = setInterval(probe, 300000);
 
-    // Initial sync check on mount if online
-    if (typeof navigator !== 'undefined' && navigator.onLine) {
+    // Initial sync/network check on mount
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setIsOnline(false);
+      pauseFirestoreNetwork();
+    } else if (typeof navigator !== 'undefined' && navigator.onLine) {
       const q = getOfflineQueue();
       if (q.length > 0) {
         setTimeout(() => syncPendingOfflineData(), 500);
@@ -1061,9 +1085,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!isAuthenticated) return;
 
     try {
-      const handleStreamError = (error: any) => {
-        console.warn('[Firestore] Stream transport interrupted (auto-reconnecting):', error?.message || error);
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const createStreamErrorHandler = (path: string) => (error: any) => {
+        if (error?.code === 'permission-denied') {
+          handleFirestoreError(error, OperationType.LIST, path);
+        }
+        console.warn(`[Firestore] Stream transport interrupted on ${path} (auto-reconnecting):`, error?.message || error);
+        if ((typeof navigator !== 'undefined' && !navigator.onLine) || error?.code === 'unavailable') {
           setIsOnline(false);
         }
       };
@@ -1104,7 +1131,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return Array.from(map.values());
           });
         }
-      }, handleStreamError);
+      }, createStreamErrorHandler('exams'));
 
       // Sync exam questions bundles:
       // Staff (admin/guru) subscribe in real time; Students fetch ONLY their active ongoing exam bundle on demand (1 read/exam)
@@ -1130,7 +1157,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   return next;
                 });
               }
-            }, handleStreamError)
+            }, createStreamErrorHandler('examQuestions'))
           : () => {};
 
       // Staff (admin/guru) subscribe ONLY to today's examSessions during live proctoring (keeps daily reads flat across Days 1–5);
@@ -1162,7 +1189,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   return Array.from(map.values());
                 });
               },
-              handleStreamError
+              createStreamErrorHandler('examSessions')
             )
           : () => {};
 
@@ -1184,7 +1211,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return Array.from(map.values());
           });
         }
-      }, handleStreamError);
+      }, createStreamErrorHandler('broadcasts'));
 
       return () => {
         unsubExams();
@@ -1293,7 +1320,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
         },
         error => {
+          if (error?.code === 'permission-denied') {
+            handleFirestoreError(error, OperationType.GET, `examSessions/${sessionDocId}`);
+          }
           console.warn('[Firestore] Student session doc note:', error?.message || error);
+          if ((typeof navigator !== 'undefined' && !navigator.onLine) || error?.code === 'unavailable') {
+            setIsOnline(false);
+          }
         }
       );
     });
@@ -2068,22 +2101,62 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
     }
 
+    const LEGACY_TRIAL_IDS = new Set([
+      'trial-ipa-all',
+      'trial-pkn-all',
+      'trial-pai-all',
+      'trial-pak-all',
+      'trial-pkt-all',
+    ]);
+    const isTrialV19Seeded = (() => {
+      try {
+        return localStorage.getItem('educbt_pas_trial_seeded_v19') === 'true';
+      } catch {
+        return false;
+      }
+    })();
+
     let baseExams = examsRef.current;
-    if (isOnlineNow && baseExams.length === 0) {
+    if (isOnlineNow && (baseExams.length === 0 || !isTrialV19Seeded)) {
       try {
         const examsSnap = await getDocs(collection(db, 'exams'));
         if (!examsSnap.empty) {
-          baseExams = examsSnap.docs.map(d => {
+          const mergedMap = new Map<string, Exam>();
+          baseExams.forEach(e => mergedMap.set(e.id, e));
+          examsSnap.docs.forEach(d => {
             const examData = d.data() as Exam;
-            return { ...examData, id: examData.id || d.id };
+            const eid = examData.id || d.id;
+            mergedMap.set(eid, { ...examData, id: eid });
           });
+          baseExams = Array.from(mergedMap.values());
         }
       } catch {
         // Ignore read error when offline
       }
     }
 
-    const existingIds = new Set(baseExams.map(e => e.id));
+    const todayIso = getTodayIsoDate();
+    const isSimulationExam = (e: Exam) =>
+      trialIds.has(e.id) ||
+      LEGACY_TRIAL_IDS.has(e.id) ||
+      e.id.startsWith('trial-') ||
+      e.title.toLowerCase().includes('simulasi') ||
+      e.title.toLowerCase().includes('uji coba');
+
+    // Identify all past/legacy trial schedules to delete (never resurrect past trial exams)
+    const pastTrialIdsToDelete = new Set<string>();
+    baseExams.forEach(e => {
+      if (trialIds.has(e.id)) return;
+      const isPastTrialDate = Boolean(
+        e.examDate && /^\d{4}-\d{2}-\d{2}$/.test(e.examDate) && e.examDate < todayIso
+      );
+      if (LEGACY_TRIAL_IDS.has(e.id) || (isSimulationExam(e) && isPastTrialDate)) {
+        pastTrialIdsToDelete.add(e.id);
+      }
+    });
+
+    const activeBaseExams = baseExams.filter(e => !pastTrialIdsToDelete.has(e.id));
+    const existingIds = new Set(activeBaseExams.map(e => e.id));
     const missingExams = allPresetExams
       .filter(e => !existingIds.has(e.id))
       .map(e => {
@@ -2093,14 +2166,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return e;
       });
 
-    const todayIso = getTodayIsoDate();
-    const isSimulationExam = (e: Exam) =>
-      trialIds.has(e.id) ||
-      e.id.startsWith('trial-') ||
-      e.title.toLowerCase().includes('simulasi') ||
-      e.title.toLowerCase().includes('uji coba');
-
-    const outdatedTrialExams = baseExams
+    const outdatedTrialExams = activeBaseExams
       .filter(e => {
         if (trialIds.has(e.id)) {
           const preset = presetById.get(e.id);
@@ -2110,7 +2176,9 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 e.startTime !== preset.startTime ||
                 e.endTime !== preset.endTime ||
                 e.dayLabel !== preset.dayLabel ||
-                e.title !== preset.title)
+                e.title !== preset.title ||
+                e.totalQuestions !== preset.totalQuestions ||
+                e.durationMinutes !== preset.durationMinutes)
           );
           return (
             needsTrialScheduleUpdate ||
@@ -2119,9 +2187,6 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             e.showScoreImmediate !== false ||
             e.publishAnswers !== false
           );
-        }
-        if (isSimulationExam(e) && e.examDate && /^\d{4}-\d{2}-\d{2}$/.test(e.examDate) && e.examDate < todayIso) {
-          return true;
         }
         if (e.id.startsWith('pas-draft-')) {
           const preset = presetById.get(e.id);
@@ -2161,6 +2226,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   examDate: preset.examDate,
                   startTime: preset.startTime,
                   endTime: preset.endTime,
+                  totalQuestions: preset.totalQuestions,
+                  durationMinutes: preset.durationMinutes,
                   status: preset.status,
                 }
               : {}),
@@ -2168,13 +2235,6 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             isTokenActive: true,
             showScoreImmediate: false,
             publishAnswers: false,
-          };
-        }
-        if (isSimulationExam(e) && e.examDate && /^\d{4}-\d{2}-\d{2}$/.test(e.examDate) && e.examDate < todayIso) {
-          return {
-            ...e,
-            examDate: todayIso,
-            status: e.status === 'completed' ? ('published' as const) : e.status,
           };
         }
         if (e.id.startsWith('pas-draft-')) {
@@ -2204,10 +2264,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
 
-    if (missingExams.length > 0 || outdatedTrialExams.length > 0) {
+    if (missingExams.length > 0 || outdatedTrialExams.length > 0 || pastTrialIdsToDelete.size > 0) {
       const updatedMap = new Map(outdatedTrialExams.map(u => [u.id, u]));
       setExams(prev => {
-        const base = prev.length > 0 ? prev : baseExams;
+        const base = (prev.length > 0 ? prev : activeBaseExams).filter(
+          e => !pastTrialIdsToDelete.has(e.id)
+        );
         const ids = new Set(base.map(e => e.id));
         const toAdd = missingExams.filter(e => !ids.has(e.id));
         const updatedPrev = base.map(e => updatedMap.get(e.id) || e);
@@ -2215,8 +2277,15 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     }
 
+    if (pastTrialIdsToDelete.size > 0) {
+      setExamSessions(prev => prev.filter(s => !pastTrialIdsToDelete.has(s.examId)));
+    }
+
     setQuestions(prev => {
       const next = { ...prev };
+      pastTrialIdsToDelete.forEach(oldId => {
+        delete next[oldId];
+      });
       questionsFromCloud.forEach(([examId, qList]) => {
         if (!next[examId] || next[examId].length === 0) {
           next[examId] = qList;
@@ -2236,7 +2305,19 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
 
     if (isOnlineNow) {
+      const pastTrialDeleteOps: Promise<unknown>[] = [];
+      pastTrialIdsToDelete.forEach(oldId => {
+        pastTrialDeleteOps.push(
+          deleteDoc(doc(db, 'exams', oldId)).catch(() => {}),
+          deleteDoc(doc(db, 'examQuestions', oldId)).catch(() => {}),
+          getDocs(query(collection(db, 'examSessions'), where('examId', '==', oldId)))
+            .then(sessSnap => Promise.all(sessSnap.docs.map(d => deleteDoc(d.ref))))
+            .catch(() => {})
+        );
+      });
+
       await Promise.allSettled([
+        ...pastTrialDeleteOps,
         ...missingExams.map(ex => syncExamToFirestore(ex)),
         ...outdatedTrialExams.map(ex => syncExamToFirestore(ex)),
         ...questionsToWrite.map(([examId, qList]) =>
@@ -2254,7 +2335,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     try {
-      localStorage.setItem('educbt_pas_trial_seeded_v18', 'true');
+      localStorage.setItem('educbt_pas_trial_seeded_v19', 'true');
     } catch {}
 
     const addedQuestionsCount = questionsToWrite.reduce((acc, [, qList]) => acc + qList.length, 0);
@@ -2340,7 +2421,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let needsPresetSeed = false;
     let needsSimulasiLogReset = false;
     try {
-      needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v18') !== 'true';
+      needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v19') !== 'true';
       needsSimulasiLogReset = localStorage.getItem('educbt_simulasi_log_reset_20261202') !== 'true';
     } catch {
       return;

@@ -2350,7 +2350,7 @@ export const AdminDashboard: React.FC = () => {
                     );
                   }}
                   className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
-                  title="Pasang 36 Jadwal PAS (Semua Rombel) & 5 Paket Uji Coba serta publikasikan paket yang sudah ada soalnya"
+                  title="Pasang 36 Jadwal PAS (Semua Rombel) & Jadwal Uji Coba PPKn 40 Soal Gabungan Hari Ini"
                 >
                   <Layers className="w-4 h-4 text-indigo-600" />
                   <span>Pasang Draf PAS &amp; Uji Coba</span>

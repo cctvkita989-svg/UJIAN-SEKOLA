@@ -352,9 +352,9 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
                 Gambar Soal (Upload dari Perangkat atau URL/Path)
               </label>
               <div className="flex items-center gap-2">
-                <label className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                <label className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors">
                   <Upload className="w-3.5 h-3.5" />
-                  <span>{imageUrl.trim() ? 'Ganti Gambar' : 'Upload Gambar'}</span>
+                  <span>{imageUrl.trim() ? 'Ganti Gambar (Upload)' : 'Upload Gambar'}</span>
                   <input
                     type="file"
                     accept="image/*"

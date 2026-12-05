@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useCBT } from '../../context/CBTContext';
-import { X, Check, Plus, Trash2, HelpCircle } from 'lucide-react';
+import { X, Check, Plus, Trash2, Upload, Image as ImageIcon } from 'lucide-react';
 import { Question, QuestionType, StatementItem, MatchingPair } from '../../types/cbt';
 
 interface QuestionEditorModalProps {
@@ -47,6 +47,53 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
 
   const [explanation, setExplanation] = useState('');
   const [points, setPoints] = useState(10);
+  const [imageError, setImageError] = useState('');
+
+  const handleImageFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setImageError('File harus berupa gambar (PNG, JPG, WEBP).');
+      return;
+    }
+    setImageError('');
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) return;
+      const img = new window.Image();
+      img.onload = () => {
+        const maxWidth = 900;
+        const maxHeight = 900;
+        let { width, height } = img;
+        if (width > maxWidth || height > maxHeight) {
+          const ratio = Math.min(maxWidth / width, maxHeight / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setImageUrl(dataUrl);
+          return;
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        setImageUrl(compressed);
+      };
+      img.onerror = () => {
+        setImageError('Gagal membaca file gambar.');
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -216,7 +263,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
         <div className="shrink-0 px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div>
             <h2 className="text-base font-bold text-slate-900">
-              {initialQuestion ? 'Edit Butir Soal Asesmen' : 'Tambah Butir Soal Baru (Standar AKM)'}
+              {initialQuestion ? `Edit Butir Soal No. ${initialQuestion.number}` : 'Tambah Butir Soal Baru (Standar AKM)'}
             </h2>
             <p className="text-xs text-slate-500">Mendukung PG Biasa, PG Kompleks, Benar-Salah, & Menjodohkan</p>
           </div>
@@ -299,24 +346,63 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
           </div>
 
           {/* GAMBAR STIMULUS OPSIONAL */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              URL / Path Gambar Soal (Opsional)
-            </label>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-semibold text-slate-700">
+                Gambar Soal (Upload dari Perangkat atau URL/Path)
+              </label>
+              <div className="flex items-center gap-2">
+                <label className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{imageUrl.trim() ? 'Ganti Gambar' : 'Upload Gambar'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageFileUpload}
+                    className="hidden"
+                  />
+                </label>
+                {imageUrl.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImageUrl('');
+                      setImageError('');
+                    }}
+                    className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Hapus</span>
+                  </button>
+                )}
+              </div>
+            </div>
             <input
               type="text"
-              value={imageUrl}
+              value={imageUrl.startsWith('data:image/') ? '' : imageUrl}
               onChange={e => setImageUrl(e.target.value)}
-              placeholder="Contoh: /assets/questions/ipa-ix-q7-otak.png"
+              placeholder={
+                imageUrl.startsWith('data:image/')
+                  ? 'Gambar terupload dari perangkat (atau tempel URL/path baru di sini)...'
+                  : 'Contoh: /assets/questions/mat-ix-q25-kerucut.jpg atau gunakan tombol Upload Gambar'
+              }
               className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-indigo-600 font-mono"
             />
-            {imageUrl.trim() && (
+            {imageError && (
+              <p className="text-[11px] text-rose-600 font-medium">{imageError}</p>
+            )}
+            {imageUrl.trim() ? (
               <div className="mt-2 p-2 rounded-lg border border-slate-200 bg-slate-50 flex justify-center">
                 <img
                   src={imageUrl.trim()}
                   alt="Preview gambar soal"
-                  className="max-h-40 w-auto max-w-full rounded object-contain bg-white"
+                  className="max-h-44 w-auto max-w-full rounded object-contain bg-white"
                 />
+              </div>
+            ) : (
+              <div className="p-2.5 rounded-lg border border-dashed border-slate-200 bg-slate-50/70 text-[11px] text-slate-400 flex items-center gap-1.5">
+                <ImageIcon className="w-3.5 h-3.5" />
+                <span>Belum ada gambar stimulus untuk soal ini.</span>
               </div>
             )}
           </div>

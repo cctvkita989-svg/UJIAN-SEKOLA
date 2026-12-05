@@ -12,7 +12,8 @@ import {
   KeyRound,
   FileText,
   Clock,
-  Sparkles
+  Sparkles,
+  Search
 } from 'lucide-react';
 import { QuestionEditorModal } from './QuestionEditorModal';
 import { CreateExamModal } from './CreateExamModal';
@@ -42,6 +43,7 @@ export const GuruDashboard: React.FC = () => {
   const [isQuestionEditorOpen, setIsQuestionEditorOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [isCreateExamOpen, setIsCreateExamOpen] = useState(false);
+  const [questionSearch, setQuestionSearch] = useState('');
 
   // Filter discipline notes for this teacher's subject
   const guruDisciplineNotes = disciplineNotes.filter(
@@ -296,6 +298,20 @@ export const GuruDashboard: React.FC = () => {
               </div>
             </div>
 
+            {/* Cari / Loncat Nomor Soal */}
+            {currentQuestions.length > 0 && (
+              <div className="relative">
+                <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+                <input
+                  type="text"
+                  value={questionSearch}
+                  onChange={e => setQuestionSearch(e.target.value)}
+                  placeholder="Cari nomor soal (misal: 25) atau kata kunci soal..."
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600"
+                />
+              </div>
+            )}
+
             {/* Question list cards */}
             <div className="space-y-3">
               {currentQuestions.length === 0 ? (
@@ -317,7 +333,15 @@ export const GuruDashboard: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                currentQuestions.map((q, idx) => (
+                currentQuestions
+                  .map((q, idx) => ({ q, idx }))
+                  .filter(({ q, idx }) => {
+                    const kw = questionSearch.trim().toLowerCase();
+                    if (!kw) return true;
+                    if (String(idx + 1) === kw || String(q.number) === kw) return true;
+                    return q.questionText.toLowerCase().includes(kw);
+                  })
+                  .map(({ q, idx }) => (
                   <div
                     key={q.id}
                     className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-slate-300 transition-colors"
@@ -332,20 +356,23 @@ export const GuruDashboard: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5">
                         <button
+                          type="button"
                           onClick={() => {
                             setEditingQuestion(q);
                             setIsQuestionEditorOpen(true);
                           }}
-                          className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded transition-colors"
+                          className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
                           title="Edit Butir Soal"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit Soal</span>
                         </button>
                         <button
+                          type="button"
                           onClick={() => deleteQuestion(currentExam.id, q.id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 rounded transition-colors"
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 rounded transition-colors cursor-pointer"
                           title="Hapus Butir Soal"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

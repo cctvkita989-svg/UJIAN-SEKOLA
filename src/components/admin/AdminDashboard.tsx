@@ -339,6 +339,14 @@ export const AdminDashboard: React.FC = () => {
     showScheduleToast('Butir soal berhasil dihapus.');
   };
 
+  const handleGoToEditQuestions = (exam: Exam) => {
+    setOpenSections(prev => ({ ...prev, manajemen_ujian: true }));
+    setBankSoalFocusedExamId(exam.id);
+    setBankSoalSearch('');
+    setBankSoalPage(1);
+    setActiveTab('bank_soal');
+  };
+
   // Delete Exam In-App Modal & Bulk Deletion States
   const [examToDelete, setExamToDelete] = useState<Exam | null>(null);
   const [bulkDeleteConfig, setBulkDeleteConfig] = useState<{
@@ -592,7 +600,9 @@ export const AdminDashboard: React.FC = () => {
   const [mapelPage, setMapelPage] = useState(1);
   const [bankSoalPage, setBankSoalPage] = useState(1);
   const [bankSoalSearch, setBankSoalSearch] = useState('');
+  const [bankSoalFocusedExamId, setBankSoalFocusedExamId] = useState<string | null>(null);
   const [bankSoalQPageMap, setBankSoalQPageMap] = useState<Record<string, number>>({});
+  const [bankSoalQFilterMap, setBankSoalQFilterMap] = useState<Record<string, string>>({});
   const [paketUjianPage, setPaketUjianPage] = useState(1);
   const [paketUjianSearch, setPaketUjianSearch] = useState('');
   const [paketUjianStatusFilter, setPaketUjianStatusFilter] = useState<'ALL' | 'ongoing' | 'published' | 'draft' | 'completed'>('ALL');
@@ -1479,6 +1489,15 @@ export const AdminDashboard: React.FC = () => {
                                   ) : (
                                     <Copy className="w-4 h-4" />
                                   )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleGoToEditQuestions(exam)}
+                                  className="px-2.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+                                  title={`Edit soal & gambar untuk ${exam.subject}`}
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                  <span>Edit Soal</span>
                                 </button>
                                 {isExamLiveNow(exam, adminNowDate) ? (
                                   <a
@@ -2889,6 +2908,17 @@ export const AdminDashboard: React.FC = () => {
                         </button>
                       )}
 
+                      {/* Edit Soal Khusus Paket Ini */}
+                      <button
+                        type="button"
+                        onClick={() => handleGoToEditQuestions(exam)}
+                        className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors border border-indigo-200"
+                        title="Buka Bank Soal untuk mengedit butir soal & gambar ujian ini"
+                      >
+                        <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                        <span>Edit Soal</span>
+                      </button>
+
                       {/* Ganti / Ubah Jadwal */}
                       <button
                         onClick={() => handleOpenEditSchedule(exam)}
@@ -3803,12 +3833,16 @@ export const AdminDashboard: React.FC = () => {
             13. MANAJEMEN UJIAN: BANK SOAL
            ========================================================================= */}
         {activeTab === 'bank_soal' && (() => {
-          const filteredBankExams = exams.filter(e =>
-            !bankSoalSearch.trim() ||
-            e.title.toLowerCase().includes(bankSoalSearch.toLowerCase()) ||
-            e.subject.toLowerCase().includes(bankSoalSearch.toLowerCase()) ||
-            e.teacherName.toLowerCase().includes(bankSoalSearch.toLowerCase())
-          );
+          const focusedExam = bankSoalFocusedExamId ? exams.find(e => e.id === bankSoalFocusedExamId) : null;
+          const filteredBankExams = exams.filter(e => {
+            if (focusedExam && e.id !== focusedExam.id) return false;
+            return (
+              !bankSoalSearch.trim() ||
+              e.title.toLowerCase().includes(bankSoalSearch.toLowerCase()) ||
+              e.subject.toLowerCase().includes(bankSoalSearch.toLowerCase()) ||
+              e.teacherName.toLowerCase().includes(bankSoalSearch.toLowerCase())
+            );
+          });
           const bankPerPage = 4;
           const safeBankPage = Math.min(bankSoalPage, Math.max(1, Math.ceil(filteredBankExams.length / bankPerPage)));
           const pagedBankExams = filteredBankExams.slice((safeBankPage - 1) * bankPerPage, safeBankPage * bankPerPage);
@@ -3819,21 +3853,33 @@ export const AdminDashboard: React.FC = () => {
                 <div>
                   <h3 className="text-lg font-bold text-slate-900">Manajemen Bank Soal &amp; Butir Ujian</h3>
                   <p className="text-xs text-slate-500">
-                    Buat soal baru, edit opsi &amp; kunci jawaban, atau hapus butir soal per mata pelajaran
+                    Buat soal baru, edit butir soal &amp; gambar, atau hapus soal per mata pelajaran
                   </p>
                 </div>
-                <div className="relative">
-                  <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Cari paket soal atau mapel..."
-                    value={bankSoalSearch}
-                    onChange={e => {
-                      setBankSoalSearch(e.target.value);
-                      setBankSoalPage(1);
-                    }}
-                    className="pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg bg-white w-60 focus:outline-indigo-500"
-                  />
+                <div className="flex flex-wrap items-center gap-2">
+                  {focusedExam && (
+                    <button
+                      type="button"
+                      onClick={() => setBankSoalFocusedExamId(null)}
+                      className="px-3 py-2 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg cursor-pointer transition-colors"
+                    >
+                      Tampilkan Semua Paket ({exams.length})
+                    </button>
+                  )}
+                  <div className="relative">
+                    <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+                    <input
+                      type="text"
+                      placeholder="Cari paket soal atau mapel..."
+                      value={bankSoalSearch}
+                      onChange={e => {
+                        setBankSoalFocusedExamId(null);
+                        setBankSoalSearch(e.target.value);
+                        setBankSoalPage(1);
+                      }}
+                      className="pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg bg-white w-60 focus:outline-indigo-500"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -3847,15 +3893,23 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className={`grid grid-cols-1 ${focusedExam ? '' : 'md:grid-cols-2'} gap-6`}>
                     {pagedBankExams.map(exam => {
                       const qList = questions[exam.id] || [];
-                      const qPerPage = 5;
+                      const qFilter = (bankSoalQFilterMap[exam.id] || '').trim().toLowerCase();
+                      const filteredQWithIndex = qList
+                        .map((q, originalIdx) => ({ q, originalIdx }))
+                        .filter(({ q, originalIdx }) => {
+                          if (!qFilter) return true;
+                          if (String(originalIdx + 1) === qFilter || String(q.number) === qFilter) return true;
+                          return q.questionText.toLowerCase().includes(qFilter);
+                        });
+                      const qPerPage = focusedExam ? 10 : 5;
                       const currentQPage = Math.min(
                         bankSoalQPageMap[exam.id] || 1,
-                        Math.max(1, Math.ceil(qList.length / qPerPage))
+                        Math.max(1, Math.ceil(filteredQWithIndex.length / qPerPage))
                       );
-                      const pagedQList = qList.slice((currentQPage - 1) * qPerPage, currentQPage * qPerPage);
+                      const pagedQList = filteredQWithIndex.slice((currentQPage - 1) * qPerPage, currentQPage * qPerPage);
 
                       return (
                         <div key={exam.id} className="bg-white border border-slate-200 rounded-xl shadow-xs flex flex-col justify-between overflow-hidden">
@@ -3877,29 +3931,48 @@ export const AdminDashboard: React.FC = () => {
                               </span>
                             </div>
 
-                            {/* Tombol Tambah Soal Baru untuk Paket Ini */}
-                            <button
-                              type="button"
-                              onClick={() => handleOpenAddQuestion(exam.id)}
-                              className="w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs cursor-pointer"
-                            >
-                              <Plus className="w-4 h-4" /> Tambah Butir Soal Baru ({exam.subject})
-                            </button>
+                            {/* Tombol Tambah Soal & Cari Nomor Soal */}
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenAddQuestion(exam.id)}
+                                className="flex-1 py-2 px-3 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+                              >
+                                <Plus className="w-4 h-4" /> Tambah Butir Soal Baru
+                              </button>
+                              {qList.length > 0 && (
+                                <div className="relative sm:w-52">
+                                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+                                  <input
+                                    type="text"
+                                    value={bankSoalQFilterMap[exam.id] || ''}
+                                    onChange={e => {
+                                      setBankSoalQFilterMap(prev => ({ ...prev, [exam.id]: e.target.value }));
+                                      setBankSoalQPageMap(prev => ({ ...prev, [exam.id]: 1 }));
+                                    }}
+                                    placeholder="Loncat No. (mis. 25) / cari..."
+                                    className="w-full pl-8 pr-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-indigo-500"
+                                  />
+                                </div>
+                              )}
+                            </div>
 
-                            {/* Daftar Butir Soal (Paginasi 5 soal / halaman) */}
+                            {/* Daftar Butir Soal */}
                             <div className="space-y-2">
                               {qList.length === 0 ? (
                                 <div className="p-4 bg-slate-50 rounded-lg text-center text-xs text-slate-500">
                                   Belum ada butir soal pada paket ini. Klik tombol <strong>+ Tambah Butir Soal Baru</strong> di atas untuk memasukkan soal pertama.
                                 </div>
+                              ) : filteredQWithIndex.length === 0 ? (
+                                <div className="p-4 bg-slate-50 rounded-lg text-center text-xs text-slate-500">
+                                  Tidak ada soal yang cocok dengan nomor atau kata kunci "{bankSoalQFilterMap[exam.id]}".
+                                </div>
                               ) : (
-                                pagedQList.map((q, idx) => {
-                                  const globalIdx = (currentQPage - 1) * qPerPage + idx;
-                                  return (
+                                pagedQList.map(({ q, originalIdx }) => (
                                     <div key={q.id} className="p-3 bg-slate-50 border border-slate-200/80 rounded-lg text-xs space-y-1.5 hover:border-indigo-200 transition-colors">
-                                      <div className="flex items-center justify-between">
+                                      <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
-                                          <span className="font-bold text-slate-800 font-mono">No. {globalIdx + 1}</span>
+                                          <span className="font-bold text-slate-800 font-mono">No. {originalIdx + 1}</span>
                                           <span className="text-[10px] px-1.5 py-0.2 bg-slate-200 text-slate-700 rounded font-semibold">
                                             {q.points} Poin
                                           </span>
@@ -3909,14 +3982,15 @@ export const AdminDashboard: React.FC = () => {
                                             </span>
                                           )}
                                         </div>
-                                        <div className="flex items-center gap-1">
+                                        <div className="flex items-center gap-1.5">
                                           <button
                                             type="button"
                                             onClick={() => handleOpenEditQuestion(exam.id, q)}
-                                            className="p-1 text-slate-400 hover:text-indigo-600 hover:bg-white rounded transition-colors cursor-pointer"
-                                            title="Edit Butir Soal"
+                                            className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-md text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                                            title="Edit Butir Soal & Gambar"
                                           >
-                                            <Edit2 className="w-3.5 h-3.5" />
+                                            <Edit2 className="w-3 h-3" />
+                                            <span>Edit Soal</span>
                                           </button>
                                           <button
                                             type="button"
@@ -3944,17 +4018,16 @@ export const AdminDashboard: React.FC = () => {
                                         <Check className="w-3 h-3 text-emerald-600" /> Kunci Jawaban: {q.correctAnswer}
                                       </div>
                                     </div>
-                                  );
-                                })
+                                  ))
                               )}
                             </div>
                           </div>
 
-                          {qList.length > qPerPage && (
+                          {filteredQWithIndex.length > qPerPage && (
                             <PaginationBar
                               compact
                               currentPage={currentQPage}
-                              totalItems={qList.length}
+                              totalItems={filteredQWithIndex.length}
                               itemsPerPage={qPerPage}
                               onPageChange={(page) =>
                                 setBankSoalQPageMap(prev => ({ ...prev, [exam.id]: page }))
@@ -4179,6 +4252,15 @@ export const AdminDashboard: React.FC = () => {
                               Publikasikan
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => handleGoToEditQuestions(exam)}
+                            className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+                            title="Buka Bank Soal untuk mengedit butir soal & gambar ujian ini"
+                          >
+                            <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                            <span>Edit Soal</span>
+                          </button>
                           <button
                             onClick={() => handleOpenEditSchedule(exam)}
                             className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"

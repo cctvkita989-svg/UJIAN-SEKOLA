@@ -172,7 +172,7 @@ interface CBTContextType {
   loadAllExamSessionsFromFirestore: () => Promise<{ success: boolean; count: number; message: string }>;
 }
 
-export const CBT_STORAGE_VERSION = 'v26_trial_pkn_40q_20261205';
+export const CBT_STORAGE_VERSION = 'v27_two_trials_pkn_ipa_20261205';
 
 // Clean official baseline: keep Admin, Teachers, and 834 Official Students (all offline, zero trial exams)
 const CLEAN_OFFICIAL_USERS: User[] = [
@@ -191,7 +191,8 @@ if (typeof window !== 'undefined') {
         currentVersion === 'v22_clean_trial_day2' ||
         currentVersion === 'v23_reset_simulasi_dec02' ||
         currentVersion === 'v24_fix_simulasi_auto_finish' ||
-        currentVersion === 'v25_clean_reset_idb'
+        currentVersion === 'v25_clean_reset_idb' ||
+        currentVersion === 'v26_trial_pkn_40q_20261205'
       ) {
         // Non-destructive upgrade: reset student attempt caches & purge past/legacy trial schedules while keeping 834 students, passwords, and today/future exams
         const attemptCacheKeys: string[] = [];
@@ -2108,16 +2109,16 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'trial-pak-all',
       'trial-pkt-all',
     ]);
-    const isTrialV20Seeded = (() => {
+    const isTrialV21Seeded = (() => {
       try {
-        return localStorage.getItem('educbt_pas_trial_seeded_v20') === 'true';
+        return localStorage.getItem('educbt_pas_trial_seeded_v21') === 'true';
       } catch {
         return false;
       }
     })();
 
     let baseExams = examsRef.current;
-    if (isOnlineNow && (baseExams.length === 0 || !isTrialV20Seeded)) {
+    if (isOnlineNow && (baseExams.length === 0 || !isTrialV21Seeded)) {
       try {
         const examsSnap = await getDocs(collection(db, 'exams'));
         if (!examsSnap.empty) {
@@ -2335,7 +2336,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     try {
-      localStorage.setItem('educbt_pas_trial_seeded_v20', 'true');
+      localStorage.setItem('educbt_pas_trial_seeded_v21', 'true');
     } catch {}
 
     const addedQuestionsCount = questionsToWrite.reduce((acc, [, qList]) => acc + qList.length, 0);
@@ -2421,7 +2422,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let needsPresetSeed = false;
     let needsSimulasiLogReset = false;
     try {
-      needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v20') !== 'true';
+      needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v21') !== 'true';
       needsSimulasiLogReset = localStorage.getItem('educbt_simulasi_log_reset_20261202') !== 'true';
     } catch {
       return;

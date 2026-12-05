@@ -31,12 +31,13 @@ import {
   RotateCcw,
   FileText,
   X,
-  ExternalLink
+  ExternalLink,
+  Lock
 } from 'lucide-react';
 import { ExamSession, User, AttendanceStatus } from '../../types/cbt';
 import { AttendanceStatusModal } from '../common/AttendanceStatusModal';
 import { PaginationBar } from '../common/PaginationBar';
-import { getTodayIsoDate } from '../../utils/examSchedule';
+import { getExamInactiveLabel, getTodayIsoDate, isExamLiveNow } from '../../utils/examSchedule';
 
 export interface ProctorConsoleProps {
   initialExamId?: string;
@@ -62,16 +63,25 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
     disciplineNotes,
     generateNewToken,
     currentUser,
+    isSessionStreamLive,
   } = useCBT();
 
-  const todayIso = getTodayIsoDate();
+  const [clockTick, setClockTick] = useState<number>(() => Math.floor(Date.now() / 30000));
+  useEffect(() => {
+    const id = setInterval(() => setClockTick(Math.floor(Date.now() / 30000)), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  const nowDate = useMemo(() => new Date(clockTick * 30000), [clockTick]);
+  const todayIso = getTodayIsoDate(nowDate);
   const defaultExamId = useMemo(() => {
     if (initialExamId) return initialExamId;
+    const firstLive = exams.find(e => isExamLiveNow(e, nowDate));
     const todayActive = exams.find(e => e.examDate === todayIso && e.status !== 'draft');
     const anyOngoing = exams.find(e => e.status === 'ongoing');
     const anyPublished = exams.find(e => e.status === 'published');
-    return todayActive?.id || anyOngoing?.id || anyPublished?.id || exams[0]?.id || 'ALL';
-  }, [initialExamId, exams, todayIso]);
+    return firstLive?.id || todayActive?.id || anyOngoing?.id || anyPublished?.id || exams[0]?.id || 'ALL';
+  }, [initialExamId, exams, todayIso, nowDate]);
 
   const [selectedClass, setSelectedClass] = useState<string>('ALL');
   const [selectedExamFilter, setSelectedExamFilter] = useState<string>(defaultExamId);
@@ -344,9 +354,11 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                       const activeCount = examSessions.filter(
                         s => s.examId === ex.id && s.status === 'in_progress'
                       ).length;
+                      const isLive = isExamLiveNow(ex, nowDate);
                       return (
                         <option key={ex.id} value={ex.id}>
-                          {ex.title} ({ex.subject} - {ex.gradeLevel}){activeCount > 0 ? ` — ${activeCount} Ujian` : ''}
+                          {ex.title} ({ex.subject} - {ex.gradeLevel}){isLive ? ' [LIVE]' : ` [${getExamInactiveLabel(ex, nowDate)}]`}
+                          {activeCount > 0 ? ` — ${activeCount} Ujian` : ''}
                         </option>
                       );
                     })}
@@ -354,18 +366,36 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                   </>
                 )}
               </select>
-              {currentUser.role === 'admin' && exams.length > 0 && (
-                <a
-                  href={buildNewTabUrl(selectedExamFilter)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="py-1.5 px-3 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-xs transition-colors whitespace-nowrap"
-                  title="Buka pemantauan jadwal/mapel ini di tab browser baru (khusus Admin)"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Buka di Tab Baru</span>
-                </a>
-              )}
+              {currentUser.role === 'admin' && exams.length > 0 && (() => {
+                const pickedExam = exams.find(e => e.id === selectedExamFilter);
+                const canOpenNewTab = Boolean(pickedExam && isExamLiveNow(pickedExam, nowDate));
+                return canOpenNewTab ? (
+                  <a
+                    href={buildNewTabUrl(selectedExamFilter)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-1.5 px-3 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-xs transition-colors whitespace-nowrap"
+                    title="Buka pemantauan khusus mapel yang sedang berlangsung ini di tab browser baru"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Buka di Tab Baru</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    className="py-1.5 px-3 bg-white/10 text-slate-300 text-xs font-semibold rounded-lg flex items-center gap-1.5 border border-white/15 cursor-not-allowed whitespace-nowrap"
+                    title="Tab Baru hanya dapat dibuka untuk satu jadwal ujian yang sedang berlangsung (menghemat beban server)"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-slate-400" />
+                    <span>
+                      {selectedExamFilter === 'ALL'
+                        ? 'Pilih 1 Mapel Aktif'
+                        : getExamInactiveLabel(pickedExam, nowDate)}
+                    </span>
+                  </button>
+                );
+              })()}
             </div>
 
             {(() => {
@@ -377,19 +407,41 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                   </div>
                 );
               }
+              const activeIsLive = isExamLiveNow(activeExam, nowDate);
               return (
-                <div className="text-xs text-slate-300 flex flex-wrap items-center gap-3 pt-0.5">
-                  <span>Guru/Pengawas: <strong className="text-white">{activeExam.teacherName}</strong></span>
-                  <span>•</span>
-                  <span>Jam: <strong className="text-white">{activeExam.startTime} - {activeExam.endTime} ({activeExam.durationMinutes} menit)</strong></span>
-                  <span>•</span>
-                  <span>KKM: <strong className="text-white">{activeExam.kkm}</strong></span>
-                  {activeExam.requiredAgama && (
-                    <>
-                      <span>•</span>
-                      <span className="text-amber-300 font-semibold">Khusus: {activeExam.requiredAgama}</span>
-                    </>
-                  )}
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="text-xs text-slate-300 flex flex-wrap items-center gap-3">
+                    <span>Guru/Pengawas: <strong className="text-white">{activeExam.teacherName}</strong></span>
+                    <span>•</span>
+                    <span>Jam: <strong className="text-white">{activeExam.startTime} - {activeExam.endTime} ({activeExam.durationMinutes} menit)</strong></span>
+                    <span>•</span>
+                    <span>KKM: <strong className="text-white">{activeExam.kkm}</strong></span>
+                    {activeExam.requiredAgama && (
+                      <>
+                        <span>•</span>
+                        <span className="text-amber-300 font-semibold">Khusus: {activeExam.requiredAgama}</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="text-[11px] flex flex-wrap items-center gap-2">
+                    {selectedExamFilter !== 'ALL' && activeIsLive && isSessionStreamLive ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 font-semibold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <span>Live Stream Khusus Mapel Ini (Hemat Kuota Server)</span>
+                      </span>
+                    ) : selectedExamFilter === 'ALL' && isSessionStreamLive ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/30 text-amber-200 font-semibold">
+                        <span>Memantau Semua Ujian Berlangsung — Disarankan pilih 1 mapel &amp; buka Tab Baru agar lebih ringan</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white/10 border border-white/15 text-slate-200 font-semibold">
+                        <Lock className="w-3 h-3 text-slate-300" />
+                        <span>
+                          Mode Hemat Kuota • {getExamInactiveLabel(activeExam, nowDate)} (Real-time stream dimatikan otomatis)
+                        </span>
+                      </span>
+                    )}
+                  </div>
                 </div>
               );
             })()}

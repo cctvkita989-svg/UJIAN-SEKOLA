@@ -58,7 +58,9 @@ import {
   List,
   UserX,
   Smartphone,
-  Globe
+  Globe,
+  Lock,
+  RefreshCw
 } from 'lucide-react';
 import { AddStudentModal } from './AddStudentModal';
 import { StudentCardModal } from './StudentCardModal';
@@ -75,7 +77,7 @@ import { User, Exam, ExamSession, Question, AttendanceStatus } from '../../types
 import { AttendanceStatusModal } from '../common/AttendanceStatusModal';
 import { PaginationBar } from '../common/PaginationBar';
 import { downloadLegerNilaiPdf } from '../../utils/pdfGenerator';
-import { formatExamDateId, getTodayIsoDate } from '../../utils/examSchedule';
+import { formatExamDateId, getExamInactiveLabel, getTodayIsoDate, isExamLiveNow } from '../../utils/examSchedule';
 
 export type AdminTab =
   // MENU UTAMA
@@ -177,9 +179,18 @@ export const AdminDashboard: React.FC = () => {
     publishDraftExamsWithQuestions,
     hasLoadedAllSessionsHistory,
     loadAllExamSessionsFromFirestore,
+    setStaffProctorScope,
+    refreshTodaySessionsFromFirestore,
     currentUser,
   } = useCBT();
   const [isLoadingAllHistory, setIsLoadingAllHistory] = useState(false);
+  const [isRefreshingToday, setIsRefreshingToday] = useState(false);
+  const [adminClockTick, setAdminClockTick] = useState<number>(() => Math.floor(Date.now() / 30000));
+  useEffect(() => {
+    const id = setInterval(() => setAdminClockTick(Math.floor(Date.now() / 30000)), 30000);
+    return () => clearInterval(id);
+  }, []);
+  const adminNowDate = useMemo(() => new Date(adminClockTick * 30000), [adminClockTick]);
 
   const [activeTab, setActiveTab] = useState<AdminTab>(() => {
     if (typeof window !== 'undefined' && currentUser.role === 'admin') {
@@ -262,6 +273,34 @@ export const AdminDashboard: React.FC = () => {
       window.history.replaceState({}, '', url.toString());
     } catch {}
   }, [activeTab, selectedProctorExamId, currentUser.role]);
+
+  // Keep Firestore examSessions & examQuestions subscription strictly scoped to the active Admin tab & exam
+  useEffect(() => {
+    if (currentUser.role !== 'admin') return;
+    if (activeTab === 'konsol_proktor') {
+      const effectiveExamId =
+        selectedProctorExamId ||
+        exams.find(e => isExamLiveNow(e, adminNowDate))?.id ||
+        exams.find(e => e.examDate === getTodayIsoDate(adminNowDate) && e.status !== 'draft')?.id ||
+        exams[0]?.id ||
+        'ALL';
+      if (effectiveExamId && effectiveExamId !== 'ALL') {
+        setStaffProctorScope({ mode: 'proctor_exam', examId: effectiveExamId });
+      } else {
+        setStaffProctorScope({ mode: 'proctor_all' });
+      }
+    } else if (
+      activeTab === 'dashboard' ||
+      activeTab === 'hasil_ujian' ||
+      activeTab === 'analisis_statistik' ||
+      activeTab === 'laporan_export' ||
+      activeTab === 'dokumen_ujian'
+    ) {
+      setStaffProctorScope({ mode: 'snapshot_today' });
+    } else {
+      setStaffProctorScope({ mode: 'idle' });
+    }
+  }, [activeTab, selectedProctorExamId, currentUser.role, exams, adminNowDate, setStaffProctorScope]);
 
   // Interactive Modal: Status Peserta (Siapa Saja yang Mengerjakan, Terkunci, Mengumpulkan, Belum Mulai)
   const [statusListModal, setStatusListModal] = useState<{
@@ -1441,16 +1480,28 @@ export const AdminDashboard: React.FC = () => {
                                     <Copy className="w-4 h-4" />
                                   )}
                                 </button>
-                                <a
-                                  href={buildProctorTabUrl(exam.id)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="px-2.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-xs transition-colors whitespace-nowrap"
-                                  title={`Buka Live Proktoring ${exam.subject} di Tab Baru`}
-                                >
-                                  <ExternalLink className="w-3.5 h-3.5" />
-                                  <span>Live Tab Baru</span>
-                                </a>
+                                {isExamLiveNow(exam, adminNowDate) ? (
+                                  <a
+                                    href={buildProctorTabUrl(exam.id)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-xs transition-colors whitespace-nowrap"
+                                    title={`Buka Live Proktoring ${exam.subject} di Tab Baru`}
+                                  >
+                                    <ExternalLink className="w-3.5 h-3.5" />
+                                    <span>Live Tab Baru</span>
+                                  </a>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled
+                                    className="px-2.5 py-2 bg-slate-100 text-slate-400 border border-slate-200 rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-not-allowed whitespace-nowrap"
+                                    title="Tab Baru hanya dapat dibuka saat jadwal ujian sedang berlangsung (menghemat beban server)"
+                                  >
+                                    <Lock className="w-3.5 h-3.5" />
+                                    <span>{getExamInactiveLabel(exam, adminNowDate)}</span>
+                                  </button>
+                                )}
                               </div>
                             </div>
                             );
@@ -1487,46 +1538,80 @@ export const AdminDashboard: React.FC = () => {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        onClick={() => {
-                          setOpenSections(prev => ({ ...prev, manajemen_ujian: true }));
-                          const todayIso = getTodayIsoDate();
-                          const todayActive = exams.find(e => e.examDate === todayIso && e.status !== 'draft');
-                          setSelectedProctorExamId(ongoingExams[0]?.id || todayActive?.id || exams[0]?.id || '');
-                          setActiveTab('konsol_proktor');
-                        }}
-                        className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer transition-colors"
-                      >
-                        <Radio className="w-3.5 h-3.5 animate-pulse" />
-                        <span>Buka Konsol Proktor Ruang Ujian</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                      <a
-                        href={buildProctorTabUrl(
-                          ongoingExams[0]?.id ||
-                            exams.find(e => e.examDate === getTodayIsoDate() && e.status !== 'draft')?.id ||
-                            exams[0]?.id
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
-                        title="Buka Konsol Proktor di tab browser baru"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Tab Baru</span>
-                      </a>
+                      {(() => {
+                        const firstLiveExam = exams.find(e => isExamLiveNow(e, adminNowDate));
+                        const fallbackExamId =
+                          firstLiveExam?.id ||
+                          exams.find(e => e.examDate === getTodayIsoDate(adminNowDate) && e.status !== 'draft')?.id ||
+                          exams[0]?.id ||
+                          '';
+                        return (
+                          <>
+                            <button
+                              onClick={() => {
+                                setOpenSections(prev => ({ ...prev, manajemen_ujian: true }));
+                                setSelectedProctorExamId(fallbackExamId);
+                                setActiveTab('konsol_proktor');
+                              }}
+                              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer transition-colors"
+                            >
+                              <Radio className="w-3.5 h-3.5 animate-pulse" />
+                              <span>Buka Konsol Proktor Ruang Ujian</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                            {firstLiveExam ? (
+                              <a
+                                href={buildProctorTabUrl(firstLiveExam.id)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
+                                title={`Buka Live Proktoring ${firstLiveExam.subject} di tab browser baru`}
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                                <span>Tab Baru</span>
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled
+                                className="px-3.5 py-2 bg-slate-100 text-slate-400 border border-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-not-allowed"
+                                title="Tab Baru hanya aktif jika ada ujian yang sedang berlangsung (menghemat beban server)"
+                              >
+                                <Lock className="w-3.5 h-3.5" />
+                                <span>Tab Baru (Belum Ada Ujian Aktif)</span>
+                              </button>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
 
                   <div className="mt-4 pt-4 border-t border-slate-100">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
                       <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <Users className="w-4 h-4 text-indigo-600" />
-                        <span>Status Peserta Real-Time (Klik salah satu kartu untuk melihat siapa saja):</span>
+                        <span>Status Peserta Hari Ini (Klik salah satu kartu untuk melihat siapa saja):</span>
                       </span>
-                      <span className="text-[11px] text-slate-500 font-medium">
-                        Total Terdaftar: <strong className="text-slate-800 font-mono">{students.length} Siswa</strong>
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isRefreshingToday}
+                          onClick={async () => {
+                            setIsRefreshingToday(true);
+                            await refreshTodaySessionsFromFirestore();
+                            setIsRefreshingToday(false);
+                          }}
+                          className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-60"
+                          title="Ambil data terbaru peserta hari ini (Dashboard memakai mode snapshot agar kuota database hemat)"
+                        >
+                          <RefreshCw className={`w-3 h-3 ${isRefreshingToday ? 'animate-spin' : ''}`} />
+                          <span>{isRefreshingToday ? 'Menyegarkan...' : 'Segarkan'}</span>
+                        </button>
+                        <span className="text-[11px] text-slate-500 font-medium">
+                          Total Terdaftar: <strong className="text-slate-800 font-mono">{students.length} Siswa</strong>
+                        </span>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
@@ -2765,16 +2850,28 @@ export const AdminDashboard: React.FC = () => {
                         <Radio className="w-3.5 h-3.5 text-white animate-pulse" />
                         <span>Live Proktor</span>
                       </button>
-                      <a
-                        href={buildProctorTabUrl(exam.id)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs transition-colors whitespace-nowrap"
-                        title={`Buka Live Proktoring ${exam.subject} di Tab Baru (${examSessions.filter(s => s.examId === exam.id && s.status === 'in_progress').length} sedang ujian)`}
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Tab Baru</span>
-                      </a>
+                      {isExamLiveNow(exam, adminNowDate) ? (
+                        <a
+                          href={buildProctorTabUrl(exam.id)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs transition-colors whitespace-nowrap"
+                          title={`Buka Live Proktoring ${exam.subject} di Tab Baru (${examSessions.filter(s => s.examId === exam.id && s.status === 'in_progress').length} sedang ujian)`}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>Tab Baru</span>
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          className="px-2.5 py-1.5 bg-slate-100 text-slate-400 border border-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-not-allowed whitespace-nowrap"
+                          title="Tab Baru hanya dapat dibuka saat ujian sedang berlangsung agar beban server tetap hemat"
+                        >
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>{getExamInactiveLabel(exam, adminNowDate)}</span>
+                        </button>
+                      )}
 
                       {/* Publikasikan cepat jika Draf sudah punya soal */}
                       {exam.status === 'draft' && (questions[exam.id]?.length || 0) > 0 && (
@@ -4047,16 +4144,28 @@ export const AdminDashboard: React.FC = () => {
                             <Radio className="w-3.5 h-3.5 text-white" />
                             <span>Live Proktor</span>
                           </button>
-                          <a
-                            href={buildProctorTabUrl(exam.id)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs transition-colors whitespace-nowrap"
-                            title={`Buka Live Proktoring ${exam.subject} di Tab Baru (${examSessions.filter(s => s.examId === exam.id && s.status === 'in_progress').length} sedang ujian)`}
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                            <span>Tab Baru</span>
-                          </a>
+                          {isExamLiveNow(exam, adminNowDate) ? (
+                            <a
+                              href={buildProctorTabUrl(exam.id)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs transition-colors whitespace-nowrap"
+                              title={`Buka Live Proktoring ${exam.subject} di Tab Baru (${examSessions.filter(s => s.examId === exam.id && s.status === 'in_progress').length} sedang ujian)`}
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span>Tab Baru</span>
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled
+                              className="px-2.5 py-1.5 bg-slate-100 text-slate-400 border border-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-not-allowed whitespace-nowrap"
+                              title="Tab Baru hanya dapat dibuka saat ujian sedang berlangsung agar beban server tetap hemat"
+                            >
+                              <Lock className="w-3.5 h-3.5" />
+                              <span>{getExamInactiveLabel(exam, adminNowDate)}</span>
+                            </button>
+                          )}
                           {exam.status === 'draft' && (questions[exam.id]?.length || 0) > 0 && (
                             <button
                               type="button"
@@ -5586,8 +5695,9 @@ export const AdminDashboard: React.FC = () => {
           <ProctorConsole
             initialExamId={
               selectedProctorExamId ||
+              exams.find(e => isExamLiveNow(e, adminNowDate))?.id ||
               ongoingExams[0]?.id ||
-              exams.find(e => e.examDate === getTodayIsoDate() && e.status !== 'draft')?.id ||
+              exams.find(e => e.examDate === getTodayIsoDate(adminNowDate) && e.status !== 'draft')?.id ||
               exams[0]?.id
             }
             onBackToExams={() => setActiveTab('ujian')}

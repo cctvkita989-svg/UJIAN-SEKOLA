@@ -82,3 +82,19 @@ export function getExamTimingStatus(
 
   return 'before_time';
 }
+
+export function isExamLiveNow(exam?: Exam | null, now: Date = new Date()): boolean {
+  if (!exam) return false;
+  const timing = getExamTimingStatus(exam, now);
+  return timing === 'ongoing' || timing === 'ready';
+}
+
+export function getExamInactiveLabel(exam?: Exam | null, now: Date = new Date()): string {
+  if (!exam) return 'Terkunci';
+  const timing = getExamTimingStatus(exam, now);
+  if (timing === 'draft') return 'Masih Draf';
+  if (timing === 'completed' || timing === 'after_time') return 'Ujian Selesai';
+  if (timing === 'before_date' || timing === 'before_time') return 'Belum Mulai';
+  return 'Sedang Berlangsung';
+}
+

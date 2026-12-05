@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import {
   Role,
   User,
@@ -46,9 +46,14 @@ import {
 } from 'firebase/firestore';
 import { offlineStorage } from '../lib/offlineStorage';
 import { isInsideExamApp, notifyKioskExamActive } from '../utils/examAppGuard';
-import { formatExamDateId, getExamTimingStatus, getTodayIsoDate } from '../utils/examSchedule';
+import { formatExamDateId, getExamTimingStatus, getTodayIsoDate, isExamLiveNow } from '../utils/examSchedule';
 import { buildPasDraftExams, buildPasQuestionsMap, buildTrialExamsAndQuestions } from '../data/pasAndTrialPresets';
 import { syncSavedCredentialPassword } from '../utils/savedCredentials';
+
+export interface StaffProctorScope {
+  mode: 'idle' | 'snapshot_today' | 'snapshot_exam' | 'proctor_exam' | 'proctor_all';
+  examId?: string;
+}
 
 interface CBTContextType {
   isAuthenticated: boolean;
@@ -170,6 +175,10 @@ interface CBTContextType {
   publishDraftExamsWithQuestions: () => Promise<{ publishedCount: number; titles: string[] }>;
   hasLoadedAllSessionsHistory: boolean;
   loadAllExamSessionsFromFirestore: () => Promise<{ success: boolean; count: number; message: string }>;
+  staffProctorScope: StaffProctorScope;
+  setStaffProctorScope: (scope: StaffProctorScope) => void;
+  isSessionStreamLive: boolean;
+  refreshTodaySessionsFromFirestore: () => Promise<{ success: boolean; count: number; message: string }>;
 }
 
 export const CBT_STORAGE_VERSION = 'v27_two_trials_pkn_ipa_20261205';
@@ -418,7 +427,22 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [questions, setQuestions] = useState<Record<string, Question[]>>(() => {
     const saved = localStorage.getItem('educbt_questions');
-    return saved ? JSON.parse(saved) : {};
+    if (!saved) return {};
+    try {
+      const parsed: Record<string, Question[]> = JSON.parse(saved);
+      const oldPath = '/assets/questions/mat-ix-q25-kerucut.jpg';
+      const newPath = '/assets/aistudio/Cone_Measurements__Slant_Height_and_Radius_03701969.png';
+      Object.keys(parsed).forEach(eid => {
+        if (Array.isArray(parsed[eid])) {
+          parsed[eid] = parsed[eid].map(q =>
+            q.imageUrl === oldPath ? { ...q, imageUrl: newPath } : q
+          );
+        }
+      });
+      return parsed;
+    } catch {
+      return {};
+    }
   });
 
   const [examSessions, setExamSessions] = useState<ExamSession[]>(() => {
@@ -617,11 +641,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [isAuthenticated, currentUser.id, currentUser.role]);
 
   useEffect(() => {
-    // 1. Try to save full list
-    try {
-      localStorage.setItem('educbt_sessions', JSON.stringify(examSessions));
-    } catch (e) {
-      console.warn('Storage quota for total sessions exceeded; saving student sessions individually');
+    // 1. Try to save full list (skip overwriting full local cache when viewing a single scoped proctor exam tab)
+    if (currentUser.role === 'siswa' || staffProctorScopeRef.current.mode !== 'proctor_exam') {
+      try {
+        localStorage.setItem('educbt_sessions', JSON.stringify(examSessions));
+      } catch (e) {
+        console.warn('Storage quota for total sessions exceeded; saving student sessions individually');
+      }
     }
 
     // Only persist individual offline fail-safes on the student's own device
@@ -766,7 +792,46 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const hasDoneInitialProgressSyncRef = useRef<Record<string, boolean>>({});
   const questionSyncTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
+  const fetchedSessionSnapshotsRef = useRef<Map<string, number>>(new Map());
+
   const [hasLoadedAllSessionsHistory, setHasLoadedAllSessionsHistory] = useState(false);
+  const [isSessionStreamLive, setIsSessionStreamLive] = useState(false);
+  const [staffClockTick, setStaffClockTick] = useState<number>(() => Math.floor(Date.now() / 30000));
+  const [staffProctorScope, setStaffProctorScopeState] = useState<StaffProctorScope>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('tab') === 'konsol_proktor') {
+          const examId = params.get('examId') || '';
+          if (examId && examId !== 'ALL') {
+            return { mode: 'proctor_exam', examId };
+          }
+          return { mode: 'proctor_all' };
+        }
+      } catch {}
+    }
+    return { mode: 'snapshot_today' };
+  });
+
+  const staffProctorScopeRef = useRef<StaffProctorScope>(staffProctorScope);
+  staffProctorScopeRef.current = staffProctorScope;
+
+  const setStaffProctorScope = useCallback((next: StaffProctorScope) => {
+    setStaffProctorScopeState(prev => {
+      if (prev.mode === next.mode && (prev.examId || '') === (next.examId || '')) {
+        return prev;
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || currentUser.role === 'siswa') return;
+    const id = setInterval(() => {
+      setStaffClockTick(Math.floor(Date.now() / 30000));
+    }, 30000);
+    return () => clearInterval(id);
+  }, [isAuthenticated, currentUser.role]);
 
   // Firestore Sync Helpers for Multi-Device Real-Time Exam
   const syncSessionToFirestore = async (session: ExamSession): Promise<boolean> => {
@@ -828,6 +893,53 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
     }
   };
+
+  const refreshTodaySessionsFromFirestore = useCallback(async (): Promise<{
+    success: boolean;
+    count: number;
+    message: string;
+  }> => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return {
+        success: false,
+        count: 0,
+        message: 'Perangkat sedang offline.',
+      };
+    }
+    const todayIso = getTodayIsoDate();
+    try {
+      const snap = await getDocs(query(collection(db, 'examSessions'), where('examDate', '==', todayIso)));
+      fetchedSessionSnapshotsRef.current.set(`snapshot_today:${todayIso}`, Date.now());
+      setExamSessions(prev => {
+        const map = new Map<string, ExamSession>();
+        prev.forEach(s => {
+          if (s.examDate && s.examDate !== todayIso) {
+            map.set(s.id, s);
+          }
+        });
+        snap.docs.forEach(d => {
+          const rawRemote = d.data() as ExamSession;
+          const remoteSession: ExamSession = { ...rawRemote, id: rawRemote.id || d.id };
+          if (remoteSession.status !== 'not_started') {
+            map.set(remoteSession.id, remoteSession);
+          }
+        });
+        return Array.from(map.values());
+      });
+      return {
+        success: true,
+        count: snap.docs.length,
+        message: `Data hari ini berhasil disegarkan (${snap.docs.length} sesi).`,
+      };
+    } catch (e) {
+      console.warn('[Firestore] Refresh today examSessions error:', e);
+      return {
+        success: false,
+        count: 0,
+        message: 'Gagal menyegarkan data sesi hari ini.',
+      };
+    }
+  }, []);
 
   const loadExamQuestionsFromFirestore = async (examId: string, forceRefresh = false) => {
     if (!examId || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
@@ -1081,7 +1193,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Real-time Firestore Listeners (Quota-Optimized: active only when signed in, student-scoped sessions)
+  // Core Real-time Firestore Listeners: exams & broadcasts (lightweight metadata)
   useEffect(() => {
     if (!isAuthenticated) return;
 
@@ -1134,66 +1246,6 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }, createStreamErrorHandler('exams'));
 
-      // Sync exam questions bundles:
-      // Staff (admin/guru) subscribe in real time; Students fetch ONLY their active ongoing exam bundle on demand (1 read/exam)
-      const unsubQuestions =
-        currentUser.role !== 'siswa'
-          ? onSnapshot(collection(db, 'examQuestions'), snap => {
-              setIsOnline(true);
-              const changes = snap.docChanges();
-              if (changes.length > 0) {
-                setQuestions(prev => {
-                  const next = { ...prev };
-                  changes.forEach(change => {
-                    if (change.type === 'removed') {
-                      delete next[change.doc.id];
-                    } else {
-                      const data = change.doc.data() as { examId?: string; questions?: Question[] };
-                      const targetExamId = data.examId || change.doc.id;
-                      if (Array.isArray(data.questions)) {
-                        next[targetExamId] = data.questions;
-                      }
-                    }
-                  });
-                  return next;
-                });
-              }
-            }, createStreamErrorHandler('examQuestions'))
-          : () => {};
-
-      // Staff (admin/guru) subscribe ONLY to today's examSessions during live proctoring (keeps daily reads flat across Days 1–5);
-      // Students subscribe ONLY to today's max 2 session docs in the dedicated effect below.
-      const unsubSessions =
-        currentUser.role !== 'siswa'
-          ? onSnapshot(
-              query(collection(db, 'examSessions'), where('examDate', '==', todayIso)),
-              snap => {
-                setIsOnline(true);
-                setExamSessions(prev => {
-                  const map = new Map<string, ExamSession>();
-                  // Keep only non-today historical sessions; today's live sessions come authoritatively from Firestore
-                  prev.forEach(s => {
-                    if (s.examDate && s.examDate !== todayIso) {
-                      map.set(s.id, s);
-                    }
-                  });
-                  snap.docs.forEach(d => {
-                    const rawRemote = d.data() as ExamSession;
-                    const remoteSession: ExamSession = {
-                      ...rawRemote,
-                      id: rawRemote.id || d.id,
-                    };
-                    if (remoteSession.status !== 'not_started') {
-                      map.set(remoteSession.id, remoteSession);
-                    }
-                  });
-                  return Array.from(map.values());
-                });
-              },
-              createStreamErrorHandler('examSessions')
-            )
-          : () => {};
-
       const unsubBroadcasts = onSnapshot(query(collection(db, 'broadcasts'), limit(15)), snap => {
         setIsOnline(true);
         const changes = snap.docChanges();
@@ -1216,14 +1268,242 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       return () => {
         unsubExams();
-        unsubQuestions();
-        unsubSessions();
         unsubBroadcasts();
       };
     } catch (e) {
       console.warn('[Firestore] Subscriptions setup note:', e);
     }
   }, [isAuthenticated, currentUser.id, currentUser.role]);
+
+  // Staff examQuestions listener: skip subscribing in dedicated single-exam Live Proctor tabs (saves 18+ reads/tab)
+  const shouldSubscribeStaffQuestions =
+    isAuthenticated &&
+    currentUser.role !== 'siswa' &&
+    staffProctorScope.mode !== 'proctor_exam';
+
+  useEffect(() => {
+    if (!shouldSubscribeStaffQuestions) return;
+    try {
+      const unsubQuestions = onSnapshot(
+        collection(db, 'examQuestions'),
+        snap => {
+          setIsOnline(true);
+          const changes = snap.docChanges();
+          if (changes.length > 0) {
+            setQuestions(prev => {
+              const next = { ...prev };
+              changes.forEach(change => {
+                if (change.type === 'removed') {
+                  delete next[change.doc.id];
+                } else {
+                  const data = change.doc.data() as { examId?: string; questions?: Question[] };
+                  const targetExamId = data.examId || change.doc.id;
+                  if (Array.isArray(data.questions)) {
+                    next[targetExamId] = data.questions;
+                  }
+                }
+              });
+              return next;
+            });
+          }
+        },
+        error => {
+          if (error?.code === 'permission-denied') {
+            handleFirestoreError(error, OperationType.LIST, 'examQuestions');
+          }
+          console.warn('[Firestore] Stream transport interrupted on examQuestions (auto-reconnecting):', error?.message || error);
+          if ((typeof navigator !== 'undefined' && !navigator.onLine) || error?.code === 'unavailable') {
+            setIsOnline(false);
+          }
+        }
+      );
+      return () => unsubQuestions();
+    } catch (e) {
+      console.warn('[Firestore] Questions subscription note:', e);
+    }
+  }, [shouldSubscribeStaffQuestions]);
+
+  // Resolve Staff examSessions plan so only ACTIVE ongoing exams open a real-time WatchStream (and scoped per-examId!)
+  const resolvedStaffSessionPlan = (() => {
+    if (!isAuthenticated || currentUser.role === 'siswa') return 'none';
+    const now = new Date(staffClockTick * 30000);
+    const todayIso = getTodayIsoDate(now);
+
+    if (staffProctorScope.mode === 'idle') return 'idle';
+
+    if (staffProctorScope.mode === 'snapshot_today') {
+      return `snapshot_today:${todayIso}`;
+    }
+
+    if (staffProctorScope.mode === 'snapshot_exam') {
+      return staffProctorScope.examId ? `snapshot_exam:${staffProctorScope.examId}` : 'idle';
+    }
+
+    if (staffProctorScope.mode === 'proctor_exam') {
+      const targetId = staffProctorScope.examId;
+      if (!targetId) return 'idle';
+      const targetExam = exams.find(e => e.id === targetId);
+      if (!targetExam) return 'idle';
+      if (isExamLiveNow(targetExam, now)) {
+        return `live_exam:${targetExam.id}`;
+      }
+      const timing = getExamTimingStatus(targetExam, now);
+      if (timing === 'completed' || timing === 'after_time') {
+        return `snapshot_exam:${targetExam.id}`;
+      }
+      return 'idle';
+    }
+
+    if (staffProctorScope.mode === 'proctor_all') {
+      const hasAnyLiveExam = exams.some(e => isExamLiveNow(e, now));
+      if (hasAnyLiveExam) {
+        return `live_today:${todayIso}`;
+      }
+      return exams.length > 0 ? `snapshot_today:${todayIso}` : 'idle';
+    }
+
+    return 'idle';
+  })();
+
+  // Staff examSessions scoped subscription / one-time snapshot (cuts multi-tab & non-live real-time reads dramatically)
+  useEffect(() => {
+    if (!isAuthenticated || currentUser.role === 'siswa') {
+      setIsSessionStreamLive(false);
+      return;
+    }
+
+    if (resolvedStaffSessionPlan === 'none' || resolvedStaffSessionPlan === 'idle') {
+      setIsSessionStreamLive(false);
+      return;
+    }
+
+    const [planType, planTarget] = resolvedStaffSessionPlan.split(':');
+    let cancelled = false;
+
+    const handleSessionError = (error: any) => {
+      if (error?.code === 'permission-denied') {
+        handleFirestoreError(error, OperationType.LIST, 'examSessions');
+      }
+      console.warn('[Firestore] Stream transport interrupted on examSessions (auto-reconnecting):', error?.message || error);
+      if ((typeof navigator !== 'undefined' && !navigator.onLine) || error?.code === 'unavailable') {
+        setIsOnline(false);
+      }
+    };
+
+    if (planType === 'live_exam' && planTarget) {
+      setIsSessionStreamLive(true);
+      const unsub = onSnapshot(
+        query(collection(db, 'examSessions'), where('examId', '==', planTarget)),
+        snap => {
+          setIsOnline(true);
+          setExamSessions(prev => {
+            const map = new Map<string, ExamSession>();
+            prev.forEach(s => {
+              if (s.examId !== planTarget) {
+                map.set(s.id, s);
+              }
+            });
+            snap.docs.forEach(d => {
+              const rawRemote = d.data() as ExamSession;
+              const remoteSession: ExamSession = {
+                ...rawRemote,
+                id: rawRemote.id || d.id,
+              };
+              if (remoteSession.status !== 'not_started') {
+                map.set(remoteSession.id, remoteSession);
+              }
+            });
+            return Array.from(map.values());
+          });
+        },
+        handleSessionError
+      );
+      return () => unsub();
+    }
+
+    if (planType === 'live_today' && planTarget) {
+      setIsSessionStreamLive(true);
+      const unsub = onSnapshot(
+        query(collection(db, 'examSessions'), where('examDate', '==', planTarget)),
+        snap => {
+          setIsOnline(true);
+          setExamSessions(prev => {
+            const map = new Map<string, ExamSession>();
+            prev.forEach(s => {
+              if (s.examDate && s.examDate !== planTarget) {
+                map.set(s.id, s);
+              }
+            });
+            snap.docs.forEach(d => {
+              const rawRemote = d.data() as ExamSession;
+              const remoteSession: ExamSession = {
+                ...rawRemote,
+                id: rawRemote.id || d.id,
+              };
+              if (remoteSession.status !== 'not_started') {
+                map.set(remoteSession.id, remoteSession);
+              }
+            });
+            return Array.from(map.values());
+          });
+        },
+        handleSessionError
+      );
+      return () => unsub();
+    }
+
+    // One-time snapshot mode (no continuous WatchStream kept open)
+    setIsSessionStreamLive(false);
+    const lastSnapshotAt = fetchedSessionSnapshotsRef.current.get(resolvedStaffSessionPlan) || 0;
+    if (Date.now() - lastSnapshotAt < 60000) {
+      return;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return;
+    }
+
+    fetchedSessionSnapshotsRef.current.set(resolvedStaffSessionPlan, Date.now());
+    const q =
+      planType === 'snapshot_exam' && planTarget
+        ? query(collection(db, 'examSessions'), where('examId', '==', planTarget))
+        : query(collection(db, 'examSessions'), where('examDate', '==', planTarget));
+
+    getDocs(q)
+      .then(snap => {
+        if (cancelled) return;
+        setIsOnline(true);
+        setExamSessions(prev => {
+          const map = new Map<string, ExamSession>();
+          prev.forEach(s => {
+            if (planType === 'snapshot_exam') {
+              if (s.examId !== planTarget) map.set(s.id, s);
+            } else if (s.examDate && s.examDate !== planTarget) {
+              map.set(s.id, s);
+            }
+          });
+          snap.docs.forEach(d => {
+            const rawRemote = d.data() as ExamSession;
+            const remoteSession: ExamSession = {
+              ...rawRemote,
+              id: rawRemote.id || d.id,
+            };
+            if (remoteSession.status !== 'not_started') {
+              map.set(remoteSession.id, remoteSession);
+            }
+          });
+          return Array.from(map.values());
+        });
+      })
+      .catch(err => {
+        if (!cancelled) {
+          console.warn('[Firestore] Snapshot examSessions note:', err?.message || err);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, currentUser.id, currentUser.role, resolvedStaffSessionPlan]);
 
   // Stable key for today's max 2 student exams so session listeners never re-subscribe on token toggles
   const todayStudentExamIdsKey =
@@ -2421,13 +2701,15 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!isAuthenticated || currentUser.role !== 'admin') return;
     let needsPresetSeed = false;
     let needsSimulasiLogReset = false;
+    let needsMatIxQ25ImageFix = false;
     try {
       needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v21') !== 'true';
       needsSimulasiLogReset = localStorage.getItem('educbt_simulasi_log_reset_20261202') !== 'true';
+      needsMatIxQ25ImageFix = localStorage.getItem('educbt_fix_mat_ix_q25_img_v1') !== 'true';
     } catch {
       return;
     }
-    if (!needsPresetSeed && !needsSimulasiLogReset) return;
+    if (!needsPresetSeed && !needsSimulasiLogReset && !needsMatIxQ25ImageFix) return;
 
     const timer = setTimeout(async () => {
       try {
@@ -2437,6 +2719,50 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsSimulasiLogReset) {
           await runOneTimeSimulasiLogReset();
+        }
+        if (needsMatIxQ25ImageFix) {
+          const targetExamId = 'pas-draft-h2-mat-ix';
+          const newImgUrl = '/assets/aistudio/Cone_Measurements__Slant_Height_and_Radius_03701969.png';
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          let updatedRemote = false;
+
+          if (isOnlineNow) {
+            const snap = await getDoc(doc(db, 'examQuestions', targetExamId));
+            if (snap.exists()) {
+              const data = snap.data() as { questions?: Question[] };
+              if (Array.isArray(data.questions)) {
+                const patched = data.questions.map(q =>
+                  q.number === 25 || q.imageUrl === '/assets/questions/mat-ix-q25-kerucut.jpg'
+                    ? { ...q, imageUrl: newImgUrl }
+                    : q
+                );
+                await setDoc(
+                  doc(db, 'examQuestions', targetExamId),
+                  {
+                    examId: targetExamId,
+                    questions: patched,
+                    updatedAt: new Date().toISOString(),
+                  },
+                  { merge: true }
+                );
+                setQuestions(prev => ({ ...prev, [targetExamId]: patched }));
+                updatedRemote = true;
+              }
+            }
+          }
+
+          if (!updatedRemote && questionsRef.current[targetExamId]) {
+            const patchedLocal = questionsRef.current[targetExamId].map(q =>
+              q.number === 25 || q.imageUrl === '/assets/questions/mat-ix-q25-kerucut.jpg'
+                ? { ...q, imageUrl: newImgUrl }
+                : q
+            );
+            setQuestions(prev => ({ ...prev, [targetExamId]: patchedLocal }));
+          }
+
+          if (isOnlineNow || updatedRemote) {
+            localStorage.setItem('educbt_fix_mat_ix_q25_img_v1', 'true');
+          }
         }
       } catch {
         // Ignore transient offline startup note
@@ -3688,6 +4014,10 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         publishDraftExamsWithQuestions,
         hasLoadedAllSessionsHistory,
         loadAllExamSessionsFromFirestore,
+        staffProctorScope,
+        setStaffProctorScope,
+        isSessionStreamLive,
+        refreshTodaySessionsFromFirestore,
         theme,
         setTheme,
       }}

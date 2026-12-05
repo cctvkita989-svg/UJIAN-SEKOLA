@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCBT } from '../../context/CBTContext';
 import {
   BookOpen,
@@ -31,6 +31,7 @@ export const GuruDashboard: React.FC = () => {
     resetStudentSession,
     unlockStudent,
     deleteExam,
+    setStaffProctorScope,
   } = useCBT();
 
   const [activeTab, setActiveTab] = useState<'bank' | 'proctor' | 'analysis' | 'discipline'>('bank');
@@ -57,6 +58,25 @@ export const GuruDashboard: React.FC = () => {
 
   const currentExam = exams.find(e => e.id === selectedExamId) || teacherExams[0] || exams[0];
   const currentQuestions = currentExam ? questions[currentExam.id] || [] : [];
+
+  useEffect(() => {
+    if (currentUser.role !== 'guru') return;
+    if (activeTab === 'proctor') {
+      setStaffProctorScope(
+        currentExam?.id
+          ? { mode: 'proctor_exam', examId: currentExam.id }
+          : { mode: 'idle' }
+      );
+    } else if (activeTab === 'analysis') {
+      setStaffProctorScope(
+        currentExam?.id
+          ? { mode: 'snapshot_exam', examId: currentExam.id }
+          : { mode: 'idle' }
+      );
+    } else {
+      setStaffProctorScope({ mode: 'idle' });
+    }
+  }, [activeTab, currentExam?.id, currentUser.role, setStaffProctorScope]);
 
   // Proctoring stats for current exam
   const sessionsForCurrentExam = currentExam

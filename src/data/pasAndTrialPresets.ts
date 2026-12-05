@@ -3036,7 +3036,7 @@ export function buildPasQuestionsMap(): Record<string, Question[]> {
         'A',
         'Volume kerucut dengan r = 7 cm dan tinggi 24 cm adalah 1/3 × (22/7) × 7² × 24 = 1.232 cm³.',
         4,
-        '/assets/questions/mat-ix-q25-kerucut.jpg'
+        '/assets/aistudio/Cone_Measurements__Slant_Height_and_Radius_03701969.png'
       ),
       makePg(
         matIxId,

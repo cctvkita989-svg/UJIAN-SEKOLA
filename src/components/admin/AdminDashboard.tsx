@@ -364,7 +364,7 @@ export const AdminDashboard: React.FC = () => {
   const [deployUrlInput, setDeployUrlInput] = useState(() =>
     typeof window !== 'undefined' && window.location.hostname.includes('vercel.app')
       ? window.location.origin
-      : 'https://ujian-sekola.vercel.app'
+      : 'https://ujian-sekolah.vercel.app'
   );
   const [downloadingZipPath, setDownloadingZipPath] = useState<string | null>(null);
   const [zipDownloadError, setZipDownloadError] = useState<string | null>(null);
@@ -6247,7 +6247,7 @@ export const AdminDashboard: React.FC = () => {
                         type="url"
                         value={deployUrlInput}
                         onChange={e => setDeployUrlInput(e.target.value)}
-                        placeholder="https://ujian-sekola.vercel.app"
+                        placeholder="https://ujian-sekolah.vercel.app"
                         className="flex-1 px-3 py-2 text-xs font-mono bg-white border border-indigo-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500"
                       />
                       <button
@@ -6313,7 +6313,7 @@ export const AdminDashboard: React.FC = () => {
                           <strong>Opsi A — APK Kiosk Sekolah (Auto Pinning + Anti-Screenshot):</strong> Unduh proyek Android Kiosk siap build (memakai <code className="font-mono bg-slate-100 px-1 rounded">startLockTask</code> pinning, kembali ke layar kunci bila dilepas, blokir screenshot <code className="font-mono bg-slate-100 px-1 rounded">FLAG_SECURE</code>, anti-copas, PIN keluar <code className="font-mono bg-slate-100 px-1 rounded">123456</code>). Upload ke GitHub baru → otomatis jadi file <code className="font-mono bg-slate-100 px-1 rounded">.apk</code> di tab <em>Actions</em>.
                         </li>
                         <li>
-                          <strong>Opsi B — Exambro Play Store:</strong> Instal <em>Exambro</em> gratis di Play Store dan masukkan URL <code className="font-mono bg-slate-100 px-1 rounded">ujian-sekola.vercel.app</code>.
+                          <strong>Opsi B — Exambro Play Store:</strong> Instal <em>Exambro</em> gratis di Play Store dan masukkan URL <code className="font-mono bg-slate-100 px-1 rounded">ujian-sekolah.vercel.app</code>.
                         </li>
                         <li>
                           <strong>Opsi C — APK TWA (PWABuilder):</strong> Gunakan <strong>pwabuilder.com</strong> + file <code className="font-mono bg-slate-100 px-1 rounded">assetlinks.json</code> (sudah terpasang).

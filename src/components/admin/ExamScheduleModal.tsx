@@ -229,7 +229,16 @@ export const ExamScheduleModal: React.FC<ExamScheduleModalProps> = ({
       if (examToEdit.roomProctors && examToEdit.roomProctors.length > 0) {
         setProctorAssignmentMode('acak_ruang');
         setRoomProctors(examToEdit.roomProctors);
-        setSingleProctorName(examToEdit.guruPengawas || teachers[1]?.name || 'Admin CBT');
+        const firstProctor = examToEdit.roomProctors[0]?.proctorName || '';
+        const hasSpecificMain =
+          examToEdit.guruPengawas &&
+          !examToEdit.guruPengawas.includes('Sesuai Roster') &&
+          !examToEdit.guruPengawas.includes('Terjadwal');
+        setSingleProctorName(
+          hasSpecificMain
+            ? examToEdit.guruPengawas!
+            : firstProctor || teachers[1]?.name || teachers[0]?.name || 'Admin CBT'
+        );
       } else {
         setProctorAssignmentMode('pengawas_tunggal');
         setSingleProctorName(examToEdit.guruPengawas || teachers[1]?.name || teachers[0]?.name || 'Admin CBT');
@@ -713,33 +722,50 @@ export const ExamScheduleModal: React.FC<ExamScheduleModalProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
-                    {roomProctors.map((item, idx) => (
-                      <div
-                        key={idx}
-                        className="p-2 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between gap-2 text-xs"
-                      >
-                        <span className="font-semibold text-slate-700 shrink-0 text-[11px]">
-                          {item.room}
-                        </span>
-                        <select
-                          value={item.proctorName}
-                          onChange={e => {
-                            const newProctor = e.target.value;
-                            setRoomProctors(prev =>
-                              prev.map((r, i) => (i === idx ? { ...r, proctorName: newProctor } : r))
-                            );
-                          }}
-                          className="px-2 py-1 text-[11px] border border-slate-300 rounded bg-white text-slate-800 font-medium outline-none truncate max-w-[150px]"
+                    {roomProctors.map((item, idx) => {
+                      const codeMatch = item.proctorName.match(/\(Kode\s*\d+\)/i);
+                      const cleanProctorName = item.proctorName.replace(/\s*\(Kode\s*\d+\)\s*$/i, '').trim();
+                      const hasMatchingTeacher =
+                        cleanProctorName === 'Admin CBT' ||
+                        teachers.some(t => t.name === cleanProctorName);
+                      return (
+                        <div
+                          key={idx}
+                          className="p-2 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between gap-2 text-xs"
                         >
-                          {teachers.map(t => (
-                            <option key={t.id} value={t.name}>
-                              {t.name}
-                            </option>
-                          ))}
-                          <option value="Admin CBT">Admin CBT</option>
-                        </select>
-                      </div>
-                    ))}
+                          <div className="min-w-0 shrink-0">
+                            <span className="font-semibold text-slate-700 text-[11px]">
+                              {item.room}
+                            </span>
+                            {codeMatch && (
+                              <span className="ml-1 text-[10px] font-mono font-bold text-emerald-700">
+                                {codeMatch[0]}
+                              </span>
+                            )}
+                          </div>
+                          <select
+                            value={cleanProctorName}
+                            onChange={e => {
+                              const newProctor = e.target.value;
+                              setRoomProctors(prev =>
+                                prev.map((r, i) => (i === idx ? { ...r, proctorName: newProctor } : r))
+                              );
+                            }}
+                            className="px-2 py-1 text-[11px] border border-slate-300 rounded bg-white text-slate-800 font-medium outline-none truncate max-w-[165px]"
+                          >
+                            {!hasMatchingTeacher && cleanProctorName && (
+                              <option value={cleanProctorName}>{cleanProctorName}</option>
+                            )}
+                            {teachers.map(t => (
+                              <option key={t.id} value={t.name}>
+                                {t.name}
+                              </option>
+                            ))}
+                            <option value="Admin CBT">Admin CBT</option>
+                          </select>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               ) : (

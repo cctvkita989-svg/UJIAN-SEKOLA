@@ -228,6 +228,7 @@ export const AdminDashboard: React.FC = () => {
   const [isExamScheduleModalOpen, setIsExamScheduleModalOpen] = useState(false);
   const [editingExamSchedule, setEditingExamSchedule] = useState<Exam | null>(null);
   const [isImportBulkOpen, setIsImportBulkOpen] = useState(false);
+  const [expandedProctorExamIds, setExpandedProctorExamIds] = useState<Record<string, boolean>>({});
   const [selectedProctorExamId, setSelectedProctorExamId] = useState<string>(() => {
     if (typeof window !== 'undefined' && currentUser.role === 'admin') {
       const params = new URLSearchParams(window.location.search);
@@ -2833,15 +2834,51 @@ export const AdminDashboard: React.FC = () => {
                         <span className="flex items-center gap-1 text-slate-600">
                           <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
                           <span className="font-semibold text-slate-700">Pengawas:</span>{' '}
-                          {exam.roomProctors && exam.roomProctors.length > 0
-                            ? `${exam.roomProctors.length} Pengawas Acak (per Ruang)`
-                            : (exam.guruPengawas || 'Pengawas Ruang Terjadwal')}
+                          {exam.roomProctors && exam.roomProctors.length > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedProctorExamIds(prev => ({
+                                  ...prev,
+                                  [exam.id]: !prev[exam.id],
+                                }))
+                              }
+                              className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-semibold underline decoration-dotted underline-offset-2 cursor-pointer"
+                              title="Klik untuk melihat daftar pengawas resmi per ruang kelas"
+                            >
+                              <span>{exam.roomProctors.length} Pengawas Ruang</span>
+                              <ChevronDown
+                                className={`w-3 h-3 transition-transform ${
+                                  expandedProctorExamIds[exam.id] ? 'rotate-180' : ''
+                                }`}
+                              />
+                            </button>
+                          ) : (
+                            exam.guruPengawas || 'Pengawas Ruang Terjadwal'
+                          )}
                         </span>
                         <span className="flex items-center gap-1">
                           <Layers className="w-3.5 h-3.5 text-slate-400" />
                           {questions[exam.id]?.length || exam.totalQuestions} Soal PG
                         </span>
                       </div>
+                      {expandedProctorExamIds[exam.id] && exam.roomProctors && exam.roomProctors.length > 0 && (
+                        <div className="mt-2 p-2.5 bg-emerald-50/70 border border-emerald-200/80 rounded-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5 text-[11px]">
+                          {exam.roomProctors.map((rp, rIdx) => (
+                            <div
+                              key={rIdx}
+                              className="px-2 py-1 bg-white border border-emerald-100 rounded flex items-center justify-between gap-1.5"
+                            >
+                              <span className="font-bold text-slate-700 shrink-0">
+                                {rp.room.replace('Ruang Kelas ', '')}
+                              </span>
+                              <span className="text-emerald-900 font-medium truncate" title={rp.proctorName}>
+                                {rp.proctorName}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
 

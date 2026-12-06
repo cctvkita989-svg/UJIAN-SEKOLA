@@ -184,7 +184,7 @@ interface CBTContextType {
   syncOfficialSkMasterData: () => { teachersCount: number; classesCount: number; subjectsCount: number };
 }
 
-export const CBT_STORAGE_VERSION = 'v30_official_sk_teachers_20261206';
+export const CBT_STORAGE_VERSION = 'v31_official_roster_proctors_20261206';
 
 const LEGACY_DUMMY_TEACHER_IDS = new Set([
   'usr-guru-1',
@@ -276,7 +276,8 @@ if (typeof window !== 'undefined') {
         currentVersion === 'v26_trial_pkn_40q_20261205' ||
         currentVersion === 'v27_two_trials_pkn_ipa_20261205' ||
         currentVersion === 'v28_no_simulasi_token_smpn1pandan_20261206' ||
-        currentVersion === 'v29_official_sk_roster_pdf_20261206'
+        currentVersion === 'v29_official_sk_roster_pdf_20261206' ||
+        currentVersion === 'v30_official_sk_teachers_20261206'
       ) {
         // Non-destructive upgrade: reset student attempt caches & purge ALL simulation/past schedules while keeping 834 students, passwords, and PAS exams with token SMPN1PANDAN
         const attemptCacheKeys: string[] = [];
@@ -544,7 +545,45 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [exams, setExams] = useState<Exam[]>(() => {
     const saved = localStorage.getItem('educbt_exams');
-    return saved ? JSON.parse(saved) : [];
+    if (!saved) return [];
+    try {
+      const parsed: Exam[] = JSON.parse(saved);
+      const needsRosterHeal = parsed.some(
+        e =>
+          e.id.startsWith('pas-draft-') &&
+          (LEGACY_DUMMY_TEACHER_REGEX.test(e.teacherName || '') ||
+            LEGACY_DUMMY_TEACHER_REGEX.test(e.guruPengawas || '') ||
+            !Array.isArray(e.roomProctors) ||
+            e.roomProctors.length < 8 ||
+            e.roomProctors.some(
+              rp => LEGACY_DUMMY_TEACHER_REGEX.test(rp.proctorName || '') || !/\(Kode\s*\d+\)/i.test(rp.proctorName || '')
+            ))
+      );
+      if (needsRosterHeal) {
+        const officialDrafts = buildPasDraftExams();
+        const officialMap = new Map(officialDrafts.map(d => [d.id, d]));
+        const healed = parsed.map(e => {
+          const official = officialMap.get(e.id);
+          if (!official) return e;
+          return {
+            ...e,
+            createdByTeacherId: official.createdByTeacherId,
+            teacherName: official.teacherName,
+            subjectTeachers: official.subjectTeachers,
+            guruPengawas: official.guruPengawas,
+            roomProctors: official.roomProctors,
+            token: 'SMPN1PANDAN',
+          };
+        });
+        try {
+          localStorage.setItem('educbt_exams', JSON.stringify(healed));
+        } catch {}
+        return healed;
+      }
+      return parsed;
+    } catch {
+      return [];
+    }
   });
 
   const [questions, setQuestions] = useState<Record<string, Question[]>>(() => {
@@ -2596,12 +2635,21 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               : 'draft';
           const needsDateUpdate = Boolean(preset?.examDate && e.examDate !== preset.examDate);
           const needsStatusUpdate = e.status !== desiredStatus;
+          const needsRosterUpdate = Boolean(
+            preset &&
+              (JSON.stringify(e.roomProctors || []) !== JSON.stringify(preset.roomProctors || []) ||
+                e.guruPengawas !== preset.guruPengawas ||
+                e.teacherName !== preset.teacherName ||
+                JSON.stringify(e.subjectTeachers || []) !== JSON.stringify(preset.subjectTeachers || []) ||
+                e.createdByTeacherId !== preset.createdByTeacherId)
+          );
           return (
             e.token !== 'SMPN1PANDAN' ||
             e.showScoreImmediate !== false ||
             e.publishAnswers === undefined ||
             needsDateUpdate ||
             needsStatusUpdate ||
+            needsRosterUpdate ||
             (e.id === 'pas-draft-h1-ipa-viii' && e.totalQuestions !== 30)
           );
         }
@@ -2631,6 +2679,15 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ? { totalQuestions: 30 }
               : {}),
             ...(preset?.examDate ? { examDate: preset.examDate } : {}),
+            ...(preset
+              ? {
+                  createdByTeacherId: preset.createdByTeacherId,
+                  teacherName: preset.teacherName,
+                  subjectTeachers: preset.subjectTeachers,
+                  guruPengawas: preset.guruPengawas,
+                  roomProctors: preset.roomProctors,
+                }
+              : {}),
             token: 'SMPN1PANDAN',
             status: desiredStatus,
             showScoreImmediate: false,
@@ -2805,12 +2862,14 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let needsMatIxQ25ImageFix = false;
     let needsSimulasiPurgeAndTokenSync = false;
     let needsOfficialPdfSync = false;
+    let needsOfficialRosterSync = false;
     try {
       needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v21') !== 'true';
       needsSimulasiLogReset = localStorage.getItem('educbt_simulasi_log_reset_20261202') !== 'true';
       needsMatIxQ25ImageFix = localStorage.getItem('educbt_fix_mat_ix_q25_img_v1') !== 'true';
       needsSimulasiPurgeAndTokenSync = localStorage.getItem('educbt_cleanup_simulasi_token_20261206') !== 'true';
       needsOfficialPdfSync = localStorage.getItem('educbt_sync_official_pdf_20261206') !== 'true';
+      needsOfficialRosterSync = localStorage.getItem('educbt_sync_official_roster_v2_20261206') !== 'true';
     } catch {
       return;
     }
@@ -2819,7 +2878,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       !needsSimulasiLogReset &&
       !needsMatIxQ25ImageFix &&
       !needsSimulasiPurgeAndTokenSync &&
-      !needsOfficialPdfSync
+      !needsOfficialPdfSync &&
+      !needsOfficialRosterSync
     ) {
       return;
     }
@@ -3122,6 +3182,95 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           } else if (alreadyDoneInCloud) {
             localStorage.setItem('educbt_sync_official_pdf_20261206', 'true');
+          }
+        }
+        if (needsOfficialRosterSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'sync_official_roster_v2_20261206');
+          let alreadyDoneInCloud = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch {
+              // Ignore transient check failure
+            }
+          }
+
+          const officialPasDrafts = buildPasDraftExams();
+          const officialPasQuestionsMap = buildPasQuestionsMap();
+          const officialMap = new Map(officialPasDrafts.map(d => [d.id, d]));
+
+          // Ensure local React state immediately reflects official 24-room x 10-slot proctor roster & SK subject teachers
+          setExams(prev => {
+            const existingMap = new Map(prev.map(e => [e.id, e]));
+            const nonOfficial = prev.filter(e => !officialMap.has(e.id));
+            const mergedOfficial = officialPasDrafts.map(d => {
+              const existing = existingMap.get(d.id);
+              const qCount = officialPasQuestionsMap[d.id]?.length || d.totalQuestions;
+              return {
+                ...(existing || d),
+                ...d,
+                totalQuestions: Math.max(existing?.totalQuestions || 0, qCount),
+                token: 'SMPN1PANDAN',
+                isTokenActive: existing?.isTokenActive ?? d.isTokenActive,
+                status:
+                  existing?.status === 'ongoing' || existing?.status === 'completed'
+                    ? existing.status
+                    : d.status,
+              };
+            });
+            return [...mergedOfficial, ...nonOfficial];
+          });
+
+          if (!alreadyDoneInCloud && isOnlineNow) {
+            try {
+              const examsSnap = await getDocs(collection(db, 'exams'));
+              const remoteMap = new Map<string, Exam>();
+              examsSnap.docs.forEach(d => {
+                const ed = d.data() as Exam;
+                remoteMap.set(ed.id || d.id, { ...ed, id: ed.id || d.id });
+              });
+
+              const syncedExams = officialPasDrafts.map(d => {
+                const remote = remoteMap.get(d.id);
+                const qCount = officialPasQuestionsMap[d.id]?.length || d.totalQuestions;
+                return {
+                  ...(remote || d),
+                  ...d,
+                  totalQuestions: Math.max(remote?.totalQuestions || 0, qCount),
+                  token: 'SMPN1PANDAN',
+                  isTokenActive: remote?.isTokenActive ?? d.isTokenActive,
+                  status:
+                    remote?.status === 'ongoing' || remote?.status === 'completed'
+                      ? remote.status
+                      : d.status,
+                };
+              });
+
+              for (let i = 0; i < syncedExams.length; i += 400) {
+                const chunk = syncedExams.slice(i, i + 400);
+                const batch = writeBatch(db);
+                chunk.forEach(ex => {
+                  batch.set(doc(db, 'exams', ex.id), JSON.parse(JSON.stringify(ex)), { merge: true });
+                });
+                await batch.commit();
+              }
+
+              await setDoc(markerRef, {
+                done: true,
+                syncedAt: new Date().toISOString(),
+                examsSyncedCount: syncedExams.length,
+              });
+              localStorage.setItem('educbt_sync_official_roster_v2_20261206', 'true');
+            } catch {
+              // Retry silently next session if network drops mid-sync
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_sync_official_roster_v2_20261206', 'true');
           }
         }
       } catch {

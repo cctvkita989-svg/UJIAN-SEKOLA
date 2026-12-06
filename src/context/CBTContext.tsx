@@ -191,7 +191,7 @@ interface CBTContextType {
   syncOfficialSkMasterData: () => { teachersCount: number; classesCount: number; subjectsCount: number };
 }
 
-export const CBT_STORAGE_VERSION = 'v34_official_ips_vii_20261206';
+export const CBT_STORAGE_VERSION = 'v35_activate_pas_tokens_20261206';
 
 const LEGACY_DUMMY_TEACHER_IDS = new Set([
   'usr-guru-1',
@@ -376,7 +376,7 @@ if (typeof window !== 'undefined') {
               ...d,
               totalQuestions: Math.max(d.totalQuestions, qCount),
               token: 'SMPN1PANDAN',
-              isTokenActive: existing?.isTokenActive ?? d.isTokenActive,
+              isTokenActive: true,
               status:
                 existing?.status === 'ongoing' || existing?.status === 'completed'
                   ? existing.status
@@ -2962,6 +2962,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let needsOfficialPdfBatch2Sync = false;
     let needsOfficialPdfBatch3Sync = false;
     let needsOfficialPdfBatch4Sync = false;
+    let needsActivatePasTokensSync = false;
     try {
       needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v21') !== 'true';
       needsSimulasiLogReset = localStorage.getItem('educbt_simulasi_log_reset_20261202') !== 'true';
@@ -2972,6 +2973,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsOfficialPdfBatch2Sync = localStorage.getItem('educbt_sync_official_pdf_batch2_20261206') !== 'true';
       needsOfficialPdfBatch3Sync = localStorage.getItem('educbt_sync_official_pdf_batch3_20261206') !== 'true';
       needsOfficialPdfBatch4Sync = localStorage.getItem('educbt_sync_official_pdf_batch4_20261206') !== 'true';
+      needsActivatePasTokensSync = localStorage.getItem('educbt_activate_all_pas_tokens_20261206') !== 'true';
     } catch {
       return;
     }
@@ -2984,7 +2986,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       !needsOfficialRosterSync &&
       !needsOfficialPdfBatch2Sync &&
       !needsOfficialPdfBatch3Sync &&
-      !needsOfficialPdfBatch4Sync
+      !needsOfficialPdfBatch4Sync &&
+      !needsActivatePasTokensSync
     ) {
       return;
     }
@@ -3651,6 +3654,61 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             } else if (alreadyDoneInCloud) {
               localStorage.setItem('educbt_sync_official_pdf_batch4_20261206', 'true');
             }
+          }
+        }
+        if (needsActivatePasTokensSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'activate_all_pas_tokens_20261206');
+          let alreadyDoneInCloud = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch {
+              // Ignore transient check failure
+            }
+          }
+
+          const officialPasDrafts = buildPasDraftExams();
+          const officialPasIds = new Set(officialPasDrafts.map(d => d.id));
+
+          setExams(prev =>
+            prev.map(e =>
+              officialPasIds.has(e.id) || e.id.startsWith('pas-draft-')
+                ? { ...e, isTokenActive: true, token: 'SMPN1PANDAN' }
+                : e
+            )
+          );
+
+          if (!alreadyDoneInCloud && isOnlineNow) {
+            try {
+              const nowIso = new Date().toISOString();
+              const batch = writeBatch(db);
+              officialPasDrafts.forEach(d => {
+                batch.set(
+                  doc(db, 'exams', d.id),
+                  {
+                    isTokenActive: true,
+                    token: 'SMPN1PANDAN',
+                  },
+                  { merge: true }
+                );
+              });
+              batch.set(markerRef, {
+                done: true,
+                activatedAt: nowIso,
+                totalActivatedExams: officialPasDrafts.length,
+              });
+              await batch.commit();
+              localStorage.setItem('educbt_activate_all_pas_tokens_20261206', 'true');
+            } catch {
+              // Retry silently next session if network drops mid-sync
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_activate_all_pas_tokens_20261206', 'true');
           }
         }
       } catch {

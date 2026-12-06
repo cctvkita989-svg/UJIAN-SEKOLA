@@ -225,7 +225,7 @@ export function buildPasDraftExams(): Exam[] {
         durationMinutes: 90,
         totalQuestions: questionCount || bp.totalQuestions,
         token: 'SMPN1PANDAN',
-        isTokenActive: false,
+        isTokenActive: true,
         dayLabel: bp.dayLabel,
         examDate: bp.examDate,
         startTime: bp.startTime,

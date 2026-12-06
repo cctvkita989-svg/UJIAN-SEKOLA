@@ -36,8 +36,16 @@ export const GuruDashboard: React.FC = () => {
   } = useCBT();
 
   const [activeTab, setActiveTab] = useState<'bank' | 'proctor' | 'analysis' | 'discipline'>('bank');
+  const isAssignedToTeacher = (exam: typeof exams[number]) =>
+    currentUser.role === 'admin' ||
+    exam.createdByTeacherId === currentUser.id ||
+    (Array.isArray(exam.subjectTeachers) &&
+      exam.subjectTeachers.some(
+        t => t.toLowerCase().trim() === currentUser.name.toLowerCase().trim()
+      ));
+
   const [selectedExamId, setSelectedExamId] = useState<string>(
-    exams.find(e => e.createdByTeacherId === currentUser.id)?.id || exams[0]?.id || ''
+    exams.find(isAssignedToTeacher)?.id || exams[0]?.id || ''
   );
 
   const [isQuestionEditorOpen, setIsQuestionEditorOpen] = useState(false);
@@ -54,9 +62,7 @@ export const GuruDashboard: React.FC = () => {
   );
 
   // Filter exams for this teacher (or all exams if admin/demo)
-  const teacherExams = exams.filter(
-    e => e.createdByTeacherId === currentUser.id || currentUser.role === 'admin'
-  );
+  const teacherExams = exams.filter(isAssignedToTeacher);
 
   const currentExam = exams.find(e => e.id === selectedExamId) || teacherExams[0] || exams[0];
   const currentQuestions = currentExam ? questions[currentExam.id] || [] : [];

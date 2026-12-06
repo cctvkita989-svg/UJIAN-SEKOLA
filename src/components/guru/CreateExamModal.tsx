@@ -35,7 +35,7 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({ isOpen, onClos
       gradeLevel,
       durationMinutes,
       totalQuestions: 0,
-      token: Math.random().toString(36).substring(2, 8).toUpperCase(),
+      token: 'SMPN1PANDAN',
       isTokenActive: true,
       examDate: examDate || undefined,
       startTime,

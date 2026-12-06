@@ -155,7 +155,12 @@ export const ExamScheduleModal: React.FC<ExamScheduleModalProps> = ({
     // Hindari menugaskan Guru Mapel pembuat soal sebagai pengawas di ruangan jika ada guru lain
     const excludedMapel = currentMapelTeachers.length > 0 ? currentMapelTeachers : (selectedGuruMapel ? [selectedGuruMapel] : []);
     const candidateTeachers = teachers.filter(t => !excludedMapel.includes(t.name));
-    const pool = candidateTeachers.length > 0 ? candidateTeachers : (teachers.length > 0 ? teachers : [{ name: 'Bpk. Hendra Saputra, M.Pd' }]);
+    const pool =
+      candidateTeachers.length > 0
+        ? candidateTeachers
+        : teachers.length > 0
+        ? teachers
+        : [{ name: 'Pengawas Ruang' }];
 
     // Acak pool pengawas
     const shuffled = [...pool].sort(() => Math.random() - 0.5);
@@ -164,7 +169,7 @@ export const ExamScheduleModal: React.FC<ExamScheduleModalProps> = ({
       const assignedTeacher = shuffled[idx % shuffled.length];
       return {
         room: (cls as any).ruangLab || `Ruang Kelas ${cls.name}`,
-        proctorName: assignedTeacher?.name || 'Bpk. Hendra Saputra, M.Pd (Pengawas)',
+        proctorName: assignedTeacher?.name || 'Pengawas Ruang',
       };
     });
 
@@ -233,7 +238,7 @@ export const ExamScheduleModal: React.FC<ExamScheduleModalProps> = ({
     } else {
       // Default initial for new exam
       const defaultSub = subjects[0]?.name || 'Ilmu Pengetahuan Alam (IPA)';
-      const defaultTeacher = teachers.find(t => t.mapel?.includes(defaultSub))?.name || teachers[0]?.name || 'Ibu Rina Melati, S.Si';
+      const defaultTeacher = teachers.find(t => t.mapel?.includes(defaultSub))?.name || teachers[0]?.name || 'Guru Pengampu';
 
       setSelectedGuruMapel(defaultTeacher);
       setSelectedTingkat('IX');
@@ -241,7 +246,7 @@ export const ExamScheduleModal: React.FC<ExamScheduleModalProps> = ({
       setSelectedClasses(defaultInitClasses);
 
       setProctorAssignmentMode('acak_ruang');
-      setSingleProctorName(teachers.length > 1 ? teachers[1]?.name : 'Bpk. Hendra Saputra, M.Pd');
+      setSingleProctorName(teachers.length > 1 ? teachers[1]?.name : (teachers[0]?.name || 'Pengawas Ruang'));
 
       const initialTitle = `PAS - ${defaultSub} (IX-1, IX-2, IX-3)`;
 
@@ -263,7 +268,7 @@ export const ExamScheduleModal: React.FC<ExamScheduleModalProps> = ({
         randomizeQuestions: true,
         randomizeOptions: true,
         maxViolationsAllowed: 3,
-        token: 'PAS' + Math.floor(100 + Math.random() * 900),
+        token: 'SMPN1PANDAN',
       });
 
       handleRandomizeProctors(defaultInitClasses, [defaultTeacher]);
@@ -300,12 +305,11 @@ export const ExamScheduleModal: React.FC<ExamScheduleModalProps> = ({
   const handleCategoryChange = (cat: 'PTS' | 'PAS' | 'US') => {
     const shortLabel = selectedClasses.length <= 4 ? selectedClasses.join(', ') : `${selectedClasses[0]} - ${selectedClasses[selectedClasses.length - 1]}`;
     const autoTitle = `${cat} - ${formData.subject || 'Ujian'} (${shortLabel})`;
-    const autoToken = cat + Math.floor(100 + Math.random() * 900);
     setFormData(prev => ({
       ...prev,
       examCategory: cat,
       title: autoTitle,
-      token: autoToken,
+      token: prev.token || 'SMPN1PANDAN',
     }));
   };
 

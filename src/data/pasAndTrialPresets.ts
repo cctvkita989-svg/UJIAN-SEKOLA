@@ -1,13 +1,20 @@
 import { Exam, Question } from '../types/cbt';
 import { INITIAL_CLASSES } from './mockData';
+import {
+  getOfficialRoomProctors,
+  OFFICIAL_SUBJECT_TEACHERS,
+  RosterSlotKey,
+} from './officialTeachersRoster';
+import { buildPasNewPdfQuestionsPart1 } from './pasPresetsNewPdfPart1';
+import { buildPasNewPdfQuestionsPart2 } from './pasPresetsNewPdfPart2';
 
 const ALL_CLASSES_VII = INITIAL_CLASSES.filter(c => c.name.startsWith('VII-')).map(c => c.name);
 const ALL_CLASSES_VIII = INITIAL_CLASSES.filter(c => c.name.startsWith('VIII-')).map(c => c.name);
 const ALL_CLASSES_IX = INITIAL_CLASSES.filter(c => c.name.startsWith('IX-')).map(c => c.name);
-const ALL_24_CLASSES = [...ALL_CLASSES_VII, ...ALL_CLASSES_VIII, ...ALL_CLASSES_IX];
 
 interface PasScheduleBlueprint {
   code: string;
+  rosterSlot: RosterSlotKey;
   dayLabel: string;
   examDate: string;
   startTime: string;
@@ -23,142 +30,154 @@ const PAS_BLUEPRINTS: PasScheduleBlueprint[] = [
   // Hari ke-1 (Senin, 7 Desember 2026)
   {
     code: 'h1-ipa',
+    rosterSlot: 'IPA',
     dayLabel: 'Hari ke-1',
     examDate: '2026-12-07',
     startTime: '07:30',
     endTime: '09:00',
     subject: 'Ilmu Pengetahuan Alam (IPA)',
     totalQuestions: 30,
-    teacherId: 'usr-guru-3',
-    teacherName: 'Ibu Rina Melati, S.Si',
+    teacherId: 'usr-guru-02',
+    teacherName: 'Agusmanto Hutabarat, S.Pd',
   },
   {
     code: 'h1-ppkn',
+    rosterSlot: 'PKN',
     dayLabel: 'Hari ke-1',
     examDate: '2026-12-07',
     startTime: '09:30',
     endTime: '11:00',
     subject: 'Pendidikan Pancasila & Kewarganegaraan (PPKn)',
     totalQuestions: 40,
-    teacherId: 'usr-guru-8',
-    teacherName: 'Ibu Ratna Dewi, S.Pd',
+    teacherId: 'usr-guru-32',
+    teacherName: 'Ruth Naya Vembrida Sitanggang, S.Pd',
   },
   // Hari ke-2 (Selasa, 8 Desember 2026)
   {
     code: 'h2-mat',
+    rosterSlot: 'MTK',
     dayLabel: 'Hari ke-2',
     examDate: '2026-12-08',
     startTime: '07:30',
     endTime: '09:00',
     subject: 'Matematika',
     totalQuestions: 30,
-    teacherId: 'usr-guru-1',
-    teacherName: 'Ibu Sri Wahyuni, S.Pd',
+    teacherId: 'usr-guru-20',
+    teacherName: 'Miranda Pertiwi, S.Pd',
   },
   {
     code: 'h2-ips',
+    rosterSlot: 'IPS',
     dayLabel: 'Hari ke-2',
     examDate: '2026-12-08',
     startTime: '09:30',
     endTime: '11:00',
     subject: 'Ilmu Pengetahuan Sosial (IPS)',
     totalQuestions: 40,
-    teacherId: 'usr-guru-7',
-    teacherName: 'Ibu Dewi Astuti, M.Pd',
+    teacherId: 'usr-guru-07',
+    teacherName: 'Dosni Pasti Siregar, S.Pd',
   },
   // Hari ke-3 (Rabu, 9 Desember 2026)
   {
     code: 'h3-bin',
+    rosterSlot: 'B.IND',
     dayLabel: 'Hari ke-3',
     examDate: '2026-12-09',
     startTime: '07:30',
     endTime: '09:00',
     subject: 'Bahasa Indonesia',
     totalQuestions: 40,
-    teacherId: 'usr-guru-2',
-    teacherName: 'Bpk. Hendra Saputra, M.Pd',
+    teacherId: 'usr-guru-51',
+    teacherName: 'Estina Siahaan, S.Pd',
   },
   {
     code: 'h3-sbk',
+    rosterSlot: 'SBD',
     dayLabel: 'Hari ke-3',
     examDate: '2026-12-09',
     startTime: '09:30',
     endTime: '11:00',
     subject: 'Seni Budaya',
     totalQuestions: 40,
-    teacherId: 'usr-guru-2',
-    teacherName: 'Ibu Maya Safitri, S.Pd',
+    teacherId: 'usr-guru-44',
+    teacherName: 'Norwit Festi Juara Simamora, S.Pd',
   },
   // Hari ke-4 (Kamis, 10 Desember 2026)
   {
     code: 'h4-big',
+    rosterSlot: 'B.ING',
     dayLabel: 'Hari ke-4',
     examDate: '2026-12-10',
     startTime: '07:30',
     endTime: '09:00',
     subject: 'Bahasa Inggris',
     totalQuestions: 40,
-    teacherId: 'usr-guru-6',
-    teacherName: 'Bpk. Danang Prasetyo, M.Hum',
+    teacherId: 'usr-guru-09',
+    teacherName: 'Lenni Kristinawati Sinaga, S.Pd',
   },
   {
     code: 'h4-pjok',
+    rosterSlot: 'PJOK',
     dayLabel: 'Hari ke-4',
     examDate: '2026-12-10',
     startTime: '09:30',
     endTime: '11:00',
     subject: 'PJOK (Pendidikan Jasmani & Olahraga)',
     totalQuestions: 40,
-    teacherId: 'usr-guru-6',
-    teacherName: 'Bpk. Arif Rahman, S.Pd',
+    teacherId: 'usr-guru-14',
+    teacherName: 'Zubair Ahmad, S.Pd',
   },
   // Hari ke-5 (Jumat, 11 Desember 2026 — Agama hanya Islam, Kristen, Katolik + TIK/Informatika)
   {
     code: 'h5-pai',
+    rosterSlot: 'AGA',
     dayLabel: 'Hari ke-5',
     examDate: '2026-12-11',
     startTime: '07:30',
     endTime: '09:00',
     subject: 'Pendidikan Agama Islam & Budi Pekerti',
     totalQuestions: 40,
-    teacherId: 'usr-guru-9',
-    teacherName: 'Bpk. Ahmad Dahlan, S.Ag',
+    teacherId: 'usr-guru-28',
+    teacherName: 'Sartika Yuli, M.Pd',
     requiredAgama: 'Islam',
   },
   {
     code: 'h5-pak',
+    rosterSlot: 'AGA',
     dayLabel: 'Hari ke-5',
     examDate: '2026-12-11',
     startTime: '07:30',
     endTime: '09:00',
     subject: 'Pendidikan Agama Kristen Protestan & Budi Pekerti',
     totalQuestions: 40,
-    teacherId: 'usr-guru-10',
-    teacherName: 'Pdt. Johanes Simanjuntak, M.Th',
+    teacherId: 'usr-guru-34',
+    teacherName: 'Ratna Tampubolon, S.Pd',
     requiredAgama: 'Kristen',
   },
   {
     code: 'h5-pkt',
+    rosterSlot: 'AGA',
     dayLabel: 'Hari ke-5',
     examDate: '2026-12-11',
     startTime: '07:30',
     endTime: '09:00',
     subject: 'Pendidikan Agama Katolik & Budi Pekerti',
     totalQuestions: 40,
-    teacherId: 'usr-admin-1',
-    teacherName: 'Frater Antonius Maryadi, S.Ag',
+    teacherId: 'usr-guru-15',
+    teacherName: 'Sesilia Laoli, S.Ag',
     requiredAgama: 'Katolik',
   },
   {
     code: 'h5-tik',
+    rosterSlot: 'TIK',
     dayLabel: 'Hari ke-5',
     examDate: '2026-12-11',
     startTime: '09:30',
     endTime: '11:00',
     subject: 'Informatika',
     totalQuestions: 40,
-    teacherId: 'usr-admin-1',
-    teacherName: 'Bpk. Suryadi, M.Kom',
+    teacherId: 'usr-guru-46',
+    teacherName: 'Oni Ravindra Pasaribu, S.HI',
   },
 ];
 
@@ -176,7 +195,13 @@ export function buildPasDraftExams(): Exam[] {
     for (let idx = 0; idx < PAS_BLUEPRINTS.length; idx++) {
       const bp = PAS_BLUEPRINTS[idx];
       const id = `pas-draft-${bp.code}-${tier.key}`;
-      const hasPresetQuestions = (pasQuestionsMap[id]?.length || 0) > 0;
+      const questionCount = pasQuestionsMap[id]?.length || 0;
+      const hasPresetQuestions = questionCount > 0;
+      const officialTeacherInfo = OFFICIAL_SUBJECT_TEACHERS[bp.code]?.[tier.key];
+      const subjectTeachers = officialTeacherInfo?.teachers?.length
+        ? officialTeacherInfo.teachers
+        : [bp.teacherName];
+      const roomProctors = getOfficialRoomProctors(bp.rosterSlot, tier.key);
       const shortSubject =
         bp.subject === 'Ilmu Pengetahuan Alam (IPA)'
           ? 'IPA'
@@ -190,9 +215,6 @@ export function buildPasDraftExams(): Exam[] {
           ? 'TIK / Informatika'
           : bp.subject;
 
-      const tokenPrefix = bp.code.split('-')[1].toUpperCase().slice(0, 3);
-      const token = `PAS${tokenPrefix}${tier.tokenSuffix}`.slice(0, 8);
-
       const exam: Exam = {
         id,
         title: `PAS - ${shortSubject} (${tier.key.toUpperCase()}-1 s/d ${tier.key.toUpperCase()}-8)`,
@@ -200,18 +222,19 @@ export function buildPasDraftExams(): Exam[] {
         gradeLevel: tier.label,
         targetClasses: tier.classes,
         durationMinutes: 90,
-        totalQuestions: bp.totalQuestions,
-        token,
+        totalQuestions: questionCount || bp.totalQuestions,
+        token: 'SMPN1PANDAN',
         isTokenActive: false,
         dayLabel: bp.dayLabel,
         examDate: bp.examDate,
         startTime: bp.startTime,
         endTime: bp.endTime,
         status: hasPresetQuestions ? 'published' : 'draft',
-        createdByTeacherId: bp.teacherId,
-        teacherName: bp.teacherName,
-        subjectTeachers: [bp.teacherName],
-        guruPengawas: 'Pengawas Ruang Terjadwal',
+        createdByTeacherId: officialTeacherInfo?.primaryTeacherId || bp.teacherId,
+        teacherName: subjectTeachers.join(', '),
+        subjectTeachers,
+        guruPengawas: 'Sesuai Roster Pengawas Ruang (8 Ruang)',
+        roomProctors,
         kkm: 75,
         randomizeQuestions: true,
         randomizeOptions: true,
@@ -265,168 +288,7 @@ export function buildTrialExamsAndQuestions(): {
   exams: Exam[];
   questionsMap: Record<string, Question[]>;
 } {
-  const trialPknId = 'trial-pkn-40-all';
-  const trialIpaId = 'trial-ipa-40-all';
-  const P = 2.5; // 40 soal x 2.5 = 100
-
-  const exams: Exam[] = [
-    {
-      id: trialPknId,
-      title: 'Uji Coba Serentak - PPKn (40 Soal Gabungan Mapel)',
-      subject: 'Pendidikan Pancasila & Kewarganegaraan (PPKn)',
-      gradeLevel: 'Semua Rombel (VII-1 s/d IX-8)',
-      targetClasses: ALL_24_CLASSES,
-      durationMinutes: 90,
-      totalQuestions: 40,
-      token: 'SMPN1PANDAN',
-      isTokenActive: true,
-      dayLabel: 'Uji Coba Serentak Sesi 1 (40 Soal)',
-      examDate: '2026-12-05',
-      startTime: '07:30',
-      endTime: '11:00',
-      status: 'published',
-      createdByTeacherId: 'usr-guru-8',
-      teacherName: 'Ibu Ratna Dewi, S.Pd',
-      subjectTeachers: ['Ibu Ratna Dewi, S.Pd'],
-      guruPengawas: 'Tim Proktor Sekolah',
-      kkm: 75,
-      randomizeQuestions: true,
-      randomizeOptions: true,
-      showScoreImmediate: false,
-      publishAnswers: false,
-      maxViolationsAllowed: 3,
-    },
-    {
-      id: trialIpaId,
-      title: 'Uji Coba Serentak - IPA (40 Soal)',
-      subject: 'Ilmu Pengetahuan Alam (IPA)',
-      gradeLevel: 'Semua Rombel (VII-1 s/d IX-8)',
-      targetClasses: ALL_24_CLASSES,
-      durationMinutes: 90,
-      totalQuestions: 40,
-      token: 'SMPN1PANDAN',
-      isTokenActive: true,
-      dayLabel: 'Uji Coba Serentak Sesi 2 (40 Soal)',
-      examDate: '2026-12-05',
-      startTime: '07:30',
-      endTime: '11:00',
-      status: 'published',
-      createdByTeacherId: 'usr-guru-3',
-      teacherName: 'Ibu Rina Melati, S.Si',
-      subjectTeachers: ['Ibu Rina Melati, S.Si'],
-      guruPengawas: 'Tim Proktor Sekolah',
-      kkm: 75,
-      randomizeQuestions: true,
-      randomizeOptions: true,
-      showScoreImmediate: false,
-      publishAnswers: false,
-      maxViolationsAllowed: 3,
-    },
-  ];
-
-  const questionsMap: Record<string, Question[]> = {
-    [trialPknId]: [
-      // 1-6: PPKn
-      makePg(trialPknId, 1, '[PPKn] Dasar negara Republik Indonesia yang tercantum dalam Pembukaan UUD NRI Tahun 1945 alinea keempat adalah...', ['Bhinneka Tunggal Ika', 'Pancasila', 'Sumpah Pemuda', 'Proklamasi Kemerdekaan'], 'B', 'Pancasila ditetapkan sebagai dasar negara Republik Indonesia dalam Pembukaan UUD 1945 alinea ke-4.', P),
-      makePg(trialPknId, 2, '[PPKn] Lambang sila keempat Pancasila yang berbunyi "Kerakyatan yang Dipimpin oleh Hikmat Kebijaksanaan dalam Permusyawaratan/Perwakilan" adalah...', ['Bintang', 'Rantai emas', 'Pohon beringin', 'Kepala banteng'], 'D', 'Kepala banteng melambangkan sila keempat Pancasila.', P),
-      makePg(trialPknId, 3, '[PPKn] Norma yang bersumber dari hati nurani manusia dan mengatur tentang baik dan buruknya suatu perbuatan disebut norma...', ['Hukum', 'Kesopanan', 'Kesusilaan', 'Adat'], 'C', 'Norma kesusilaan bersumber dari bisikan hati nurani manusia.', P),
-      makePg(trialPknId, 4, '[PPKn] Semboyan "Bhinneka Tunggal Ika" yang berarti berbeda-beda tetapi tetap satu jua berasal dari kitab...', ['Negarakertagama', 'Sutasoma', 'Pararaton', 'Arjunawiwaha'], 'B', 'Semboyan Bhinneka Tunggal Ika tertulis dalam Kitab Sutasoma karya Mpu Tantular.', P),
-      makePg(trialPknId, 5, '[PPKn] Bentuk negara Indonesia menurut Pasal 1 Ayat (1) UUD NRI Tahun 1945 adalah...', ['Negara Serikat', 'Negara Kesatuan yang berbentuk Republik', 'Negara Monarki Konstitusional', 'Negara Persemakmuran'], 'B', 'Pasal 1 Ayat (1) UUD 1945 menyatakan Indonesia adalah Negara Kesatuan yang berbentuk Republik.', P),
-      makePg(trialPknId, 6, '[PPKn] Cara penyelesaian masalah bersama di kelas seperti pemilihan pengurus kelas sebaiknya dilakukan melalui...', ['Pemaksaan kehendak', 'Musyawarah untuk mufakat', 'Penunjukan sepihak', 'Pertikaian antar kelompok'], 'B', 'Musyawarah untuk mufakat adalah ciri utama demokrasi Pancasila.', P),
-
-      // 7-12: IPA
-      makePg(trialPknId, 7, '[IPA] Satuan Internasional (SI) untuk besaran pokok panjang dan massa berturut-turut adalah...', ['Sentimeter dan gram', 'Meter dan kilogram', 'Kilometer dan ton', 'Meter dan newton'], 'B', 'Dalam SI, satuan panjang adalah meter (m) dan satuan massa adalah kilogram (kg).', P),
-      makePg(trialPknId, 8, '[IPA] Perubahan wujud zat dari padat langsung menjadi gas tanpa melalui fase cair disebut...', ['Mencair', 'Menguap', 'Menyublim', 'Mengkristal'], 'C', 'Perubahan wujud padat langsung menjadi gas disebut menyublim, misalnya kapur barus.', P),
-      makePg(trialPknId, 9, '[IPA] Organel sel tumbuhan yang berfungsi sebagai tempat berlangsungnya proses fotosintesis adalah...', ['Mitokondria', 'Kloroplas', 'Ribosom', 'Lisosom'], 'B', 'Kloroplas mengandung klorofil yang berperan menangkap energi cahaya untuk fotosintesis.', P),
-      makePg(trialPknId, 10, '[IPA] Sebuah benda bermassa 4 kg didorong sehingga mengalami percepatan 3 m/s². Besar gaya yang bekerja pada benda tersebut adalah...', ['7 N', '12 N', '1,33 N', '24 N'], 'B', 'Berdasarkan Hukum II Newton: F = m × a = 4 × 3 = 12 N.', P),
-      makePg(trialPknId, 11, '[IPA] Bagian darah yang berfungsi mengikat dan mengedarkan oksigen ke seluruh tubuh adalah...', ['Sel darah putih (leukosit)', 'Sel darah merah (eritrosit)', 'Keping darah (trombosit)', 'Plasma darah'], 'B', 'Sel darah merah mengandung hemoglobin yang bertugas mengikat oksigen.', P),
-      makePg(trialPknId, 12, '[IPA] Lapisan atmosfer bumi yang mengandung lapisan ozon untuk melindungi bumi dari radiasi sinar ultraviolet adalah...', ['Troposfer', 'Stratosfer', 'Mesosfer', 'Termosfer'], 'B', 'Lapisan ozon berada di lapisan stratosfer.', P),
-
-      // 13-18: Matematika
-      makePg(trialPknId, 13, '[Matematika] Hasil dari -12 + 7 × (-4) - (-10) adalah...', ['-30', '-10', '30', '10'], 'A', 'Perkalian dikerjakan terlebih dahulu: -12 + (-28) + 10 = -40 + 10 = -30.', P),
-      makePg(trialPknId, 14, '[Matematika] Bentuk paling sederhana dari perbandingan 45 menit : 1,5 jam adalah...', ['1 : 2', '2 : 3', '3 : 4', '1 : 3'], 'A', '1,5 jam = 90 menit, sehingga 45 : 90 = 1 : 2.', P),
-      makePg(trialPknId, 15, '[Matematika] Jika 3x - 5 = 16, maka nilai x + 4 adalah...', ['7', '9', '11', '13'], 'C', '3x = 21 → x = 7, sehingga x + 4 = 7 + 4 = 11.', P),
-      makePg(trialPknId, 16, '[Matematika] Sebuah segitiga siku-siku memiliki panjang sisi siku-siku 6 cm dan 8 cm. Panjang sisi miring (hipotenusa) segitiga tersebut adalah...', ['10 cm', '12 cm', '14 cm', '48 cm'], 'A', 'Menurut Teorema Pythagoras: √(6² + 8²) = √(36 + 64) = √100 = 10 cm.', P),
-      makePg(trialPknId, 17, '[Matematika] Keliling sebuah lingkaran dengan panjang jari-jari 14 cm (π = 22/7) adalah...', ['44 cm', '66 cm', '88 cm', '154 cm'], 'C', 'Keliling = 2 × π × r = 2 × (22/7) × 14 = 88 cm.', P),
-      makePg(trialPknId, 18, '[Matematika] Nilai ulangan lima siswa adalah 75, 80, 85, 90, dan 70. Nilai rata-rata (mean) kelima siswa tersebut adalah...', ['78', '80', '82', '85'], 'B', 'Jumlah nilai = 400, rata-rata = 400 / 5 = 80.', P),
-
-      // 19-24: Bahasa Indonesia
-      makePg(trialPknId, 19, '[B. Indonesia] Gagasan utama yang menjadi dasar pengembangan sebuah paragraf disebut...', ['Kalimat penjelas', 'Ide pokok', 'Sinonim', 'Konjungsi'], 'B', 'Ide pokok merupakan gagasan utama yang menjiwai keseluruhan paragraf.', P),
-      makePg(trialPknId, 20, '[B. Indonesia] Kalimat "Angin malam berbisik lembut menyapa dedaunan" menggunakan majas...', ['Hiperbola', 'Personifikasi', 'Metafora', 'Simile'], 'B', 'Personifikasi mengumpamakan benda mati seolah-olah memiliki sifat atau perilaku manusia.', P),
-      makePg(trialPknId, 21, '[B. Indonesia] Teks yang menjelaskan proses terjadinya suatu fenomena alam, sosial, atau budaya secara sebab akibat disebut teks...', ['Deskripsi', 'Prosedur', 'Eksplanasi', 'Persuasi'], 'C', 'Teks eksplanasi memaparkan proses mengapa dan bagaimana suatu fenomena terjadi.', P),
-      makePg(trialPknId, 22, '[B. Indonesia] Penulisan kata baku yang tepat sesuai kaidah PUEBI/EYD berikut ini adalah...', ['Apotik dan praktek', 'Apotek dan praktik', 'Ijin dan nasehat', 'Resiko dan sistim'], 'B', 'Bentuk kata baku menurut KBBI adalah apotek dan praktik.', P),
-      makePg(trialPknId, 23, '[B. Indonesia] Kalimat berikut yang merupakan kalimat efektif adalah...', ['Bagi para hadirin dimohon berdiri sejenak.', 'Hadirin dimohon berdiri sejenak.', 'Kepada semua para siswa harap berkumpul.', 'Para siswa-siswi sekalian diharapkan masuk kelas.'], 'B', 'Kalimat efektif tidak menggunakan kata ganda yang mubazir seperti "para hadirin" atau "semua para".', P),
-      makePg(trialPknId, 24, '[B. Indonesia] Bagian teks berita yang memuat inti pokok peristiwa secara singkat (unsur ADIKSIMBA) di awal berita disebut...', ['Teras berita (lead)', 'Tubuh berita', 'Ekor berita', 'Daftar pustaka'], 'A', 'Teras berita (lead) berada di paragraf pembuka dan merangkum pokok informasi berita.', P),
-
-      // 25-30: Bahasa Inggris
-      makePg(trialPknId, 25, '[B. Inggris] Budi: "Thank you very much for lending me your dictionary." Rani: "..."', ['I am sorry to hear that', 'You are welcome', 'Nice to meet you', 'Good luck'], 'B', '"You are welcome" adalah respons sopan untuk menjawab ucapan terima kasih.', P),
-      makePg(trialPknId, 26, '[B. Inggris] She always ... to school by bicycle every morning.', ['go', 'goes', 'went', 'going'], 'B', 'Simple Present Tense dengan subjek tunggal "She" menggunakan verb + s/es yaitu "goes".', P),
-      makePg(trialPknId, 27, '[B. Inggris] Last Sunday, my family and I ... Lake Toba together.', ['visit', 'visits', 'visited', 'visiting'], 'C', 'Keterangan waktu lampau "Last Sunday" menggunakan Simple Past Tense (verb-2: visited).', P),
-      makePg(trialPknId, 28, '[B. Inggris] What is the communicative purpose of a narrative text?', ['To describe a specific object in detail', 'To amuse or entertain the readers with a story', 'To tell how to make something step by step', 'To persuade people to buy a product'], 'B', 'Narrative text bertujuan menghibur pembaca melalui rangkaian kisah.', P),
-      makePg(trialPknId, 29, '[B. Inggris] Look at the notice: "KEEP SILENT! EXAM IN PROGRESS." What does the notice mean?', ['Students must talk loudly inside the room', 'Students are not allowed to make noise during the exam', 'The exam has already finished', 'Everyone may enter the room freely'], 'B', '"Keep silent" berarti dilarang membuat keributan selama ujian berlangsung.', P),
-      makePg(trialPknId, 30, '[B. Inggris] Choose the correct antonym (opposite meaning) of the word "diligent":', ['Smart', 'Honest', 'Lazy', 'Polite'], 'C', 'Lawan kata dari "diligent" (rajin) adalah "lazy" (malas).', P),
-
-      // 31-34: IPS
-      makePg(trialPknId, 31, '[IPS] Secara geografis, wilayah Indonesia terletak di antara dua samudra, yaitu...', ['Samudra Atlantik dan Samudra Arktik', 'Samudra Hindia dan Samudra Pasifik', 'Samudra Pasifik dan Samudra Atlantik', 'Samudra Hindia dan Samudra Arktik'], 'B', 'Indonesia diapit oleh Samudra Hindia dan Samudra Pasifik serta Benua Asia dan Benua Australia.', P),
-      makePg(trialPknId, 32, '[IPS] Hubungan timbal balik antara individu dengan individu, individu dengan kelompok, maupun kelompok dengan kelompok disebut...', ['Stratifikasi sosial', 'Interaksi sosial', 'Mobilitas sosial', 'Konflik sosial'], 'B', 'Interaksi sosial adalah hubungan timbal balik yang dinamis antaranggota masyarakat.', P),
-      makePg(trialPknId, 33, '[IPS] Pelaku kegiatan ekonomi yang bertugas menyalurkan barang dan jasa dari produsen kepada konsumen disebut...', ['Produsen', 'Distributor', 'Konsumen', 'Investor'], 'B', 'Distributor melakukan kegiatan distribusi untuk menyalurkan barang dari produsen ke konsumen.', P),
-      makePg(trialPknId, 34, '[IPS] Naskah Proklamasi Kemerdekaan Indonesia pada tanggal 17 Agustus 1945 diketik oleh...', ['Sukarni', 'Sayuti Melik', 'Ahmad Soebardjo', 'B.M. Diah'], 'B', 'Sayuti Melik mengetik naskah autentik Proklamasi Kemerdekaan Indonesia.', P),
-
-      // 35-37: PJOK
-      makePg(trialPknId, 35, '[PJOK] Jumlah pemain inti dalam satu regu permainan bola voli di lapangan adalah...', ['5 orang', '6 orang', '9 orang', '11 orang'], 'B', 'Setiap regu bola voli terdiri atas 6 pemain inti di lapangan.', P),
-      makePg(trialPknId, 36, '[PJOK] Teknik dasar menghentikan atau mengontrol bola dalam permainan sepak bola bertujuan untuk...', ['Membuang bola keluar lapangan', 'Menguasai bola agar mudah diarahkan pada gerakan berikutnya', 'Melanggar pemain lawan', 'Mengakhiri pertandingan'], 'B', 'Mengontrol bola bertujuan menguasai bola sebelum dioper atau ditembakkan.', P),
-      makePg(trialPknId, 37, '[PJOK] Latihan lari jarak menengah atau joging secara teratur bermanfaat utama untuk meningkatkan...', ['Daya tahan jantung dan paru-paru', 'Ketajaman penglihatan', 'Tinggi badan secara instan', 'Keseimbangan pendengaran'], 'A', 'Latihan aerobik seperti joging melatih daya tahan kardiorespirasi (jantung dan paru-paru).', P),
-
-      // 38-40: Seni Budaya & Informatika
-      makePg(trialPknId, 38, '[Seni Budaya] Seni membuat motif hias di atas kain dengan menggunakan malam (lilin) dan canting disebut...', ['Tenun ikat', 'Batik', 'Bordir', 'Sulam'], 'B', 'Batik tradisional menggunakan canting dan malam untuk merintang warna pada kain.', P),
-      makePg(trialPknId, 39, '[Informatika] Perangkat keras komputer yang berfungsi sebagai otak pemrosesan data dan perintah program adalah...', ['Printer', 'CPU / Processor', 'Scanner', 'Monitor'], 'B', 'CPU (Central Processing Unit) memproses seluruh instruksi dan perhitungan komputer.', P),
-      makePg(trialPknId, 40, '[Informatika] Sikap bijak menjaga keamanan akun ujian maupun media sosial di era digital adalah...', ['Membagikan password kepada semua teman', 'Menggunakan kata sandi yang kuat dan merahasiakannya', 'Mengklik semua tautan mencurigakan tanpa memeriksa', 'Menggunakan tanggal lahir yang sama untuk semua akun publik'], 'B', 'Password harus kuat dan dijaga kerahasiaannya agar akun tidak disalahgunakan.', P),
-    ],
-    [trialIpaId]: [
-      makePg(trialIpaId, 1, 'Besaran pokok dalam Sistem Internasional (SI) yang memiliki satuan kelvin (K) adalah...', ['Kuat arus listrik', 'Suhu', 'Intensitas cahaya', 'Jumlah zat'], 'B', 'Satuan SI untuk suhu adalah kelvin (K).', P),
-      makePg(trialIpaId, 2, 'Alat ukur yang paling tepat digunakan untuk mengukur ketebalan sehelai pelat logam tipis hingga ketelitian 0,01 mm adalah...', ['Mistar', 'Meteran gulung', 'Mikrometer sekrup', 'Neraca ohaus'], 'C', 'Mikrometer sekrup memiliki ketelitian 0,01 mm.', P),
-      makePg(trialIpaId, 3, 'Perubahan wujud zat dari gas menjadi cair seperti terbentuknya embun di pagi hari disebut...', ['Mencair', 'Membeku', 'Mengembun', 'Menyublim'], 'C', 'Gas berubah menjadi cair disebut mengembun (kondensasi).', P),
-      makePg(trialIpaId, 4, 'Sifat partikel pada zat padat yang membedakannya dari zat cair dan gas adalah...', ['Letak partikel sangat berjauhan dan bergerak bebas', 'Gaya tarik antarpartikel sangat lemah', 'Letak partikel berdekatan dan tersusun teratur', 'Bentuk dan volumenya selalu berubah'], 'C', 'Partikel zat padat tersusun rapat, teratur, dan memiliki gaya tarik sangat kuat.', P),
-      makePg(trialIpaId, 5, 'Perpindahan kalor yang tidak memerlukan zat perantara (medium), seperti panas matahari sampai ke bumi, disebut...', ['Konduksi', 'Konveksi', 'Radiasi', 'Evaporasi'], 'C', 'Radiasi adalah perpindahan panas secara pancaran tanpa medium.', P),
-      makePg(trialIpaId, 6, 'Suhu air diukur menggunakan termometer Celcius menunjukkan angka 40°C. Jika dinyatakan dalam skala Reamur, suhu air tersebut adalah...', ['32°R', '40°R', '50°R', '72°R'], 'A', 'T(R) = (4/5) × 40 = 32°R.', P),
-      makePg(trialIpaId, 7, 'Ciri makhluk hidup yang bertujuan mempertahankan kelestarian jenisnya agar tidak punah adalah...', ['Bernapas', 'Berkembang biak', 'Peka terhadap rangsang', 'Mengeluarkan zat sisa'], 'B', 'Berkembang biak (reproduksi) menghasilkan keturunan untuk melestarikan jenisnya.', P),
-      makePg(trialIpaId, 8, 'Urutan tingkatan organisasi kehidupan dari yang paling sederhana hingga kompleks adalah...', ['Sel → jaringan → organ → sistem organ → organisme', 'Jaringan → sel → organ → organisme → sistem organ', 'Sel → organ → jaringan → sistem organ → organisme', 'Organisme → sistem organ → organ → jaringan → sel'], 'A', 'Urutan yang benar adalah sel → jaringan → organ → sistem organ → organisme.', P),
-      makePg(trialIpaId, 9, 'Organel sel yang berfungsi sebagai tempat respirasi sel untuk menghasilkan energi (ATP) adalah...', ['Kloroplas', 'Mitokondria', 'Vakuola', 'Dinding sel'], 'B', 'Mitokondria dikenal sebagai pusat penghasil energi sel melalui respirasi seluler.', P),
-      makePg(trialIpaId, 10, 'Dalam suatu ekosistem sawah, organisme yang berperan sebagai produsen utama adalah...', ['Belalang', 'Katak', 'Tanaman padi', 'Jamur pengurai'], 'C', 'Tumbuhan hijau seperti padi mampu membuat makanan sendiri melalui fotosintesis.', P),
-      makePg(trialIpaId, 11, 'Hubungan antara benalu yang menempel pada pohon mangga dan menyerap sari makanan inangnya disebut simbiosis...', ['Mutualisme', 'Komensalisme', 'Parasitisme', 'Amensalisme'], 'C', 'Benalu untung sedangkan pohon mangga dirugikan sehingga disebut parasitisme.', P),
-      makePg(trialIpaId, 12, 'Zat pencemar udara yang paling berbahaya karena mengikat hemoglobin lebih kuat daripada oksigen adalah...', ['Oksigen (O₂)', 'Karbon monoksida (CO)', 'Nitrogen (N₂)', 'Uap air (H₂O)'], 'B', 'Gas CO memiliki afinitas jauh lebih tinggi terhadap hemoglobin dibanding O₂.', P),
-      makePg(trialIpaId, 13, 'Sebuah mobil menempuh jarak 120 km dalam waktu 2 jam. Kecepatan rata-rata mobil tersebut adalah...', ['40 km/jam', '60 km/jam', '80 km/jam', '240 km/jam'], 'B', 'v = s / t = 120 / 2 = 60 km/jam.', P),
-      makePg(trialIpaId, 14, 'Ketika bus yang sedang melaju kencang direm mendadak, penumpang terdorong ke depan. Peristiwa ini sesuai dengan...', ['Hukum I Newton (Kelembaman)', 'Hukum II Newton', 'Hukum III Newton', 'Hukum Archimedes'], 'A', 'Hukum I Newton menjelaskan kecenderungan benda mempertahankan keadaan geraknya.', P),
-      makePg(trialIpaId, 15, 'Usaha yang dilakukan oleh sebuah gaya sebesar 25 N untuk memindahkan benda sejauh 4 meter adalah...', ['6,25 Joule', '29 Joule', '100 Joule', '200 Joule'], 'C', 'W = F × s = 25 × 4 = 100 Joule.', P),
-      makePg(trialIpaId, 16, 'Contoh pesawat sederhana yang termasuk pengungkit (tuas) jenis pertama adalah...', ['Sekop dan penjepit es', 'Gunting dan jungkat-jungkit', 'Gerobak dorong satu roda', 'Tangga dan papan miring'], 'B', 'Pada gunting dan jungkat-jungkit, titik tumpu berada di antara beban dan kuasa.', P),
-      makePg(trialIpaId, 17, 'Sendi pada lutut dan siku yang hanya memungkinkan gerakan ke satu arah disebut...', ['Sendi peluru', 'Sendi engsel', 'Sendi putar', 'Sendi pelana'], 'B', 'Sendi engsel bergerak satu arah seperti engsel pintu, terdapat pada siku dan lutut.', P),
-      makePg(trialIpaId, 18, 'Enzim pada lambung yang berfungsi mengubah protein menjadi pepton adalah...', ['Amilase', 'Pepsin', 'Lipase', 'Ptialin'], 'B', 'Pepsin bekerja di lambung untuk memecah protein menjadi pepton.', P),
-      makePg(trialIpaId, 19, 'Pembuluh darah yang membawa darah kaya oksigen keluar dari bilik kiri jantung menuju seluruh tubuh adalah...', ['Vena kava', 'Arteri pulmonalis', 'Aorta', 'Vena pulmonalis'], 'C', 'Aorta adalah arteri terbesar yang mengalirkan darah beroksigen dari bilik kiri ke seluruh tubuh.', P),
-      makePg(trialIpaId, 20, 'Tekanan hidrostatis pada dasar bejana berisi air dipengaruhi oleh faktor berikut, kecuali...', ['Massa jenis zat cair', 'Percepatan gravitasi', 'Kedalaman zat cair', 'Luas permukaan dasar bejana'], 'D', 'Tekanan hidrostatis P = ρ × g × h, tidak bergantung pada luas penampang bejana.', P),
-      makePg(trialIpaId, 21, 'Pertukaran gas oksigen dan karbon dioksida di dalam paru-paru berlangsung pada bagian...', ['Trakea', 'Bronkus', 'Alveolus', 'Laring'], 'C', 'Alveolus memiliki dinding sangat tipis dan dikelilingi kapiler darah untuk difusi gas.', P),
-      makePg(trialIpaId, 22, 'Organ ekskresi manusia yang berfungsi menyaring darah dan mengeluarkan zat sisa berupa urine adalah...', ['Hati', 'Ginjal', 'Paru-paru', 'Kulit'], 'B', 'Ginjal menyaring darah melalui nefron untuk menghasilkan urine.', P),
-      makePg(trialIpaId, 23, 'Sebuah bandul bergetar sebanyak 120 kali dalam waktu 30 detik. Frekuensi getaran bandul tersebut adalah...', ['0,25 Hz', '4 Hz', '90 Hz', '3.600 Hz'], 'B', 'Frekuensi f = n / t = 120 / 30 = 4 Hz.', P),
-      makePg(trialIpaId, 24, 'Bunyi tidak dapat merambat melalui...', ['Zat padat', 'Zat cair', 'Udara', 'Ruang hampa udara'], 'D', 'Bunyi adalah gelombang mekanik yang membutuhkan medium perambatan.', P),
-      makePg(trialIpaId, 25, 'Bagian mata yang berfungsi mengatur jumlah cahaya yang masuk ke dalam mata dengan mengubah ukuran pupil adalah...', ['Kornea', 'Iris', 'Retina', 'Saraf optik'], 'B', 'Iris mengatur lebar pupil sesuai intensitas cahaya.', P),
-      makePg(trialIpaId, 26, 'Cacat mata rabun jauh (miopi) dapat ditolong dengan menggunakan kacamata berlensa...', ['Cembung (+)', 'Cekung (-)', 'Rangkap', 'Silinder'], 'B', 'Penderita miopi dibantu lensa cekung (negatif) agar bayangan jatuh tepat di retina.', P),
-      makePg(trialIpaId, 27, 'Muatan listrik pada benda yang digosokkan dapat berpindah karena adanya perpindahan partikel...', ['Proton', 'Neutron', 'Elektron', 'Inti atom'], 'C', 'Perpindahan elektron menyebabkan benda bermuatan positif atau negatif.', P),
-      makePg(trialIpaId, 28, 'Hambatan pengganti dari dua buah resistor masing-masing 6 Ω dan 4 Ω yang dirangkai secara seri adalah...', ['2,4 Ω', '10 Ω', '24 Ω', '1,5 Ω'], 'B', 'Rangkaian seri: Rs = R₁ + R₂ = 6 + 4 = 10 Ω.', P),
-      makePg(trialIpaId, 29, 'Sebuah lampu bertuliskan 220 V / 44 W dialiri tegangan 220 V. Besar kuat arus listrik yang mengalir adalah...', ['0,2 A', '0,5 A', '2 A', '5 A'], 'A', 'I = P / V = 44 / 220 = 0,2 A.', P),
-      makePg(trialIpaId, 30, 'Cara membuat magnet dengan mengalirkan arus listrik searah (DC) pada kumparan berinti besi disebut...', ['Menggosok', 'Induksi', 'Elektromagnet', 'Pendinginan'], 'C', 'Elektromagnet dibuat dengan melilitkan kawat berarus DC pada inti besi.', P),
-      makePg(trialIpaId, 31, 'Alat yang berfungsi mengubah energi listrik menjadi energi gerak adalah...', ['Generator', 'Motor listrik', 'Transformator', 'Akumulator'], 'B', 'Motor listrik mengubah energi listrik menjadi gerak putar.', P),
-      makePg(trialIpaId, 32, 'Pembelahan sel yang menghasilkan dua sel anakan identik dengan jumlah kromosom sama dengan induknya disebut...', ['Mitosis', 'Meiosis', 'Amitosis', 'Fertilisasi'], 'A', 'Mitosis menghasilkan 2 sel anakan diploid (identik dengan induk).', P),
-      makePg(trialIpaId, 33, 'Tempat terjadinya proses fertilisasi (pembuahan) sel ovum oleh sperma pada manusia adalah...', ['Ovarium', 'Tuba falopi (oviduk)', 'Uterus', 'Serviks'], 'B', 'Fertilisasi normal terjadi di saluran telur (tuba falopi).', P),
-      makePg(trialIpaId, 34, 'Perkembangbiakan vegetatif alami pada tanaman stroberi menggunakan batang yang menjalar di atas permukaan tanah disebut...', ['Umbi lapis', 'Rizoma', 'Stolon (geragih)', 'Tunas adventif'], 'C', 'Stroberi dan pegagan berkembang biak dengan stolon (geragih).', P),
-      makePg(trialIpaId, 35, 'Persilangan antara tanaman berbunga merah dominan (MM) dengan bunga putih resesif (mm) akan menghasilkan keturunan F1 dengan fenotipe...', ['100% putih', '100% merah', '50% merah, 50% putih', '75% merah, 25% putih'], 'B', 'MM × mm → 100% Mm (merah, karena M dominan penuh terhadap m).', P),
-      makePg(trialIpaId, 36, 'Mikroorganisme yang dimanfaatkan dalam pembuatan tempe dari kedelai adalah jamur...', ['Saccharomyces cerevisiae', 'Rhizopus oryzae', 'Lactobacillus bulgaricus', 'Acetobacter xylinum'], 'B', 'Rhizopus oryzae memfermentasi kedelai menjadi tempe.', P),
-      makePg(trialIpaId, 37, 'Larutan asam apabila diuji menggunakan kertas lakmus biru akan mengubah warna lakmus biru menjadi...', ['Tetap biru', 'Merah', 'Hijau', 'Kuning'], 'B', 'Asam mengubah kertas lakmus biru menjadi merah.', P),
-      makePg(trialIpaId, 38, 'Rumus kimia untuk senyawa garam dapur yang tersusun dari unsur natrium dan klorin adalah...', ['H₂O', 'CO₂', 'NaCl', 'HCl'], 'C', 'Garam dapur adalah natrium klorida dengan rumus kimia NaCl.', P),
-      makePg(trialIpaId, 39, 'Planet dalam tata surya yang memiliki cincin paling jelas dan tersusun dari es serta batuan adalah...', ['Mars', 'Jupiter', 'Saturnus', 'Uranus'], 'C', 'Saturnus terkenal dengan sistem cincinnya yang besar dan tampak jelas.', P),
-      makePg(trialIpaId, 40, 'Fenomena gerhana matahari terjadi apabila posisi benda langit berada pada satu garis lurus dengan urutan...', ['Matahari – Bumi – Bulan', 'Matahari – Bulan – Bumi', 'Bumi – Matahari – Bulan', 'Bulan – Matahari – Bumi'], 'B', 'Gerhana matahari terjadi saat Bulan berada di antara Matahari dan Bumi.', P),
-    ],
-  };
-
-  return { exams, questionsMap };
+  return { exams: [], questionsMap: {} };
 }
 
 export function buildPasQuestionsMap(): Record<string, Question[]> {
@@ -7204,5 +7066,7 @@ export function buildPasQuestionsMap(): Record<string, Question[]> {
         ),
       ];
     })(),
+    ...buildPasNewPdfQuestionsPart1(),
+    ...buildPasNewPdfQuestionsPart2(),
   };
 }

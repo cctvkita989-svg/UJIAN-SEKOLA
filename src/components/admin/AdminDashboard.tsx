@@ -177,12 +177,15 @@ export const AdminDashboard: React.FC = () => {
     resetStudentAttemptsAndPastSchedules,
     loadPasAndTrialPresets,
     publishDraftExamsWithQuestions,
+    setAllExamTokens,
     hasLoadedAllSessionsHistory,
     loadAllExamSessionsFromFirestore,
     setStaffProctorScope,
     refreshTodaySessionsFromFirestore,
     currentUser,
   } = useCBT();
+  const [globalTokenInput, setGlobalTokenInput] = useState('SMPN1PANDAN');
+  const [isApplyingGlobalToken, setIsApplyingGlobalToken] = useState(false);
   const [isLoadingAllHistory, setIsLoadingAllHistory] = useState(false);
   const [isRefreshingToday, setIsRefreshingToday] = useState(false);
   const [adminClockTick, setAdminClockTick] = useState<number>(() => Math.floor(Date.now() / 30000));
@@ -2450,14 +2453,14 @@ export const AdminDashboard: React.FC = () => {
                     showScheduleToast(
                       res.addedExams > 0 || res.addedQuestions > 0 || pubRes.publishedCount > 0
                         ? `Berhasil menyinkronkan ${res.addedExams + pubRes.publishedCount} paket jadwal & ${res.addedQuestions} soal (PAS bersoal otomatis terpublikasi).`
-                        : 'Seluruh paket Draf PAS, Soal PAS yang tersedia, & Uji Coba Semua Rombel sudah terpasang dan terpublikasi.'
+                        : 'Seluruh 36 paket PAS & soal PAS yang tersedia sudah terpasang (token: SMPN1PANDAN).'
                     );
                   }}
                   className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
-                  title="Pasang 36 Jadwal PAS (Semua Rombel) & Jadwal Uji Coba PPKn 40 Soal Gabungan Hari Ini"
+                  title="Sinkronkan 36 Jadwal PAS (Semua Rombel) & Bank Soal PAS"
                 >
                   <Layers className="w-4 h-4 text-indigo-600" />
-                  <span>Pasang Draf PAS &amp; Uji Coba</span>
+                  <span>Sinkronkan Paket PAS</span>
                 </button>
                 <button
                   onClick={handleOpenAddSchedule}
@@ -3059,9 +3062,41 @@ export const AdminDashboard: React.FC = () => {
 
               return (
                 <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-                  <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <h4 className="font-bold text-slate-900 text-sm">Status Token Semua Paket Ujian ({filteredTokenExams.length})</h4>
-                    <div className="relative">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-1.5 bg-indigo-50/70 border border-indigo-200 rounded-lg p-1">
+                        <input
+                          type="text"
+                          value={globalTokenInput}
+                          onChange={e => setGlobalTokenInput(e.target.value.toUpperCase())}
+                          maxLength={20}
+                          placeholder="SMPN1PANDAN"
+                          className="px-2.5 py-1 text-xs font-mono font-bold uppercase bg-white border border-indigo-200 rounded w-36 focus:outline-indigo-600"
+                        />
+                        <button
+                          type="button"
+                          disabled={isApplyingGlobalToken || !globalTokenInput.trim()}
+                          onClick={async () => {
+                            setIsApplyingGlobalToken(true);
+                            try {
+                              const tokenTarget = globalTokenInput.trim().toUpperCase();
+                              const res = await setAllExamTokens(tokenTarget);
+                              showScheduleToast(
+                                res.updatedCount > 0
+                                  ? `Berhasil mengubah token ${res.updatedCount} paket ujian menjadi ${tokenTarget}.`
+                                  : `Seluruh paket ujian sudah menggunakan token ${tokenTarget}.`
+                              );
+                            } finally {
+                              setIsApplyingGlobalToken(false);
+                            }
+                          }}
+                          className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold rounded cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          {isApplyingGlobalToken ? 'Menyimpan...' : 'Terapkan ke Semua'}
+                        </button>
+                      </div>
+                      <div className="relative">
                       <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
                       <input
                         type="text"
@@ -3073,6 +3108,7 @@ export const AdminDashboard: React.FC = () => {
                         }}
                         className="pl-9 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg w-56 focus:outline-indigo-500"
                       />
+                      </div>
                     </div>
                   </div>
 

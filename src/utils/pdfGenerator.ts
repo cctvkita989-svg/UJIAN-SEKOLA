@@ -140,6 +140,10 @@ export function downloadDaftarNilaiPdf(params: {
     sickPermit: number;
     absent: number;
   };
+  proctorName?: string;
+  proctorNip?: string;
+  teacherName?: string;
+  teacherNip?: string;
 }): string {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const marginX = 14;
@@ -298,15 +302,15 @@ export function downloadDaftarNilaiPdf(params: {
 
   const nameY = y + 18;
   doc.setFont('helvetica', 'bold');
-  doc.text('Budi Santoso, S.Kom', sigCenters[0], nameY, { align: 'center' });
-  doc.text(params.selectedExam?.teacherName || 'Guru Pengampu', sigCenters[1], nameY, { align: 'center' });
+  doc.text(params.proctorName || 'Pengawas Ruang Ujian', sigCenters[0], nameY, { align: 'center' });
+  doc.text(params.teacherName || params.selectedExam?.teacherName || 'Guru Pengampu', sigCenters[1], nameY, { align: 'center' });
   doc.text(HEADMASTER_NAME, sigCenters[2], nameY, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
-  doc.text('NIP. 198509122010011015', sigCenters[0], nameY + 4, { align: 'center' });
-  doc.text('NIP. 198007202005012009', sigCenters[1], nameY + 4, { align: 'center' });
+  doc.text(params.proctorNip || 'NIP. -', sigCenters[0], nameY + 4, { align: 'center' });
+  doc.text(params.teacherNip || 'NIP. -', sigCenters[1], nameY + 4, { align: 'center' });
   doc.text(HEADMASTER_NIP, sigCenters[2], nameY + 4, { align: 'center' });
 
   const file = `Daftar_Nilai_Kelas_${sanitizeFilename(params.selectedClass)}_${sanitizeFilename(params.selectedExam?.subject || 'Mapel')}.pdf`;
@@ -447,6 +451,8 @@ export function downloadDaftarHadirPdf(params: {
     absent: number;
   };
   schoolProfile: SchoolProfile;
+  proctorName?: string;
+  proctorNip?: string;
 }): string {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const marginX = 14;
@@ -573,10 +579,10 @@ export function downloadDaftarHadirPdf(params: {
   doc.setFontSize(8);
   doc.text('Pengawas Ruang Ujian,', rightSigX, y, { align: 'center' });
   doc.setFont('helvetica', 'bold');
-  doc.text(`(${params.selectedExam?.teacherName || 'Pengawas Ruang'})`, rightSigX, y + 20, { align: 'center' });
+  doc.text(params.proctorName || 'Pengawas Ruang Ujian', rightSigX, y + 20, { align: 'center' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
-  doc.text('NIP. 198203152006042008', rightSigX, y + 24, { align: 'center' });
+  doc.text(params.proctorNip || 'NIP. -', rightSigX, y + 24, { align: 'center' });
 
   return savePdfSafely(
     doc,
@@ -598,6 +604,8 @@ export function downloadBeritaAcaraPdf(params: {
     absent: number;
   };
   schoolProfile: SchoolProfile;
+  proctorName?: string;
+  proctorNip?: string;
 }): string {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const marginX = 16;
@@ -691,20 +699,20 @@ export function downloadBeritaAcaraPdf(params: {
   const colW = (pageWidth - marginX * 2) / 3;
   const sigCenters = [marginX + colW * 0.5, marginX + colW * 1.5, marginX + colW * 2.5];
   doc.setFontSize(8.5);
-  doc.text('Proktor Ujian,', sigCenters[0], y, { align: 'center' });
+  doc.text('Proktor / Admin CBT,', sigCenters[0], y, { align: 'center' });
   doc.text('Pengawas Ruang,', sigCenters[1], y, { align: 'center' });
   doc.text('Kepala Sekolah,', sigCenters[2], y, { align: 'center' });
 
   doc.setFont('helvetica', 'bold');
-  doc.text('Budi Santoso, S.Kom', sigCenters[0], y + 20, { align: 'center' });
-  doc.text(params.selectedExam?.teacherName || 'Guru Pengampu', sigCenters[1], y + 20, { align: 'center' });
+  doc.text('Proktor Utama Sekolah', sigCenters[0], y + 20, { align: 'center' });
+  doc.text(params.proctorName || 'Pengawas Ruang', sigCenters[1], y + 20, { align: 'center' });
   doc.text(HEADMASTER_NAME, sigCenters[2], y + 20, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
-  doc.text('NIP. 198509122010011015', sigCenters[0], y + 24, { align: 'center' });
-  doc.text('NIP. 198007202005012009', sigCenters[1], y + 24, { align: 'center' });
+  doc.text('UPTD SMP Negeri 1 Pandan', sigCenters[0], y + 24, { align: 'center' });
+  doc.text(params.proctorNip || 'NIP. -', sigCenters[1], y + 24, { align: 'center' });
   doc.text(HEADMASTER_NIP, sigCenters[2], y + 24, { align: 'center' });
 
   return savePdfSafely(doc, `Berita_Acara_Ujian_${sanitizeFilename(params.selectedExam?.subject || 'Mapel')}.pdf`);

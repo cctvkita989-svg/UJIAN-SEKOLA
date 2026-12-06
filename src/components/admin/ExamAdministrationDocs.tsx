@@ -22,6 +22,7 @@ import {
   downloadNomorMejaPdf,
 } from '../../utils/pdfGenerator';
 import { formatExamDateId } from '../../utils/examSchedule';
+import { SCHOOL_PRINCIPAL } from '../../data/officialTeachersRoster';
 
 export interface ExamAdministrationDocsProps {
   initialDocType?: 'kartu_peserta' | 'daftar_hadir' | 'berita_acara' | 'nomor_meja' | 'daftar_nilai';
@@ -76,6 +77,32 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
     : students.filter(s => s.kelas === selectedClass);
 
   const selectedExam = exams.find(e => e.id === selectedExamId) || exams[0];
+
+  const findTeacherNip = (displayName?: string): string => {
+    if (!displayName) return 'NIP. -';
+    const cleanName = displayName.replace(/\s*\(Kode\s*\d+\)\s*$/i, '').trim().toLowerCase();
+    const matched = users.find(
+      u => u.role === 'guru' && u.name.trim().toLowerCase() === cleanName
+    );
+    return matched?.nip ? `NIP. ${matched.nip}` : 'NIP. -';
+  };
+
+  const assignedRoomProctor =
+    selectedClass !== 'ALL'
+      ? selectedExam?.roomProctors?.find(rp => rp.room === `Ruang Kelas ${selectedClass}`)?.proctorName
+      : selectedExam?.roomProctors?.[0]?.proctorName;
+  const resolvedProctorName =
+    assignedRoomProctor ||
+    (selectedExam?.guruPengawas && !selectedExam.guruPengawas.includes('Terjadwal') && !selectedExam.guruPengawas.includes('Sesuai Roster')
+      ? selectedExam.guruPengawas
+      : 'Pengawas Ruang Ujian');
+  const resolvedProctorNip = findTeacherNip(resolvedProctorName);
+
+  const resolvedTeacherName =
+    selectedExam?.subjectTeachers?.[0] ||
+    selectedExam?.teacherName?.split(',')[0]?.trim() ||
+    'Guru Mata Pelajaran';
+  const resolvedTeacherNip = findTeacherNip(resolvedTeacherName);
 
   const classSessions = filteredStudents.map(student => {
     const session = examSessions.find(s => s.studentId === student.id && s.examId === selectedExam?.id)
@@ -238,6 +265,10 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
               score: cs.score,
             })),
             counts,
+            proctorName: resolvedProctorName,
+            proctorNip: resolvedProctorNip,
+            teacherName: resolvedTeacherName,
+            teacherNip: resolvedTeacherNip,
           });
           break;
         case 'kartu_peserta':
@@ -254,6 +285,8 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
             students: filteredStudents,
             counts,
             schoolProfile,
+            proctorName: resolvedProctorName,
+            proctorNip: resolvedProctorNip,
           });
           break;
         case 'berita_acara':
@@ -262,6 +295,8 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
             selectedExam,
             counts,
             schoolProfile,
+            proctorName: resolvedProctorName,
+            proctorNip: resolvedProctorNip,
           });
           break;
         case 'nomor_meja':
@@ -642,8 +677,8 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
                     Pengawas Ruang Kelas,
                   </div>
                   <div>
-                    <div className="font-bold underline text-slate-900">Budi Santoso, S.Kom</div>
-                    <div className="font-mono text-slate-500 text-[10px]">NIP. 198509122010011015</div>
+                    <div className="font-bold underline text-slate-900">{resolvedProctorName}</div>
+                    <div className="font-mono text-slate-500 text-[10px]">{resolvedProctorNip}</div>
                   </div>
                 </div>
 
@@ -652,8 +687,8 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
                     Guru Mata Pelajaran,
                   </div>
                   <div>
-                    <div className="font-bold underline text-slate-900">{selectedExam?.teacherName || 'Ibu Sri Wahyuni, S.Pd'}</div>
-                    <div className="font-mono text-slate-500 text-[10px]">NIP. 198007202005012009</div>
+                    <div className="font-bold underline text-slate-900">{resolvedTeacherName}</div>
+                    <div className="font-mono text-slate-500 text-[10px]">{resolvedTeacherNip}</div>
                   </div>
                 </div>
 
@@ -663,8 +698,8 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
                     Kepala Sekolah,
                   </div>
                   <div>
-                    <div className="font-bold underline text-slate-900">ANWAR SAID, S.Pd, M.M</div>
-                    <div className="font-mono text-slate-500 text-[10px]">NIP. 19711205 199603 1 002</div>
+                    <div className="font-bold underline text-slate-900">{SCHOOL_PRINCIPAL.name}</div>
+                    <div className="font-mono text-slate-500 text-[10px]">NIP. {SCHOOL_PRINCIPAL.nip}</div>
                   </div>
                 </div>
               </div>
@@ -884,8 +919,8 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
               <div className="text-center space-y-12">
                 <div>Pengawas Ruang Ujian,</div>
                 <div>
-                  <div className="font-bold underline text-slate-900">({selectedExam?.teacherName || 'Pengawas Ruang 01'})</div>
-                  <div className="font-mono text-slate-500 text-[11px]">NIP. 198203152006042008</div>
+                  <div className="font-bold underline text-slate-900">{resolvedProctorName}</div>
+                  <div className="font-mono text-slate-500 text-[11px]">{resolvedProctorNip}</div>
                 </div>
               </div>
             </div>
@@ -918,7 +953,7 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
 
             <div className="text-xs leading-relaxed space-y-4">
               <p>
-                Pada hari ini, <strong>Senin</strong> tanggal <strong>12</strong> bulan <strong>Oktober</strong> tahun <strong>2026</strong>, bertempat di <strong>{schoolProfile.name}</strong>, telah diselenggarakan Asesmen / Ujian CBT untuk:
+                Pada hari ini, <strong>{formatExamDateId(selectedExam?.examDate)}</strong>, bertempat di <strong>{schoolProfile.name}</strong>, telah diselenggarakan Asesmen / Ujian CBT untuk:
               </p>
 
               <div className="p-4 bg-slate-50 border border-slate-300 rounded-lg space-y-1 font-medium">
@@ -968,26 +1003,26 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
             {/* SIGNATURE SECTION 3 KOLOM */}
             <div className="grid grid-cols-3 gap-6 pt-10 text-xs font-medium text-center">
               <div className="space-y-14">
-                <div>Proktor Ujian,</div>
+                <div>Proktor / Admin CBT,</div>
                 <div>
-                  <div className="font-bold underline text-slate-900">Budi Santoso, S.Kom</div>
-                  <div className="font-mono text-slate-500 text-[10px]">NIP. 198509122010011015</div>
+                  <div className="font-bold underline text-slate-900">Proktor Utama Sekolah</div>
+                  <div className="font-mono text-slate-500 text-[10px]">UPTD SMP Negeri 1 Pandan</div>
                 </div>
               </div>
 
               <div className="space-y-14">
                 <div>Pengawas Ruang,</div>
                 <div>
-                  <div className="font-bold underline text-slate-900">{selectedExam?.teacherName || 'Ibu Sri Wahyuni, S.Pd'}</div>
-                  <div className="font-mono text-slate-500 text-[10px]">NIP. 198007202005012009</div>
+                  <div className="font-bold underline text-slate-900">{resolvedProctorName}</div>
+                  <div className="font-mono text-slate-500 text-[10px]">{resolvedProctorNip}</div>
                 </div>
               </div>
 
               <div className="space-y-14">
                 <div>Kepala Sekolah,</div>
                 <div>
-                  <div className="font-bold underline text-slate-900">ANWAR SAID, S.Pd, M.M</div>
-                  <div className="font-mono text-slate-500 text-[10px]">NIP. 19711205 199603 1 002</div>
+                  <div className="font-bold underline text-slate-900">{SCHOOL_PRINCIPAL.name}</div>
+                  <div className="font-mono text-slate-500 text-[10px]">NIP. {SCHOOL_PRINCIPAL.nip}</div>
                 </div>
               </div>
             </div>

@@ -41,6 +41,7 @@ import {
   query,
   where,
   limit,
+  writeBatch,
   enableNetwork,
   disableNetwork,
 } from 'firebase/firestore';
@@ -98,6 +99,7 @@ interface CBTContextType {
   deleteExamsBulk: (examIds: string[]) => void;
   generateNewToken: (examId: string) => string;
   toggleTokenActive: (examId: string) => void;
+  setAllExamTokens: (newToken: string) => Promise<{ updatedCount: number }>;
   
   // Question Management
   addQuestion: (examId: string, question: Omit<Question, 'id' | 'number'>) => void;
@@ -181,7 +183,7 @@ interface CBTContextType {
   refreshTodaySessionsFromFirestore: () => Promise<{ success: boolean; count: number; message: string }>;
 }
 
-export const CBT_STORAGE_VERSION = 'v27_two_trials_pkn_ipa_20261205';
+export const CBT_STORAGE_VERSION = 'v29_official_sk_roster_pdf_20261206';
 
 // Clean official baseline: keep Admin, Teachers, and 834 Official Students (all offline, zero trial exams)
 const CLEAN_OFFICIAL_USERS: User[] = [
@@ -201,9 +203,11 @@ if (typeof window !== 'undefined') {
         currentVersion === 'v23_reset_simulasi_dec02' ||
         currentVersion === 'v24_fix_simulasi_auto_finish' ||
         currentVersion === 'v25_clean_reset_idb' ||
-        currentVersion === 'v26_trial_pkn_40q_20261205'
+        currentVersion === 'v26_trial_pkn_40q_20261205' ||
+        currentVersion === 'v27_two_trials_pkn_ipa_20261205' ||
+        currentVersion === 'v28_no_simulasi_token_smpn1pandan_20261206'
       ) {
-        // Non-destructive upgrade: reset student attempt caches & purge past/legacy trial schedules while keeping 834 students, passwords, and today/future exams
+        // Non-destructive upgrade: reset student attempt caches & purge ALL simulation/past schedules while keeping 834 students, passwords, and PAS exams with token SMPN1PANDAN
         const attemptCacheKeys: string[] = [];
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
@@ -226,22 +230,30 @@ if (typeof window !== 'undefined') {
         localStorage.removeItem('educbt_offline_sync_queue');
         offlineStorage.clearAllExamCaches().catch(() => {});
 
-        // Remove all past schedules (examDate < todayIso) and legacy trial schedules
+        // Remove all simulation/trial schedules, past schedules (examDate < todayIso), and set all remaining tokens to SMPN1PANDAN
+        const todayIso = getTodayIsoDate();
+        const legacyTrialIds = new Set([
+          'trial-ipa-all',
+          'trial-pkn-all',
+          'trial-pai-all',
+          'trial-pak-all',
+          'trial-pkt-all',
+          'trial-pkn-40-all',
+          'trial-ipa-40-all',
+        ]);
+        const isSimOrTrial = (e: Exam) =>
+          legacyTrialIds.has(e.id) ||
+          e.id.startsWith('trial-') ||
+          (e.title || '').toLowerCase().includes('simulasi') ||
+          (e.title || '').toLowerCase().includes('uji coba');
+
         try {
-          const todayIso = getTodayIsoDate();
-          const legacyTrialIds = new Set([
-            'trial-ipa-all',
-            'trial-pkn-all',
-            'trial-pai-all',
-            'trial-pak-all',
-            'trial-pkt-all',
-          ]);
           const savedExamsRaw = localStorage.getItem('educbt_exams');
           if (savedExamsRaw) {
             const parsedExams: Exam[] = JSON.parse(savedExamsRaw);
-            const keptExams = parsedExams.filter(
-              e => !legacyTrialIds.has(e.id) && (!e.examDate || e.examDate >= todayIso)
-            );
+            const keptExams = parsedExams
+              .filter(e => !isSimOrTrial(e) && (!e.examDate || e.examDate >= todayIso))
+              .map(e => ({ ...e, token: 'SMPN1PANDAN' }));
             const keptIds = new Set(keptExams.map(e => e.id));
             localStorage.setItem('educbt_exams', JSON.stringify(keptExams));
             const savedQsRaw = localStorage.getItem('educbt_questions');
@@ -256,43 +268,98 @@ if (typeof window !== 'undefined') {
           }
         } catch {}
 
+        // Sync official PAS schedules (guru mapel SK & roster pengawas ruang) & 8 new PDF question bundles locally
+        try {
+          const officialPasDrafts = buildPasDraftExams();
+          const officialPasQuestions = buildPasQuestionsMap();
+          const draftMap = new Map(officialPasDrafts.map(d => [d.id, d]));
+
+          const savedExamsRaw = localStorage.getItem('educbt_exams');
+          const parsedExams: Exam[] = savedExamsRaw ? JSON.parse(savedExamsRaw) : [];
+          const mergedExamsMap = new Map<string, Exam>();
+          parsedExams
+            .filter(e => !isSimOrTrial(e) && (!e.examDate || e.examDate >= todayIso))
+            .forEach(e => {
+              mergedExamsMap.set(e.id, { ...e, token: 'SMPN1PANDAN' });
+            });
+          officialPasDrafts.forEach(d => {
+            const existing = mergedExamsMap.get(d.id);
+            const qCount = officialPasQuestions[d.id]?.length || 0;
+            mergedExamsMap.set(d.id, {
+              ...(existing || d),
+              ...d,
+              totalQuestions: Math.max(d.totalQuestions, qCount),
+              token: 'SMPN1PANDAN',
+              isTokenActive: existing?.isTokenActive ?? d.isTokenActive,
+              status:
+                existing?.status === 'ongoing' || existing?.status === 'completed'
+                  ? existing.status
+                  : d.status,
+            });
+          });
+          localStorage.setItem('educbt_exams', JSON.stringify(Array.from(mergedExamsMap.values())));
+
+          const savedQsRaw = localStorage.getItem('educbt_questions');
+          const parsedQs: Record<string, Question[]> = savedQsRaw ? JSON.parse(savedQsRaw) : {};
+          Object.entries(officialPasQuestions).forEach(([eid, qList]) => {
+            if (draftMap.has(eid) && qList.length > 0) {
+              parsedQs[eid] = qList;
+            }
+          });
+          localStorage.setItem('educbt_questions', JSON.stringify(parsedQs));
+        } catch {}
+
+        // Refresh official SK teachers/staff & 24 Wali Kelas while keeping custom student/admin passwords
         try {
           const savedUsersRaw = localStorage.getItem('educbt_users');
-          if (savedUsersRaw) {
-            const savedUsers: User[] = JSON.parse(savedUsersRaw);
-            const customNonStudents = savedUsers.filter(u => u.role !== 'siswa');
-            if (customNonStudents.length > 0) {
-              const mergedUsers = [
-                ...customNonStudents,
-                ...OFFICIAL_STUDENTS_LIST.map(s => ({ ...s, statusLogin: 'offline' as const })),
-              ];
-              localStorage.setItem('educbt_users', JSON.stringify(mergedUsers));
-            } else {
-              localStorage.removeItem('educbt_users');
+          const savedUsers: User[] = savedUsersRaw ? JSON.parse(savedUsersRaw) : [];
+          const savedAdmin = savedUsers.find(u => u.id === 'usr-admin-1' || u.role === 'admin');
+          const savedStudentPasswordMap = new Map<string, string>();
+          savedUsers.forEach(u => {
+            if (u.role === 'siswa' && u.password) {
+              savedStudentPasswordMap.set(u.id, u.password);
+              if (u.nisn) savedStudentPasswordMap.set(u.nisn, u.password);
             }
-          } else {
-            localStorage.removeItem('educbt_users');
+          });
+
+          const officialNonStudents = INITIAL_USERS.filter(u => u.role !== 'siswa').map(u => {
+            if (u.role === 'admin' && savedAdmin?.password) {
+              return { ...u, password: savedAdmin.password };
+            }
+            return u;
+          });
+          const refreshedStudents = OFFICIAL_STUDENTS_LIST.map(s => ({
+            ...s,
+            password:
+              savedStudentPasswordMap.get(s.id) ||
+              (s.nisn ? savedStudentPasswordMap.get(s.nisn) : undefined) ||
+              s.password,
+            statusLogin: 'offline' as const,
+          }));
+          const mergedUsers = [...officialNonStudents, ...refreshedStudents];
+          localStorage.setItem('educbt_users', JSON.stringify(mergedUsers));
+
+          // Refresh current logged-in record cleanly
+          const currRaw = localStorage.getItem('educbt_curr_user');
+          if (currRaw) {
+            const curr: User = JSON.parse(currRaw);
+            const updatedSelf = mergedUsers.find(
+              u => u.id === curr.id || (curr.nisn && u.nisn === curr.nisn) || u.username === curr.username
+            );
+            if (updatedSelf) {
+              localStorage.setItem('educbt_curr_user', JSON.stringify({ ...updatedSelf, statusLogin: 'offline' }));
+            } else {
+              localStorage.removeItem('educbt_auth');
+              localStorage.removeItem('educbt_curr_user');
+            }
           }
         } catch {
           localStorage.removeItem('educbt_users');
         }
-        // Refresh current logged-in student record if applicable so new kelas/ruangUjian takes effect
-        try {
-          const currRaw = localStorage.getItem('educbt_curr_user');
-          if (currRaw) {
-            const curr: User = JSON.parse(currRaw);
-            if (curr.role === 'siswa') {
-              const updatedSelf = OFFICIAL_STUDENTS_LIST.find(s => s.id === curr.id || (curr.nisn && s.nisn === curr.nisn));
-              if (updatedSelf) {
-                localStorage.setItem('educbt_curr_user', JSON.stringify({ ...updatedSelf, statusLogin: 'offline' }));
-              } else {
-                localStorage.removeItem('educbt_auth');
-                localStorage.removeItem('educbt_curr_user');
-              }
-            }
-          }
-        } catch {}
         localStorage.removeItem('educbt_classes');
+        localStorage.removeItem('educbt_subjects');
+        localStorage.removeItem('educbt_school');
+        localStorage.removeItem('educbt_exam_types');
         localStorage.setItem('educbt_version', CBT_STORAGE_VERSION);
       } else {
         // Legacy pre-v20 upgrade: clear stale trial/simulation storage
@@ -2388,6 +2455,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'trial-pai-all',
       'trial-pak-all',
       'trial-pkt-all',
+      'trial-pkn-40-all',
+      'trial-ipa-40-all',
     ]);
     const isTrialV21Seeded = (() => {
       try {
@@ -2416,7 +2485,6 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
-    const todayIso = getTodayIsoDate();
     const isSimulationExam = (e: Exam) =>
       trialIds.has(e.id) ||
       LEGACY_TRIAL_IDS.has(e.id) ||
@@ -2424,14 +2492,10 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       e.title.toLowerCase().includes('simulasi') ||
       e.title.toLowerCase().includes('uji coba');
 
-    // Identify all past/legacy trial schedules to delete (never resurrect past trial exams)
+    // Identify ALL simulation/trial schedules to delete permanently
     const pastTrialIdsToDelete = new Set<string>();
     baseExams.forEach(e => {
-      if (trialIds.has(e.id)) return;
-      const isPastTrialDate = Boolean(
-        e.examDate && /^\d{4}-\d{2}-\d{2}$/.test(e.examDate) && e.examDate < todayIso
-      );
-      if (LEGACY_TRIAL_IDS.has(e.id) || (isSimulationExam(e) && isPastTrialDate)) {
+      if (isSimulationExam(e)) {
         pastTrialIdsToDelete.add(e.id);
       }
     });
@@ -2442,33 +2506,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       .filter(e => !existingIds.has(e.id))
       .map(e => {
         if (e.status === 'draft' && (cloudQuestionCounts.get(e.id) || 0) > 0) {
-          return { ...e, status: 'published' as const };
+          return { ...e, status: 'published' as const, token: 'SMPN1PANDAN' };
         }
-        return e;
+        return { ...e, token: 'SMPN1PANDAN' };
       });
 
     const outdatedTrialExams = activeBaseExams
       .filter(e => {
-        if (trialIds.has(e.id)) {
-          const preset = presetById.get(e.id);
-          const needsTrialScheduleUpdate = Boolean(
-            preset &&
-              (e.examDate !== preset.examDate ||
-                e.startTime !== preset.startTime ||
-                e.endTime !== preset.endTime ||
-                e.dayLabel !== preset.dayLabel ||
-                e.title !== preset.title ||
-                e.totalQuestions !== preset.totalQuestions ||
-                e.durationMinutes !== preset.durationMinutes)
-          );
-          return (
-            needsTrialScheduleUpdate ||
-            e.status === 'completed' ||
-            e.token !== 'SMPN1PANDAN' ||
-            e.showScoreImmediate !== false ||
-            e.publishAnswers !== false
-          );
-        }
         if (e.id.startsWith('pas-draft-')) {
           const preset = presetById.get(e.id);
           const effectiveQCount =
@@ -2482,12 +2526,16 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const needsDateUpdate = Boolean(preset?.examDate && e.examDate !== preset.examDate);
           const needsStatusUpdate = e.status !== desiredStatus;
           return (
+            e.token !== 'SMPN1PANDAN' ||
             e.showScoreImmediate !== false ||
             e.publishAnswers === undefined ||
             needsDateUpdate ||
             needsStatusUpdate ||
             (e.id === 'pas-draft-h1-ipa-viii' && e.totalQuestions !== 30)
           );
+        }
+        if (e.token !== 'SMPN1PANDAN') {
+          return true;
         }
         if (e.status === 'draft') {
           const localCount = currentQuestions[e.id]?.length || 0;
@@ -2496,28 +2544,6 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return false;
       })
       .map(e => {
-        if (trialIds.has(e.id)) {
-          const preset = presetById.get(e.id);
-          return {
-            ...e,
-            ...(preset
-              ? {
-                  title: preset.title,
-                  dayLabel: preset.dayLabel,
-                  examDate: preset.examDate,
-                  startTime: preset.startTime,
-                  endTime: preset.endTime,
-                  totalQuestions: preset.totalQuestions,
-                  durationMinutes: preset.durationMinutes,
-                  status: preset.status,
-                }
-              : {}),
-            token: 'SMPN1PANDAN',
-            isTokenActive: true,
-            showScoreImmediate: false,
-            publishAnswers: false,
-          };
-        }
         if (e.id.startsWith('pas-draft-')) {
           const preset = presetById.get(e.id);
           const effectiveQCount =
@@ -2534,6 +2560,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ? { totalQuestions: 30 }
               : {}),
             ...(preset?.examDate ? { examDate: preset.examDate } : {}),
+            token: 'SMPN1PANDAN',
             status: desiredStatus,
             showScoreImmediate: false,
             publishAnswers: e.publishAnswers === true,
@@ -2541,7 +2568,10 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         return {
           ...e,
-          status: 'published' as const,
+          token: 'SMPN1PANDAN',
+          ...(e.status === 'draft' && (currentQuestions[e.id]?.length || 0) > 0
+            ? { status: 'published' as const }
+            : {}),
         };
       });
 
@@ -2702,14 +2732,26 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let needsPresetSeed = false;
     let needsSimulasiLogReset = false;
     let needsMatIxQ25ImageFix = false;
+    let needsSimulasiPurgeAndTokenSync = false;
+    let needsOfficialPdfSync = false;
     try {
       needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v21') !== 'true';
       needsSimulasiLogReset = localStorage.getItem('educbt_simulasi_log_reset_20261202') !== 'true';
       needsMatIxQ25ImageFix = localStorage.getItem('educbt_fix_mat_ix_q25_img_v1') !== 'true';
+      needsSimulasiPurgeAndTokenSync = localStorage.getItem('educbt_cleanup_simulasi_token_20261206') !== 'true';
+      needsOfficialPdfSync = localStorage.getItem('educbt_sync_official_pdf_20261206') !== 'true';
     } catch {
       return;
     }
-    if (!needsPresetSeed && !needsSimulasiLogReset && !needsMatIxQ25ImageFix) return;
+    if (
+      !needsPresetSeed &&
+      !needsSimulasiLogReset &&
+      !needsMatIxQ25ImageFix &&
+      !needsSimulasiPurgeAndTokenSync &&
+      !needsOfficialPdfSync
+    ) {
+      return;
+    }
 
     const timer = setTimeout(async () => {
       try {
@@ -2762,6 +2804,253 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
           if (isOnlineNow || updatedRemote) {
             localStorage.setItem('educbt_fix_mat_ix_q25_img_v1', 'true');
+          }
+        }
+        if (needsSimulasiPurgeAndTokenSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'cleanup_simulasi_token_20261206');
+          let alreadyDoneInCloud = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch {
+              // Ignore transient check failure
+            }
+          }
+
+          const isSimExam = (e: Exam) =>
+            e.id.startsWith('trial-') ||
+            (e.title || '').toLowerCase().includes('simulasi') ||
+            (e.title || '').toLowerCase().includes('uji coba');
+
+          if (!alreadyDoneInCloud && isOnlineNow) {
+            try {
+              const examsSnap = await getDocs(collection(db, 'exams'));
+              const mergedMap = new Map<string, Exam>();
+              examsRef.current.forEach(e => mergedMap.set(e.id, e));
+              examsSnap.docs.forEach(d => {
+                const examData = d.data() as Exam;
+                const eid = examData.id || d.id;
+                mergedMap.set(eid, { ...examData, id: eid });
+              });
+
+              const simIds = new Set<string>();
+              const examsToUpdate: Exam[] = [];
+              mergedMap.forEach(e => {
+                if (isSimExam(e)) {
+                  simIds.add(e.id);
+                } else if (e.token !== 'SMPN1PANDAN') {
+                  examsToUpdate.push({ ...e, token: 'SMPN1PANDAN' });
+                }
+              });
+
+              // Delete all simulation exams, question bundles, and sessions from Firestore
+              if (simIds.size > 0) {
+                for (const simId of simIds) {
+                  await Promise.allSettled([
+                    deleteDoc(doc(db, 'exams', simId)),
+                    deleteDoc(doc(db, 'examQuestions', simId)),
+                  ]);
+                  try {
+                    const sessSnap = await getDocs(
+                      query(collection(db, 'examSessions'), where('examId', '==', simId))
+                    );
+                    if (!sessSnap.empty) {
+                      for (let i = 0; i < sessSnap.docs.length; i += 400) {
+                        const chunk = sessSnap.docs.slice(i, i + 400);
+                        const batch = writeBatch(db);
+                        chunk.forEach(sd => batch.delete(sd.ref));
+                        await batch.commit();
+                      }
+                    }
+                  } catch {
+                    // Ignore session cleanup warning
+                  }
+                }
+              }
+
+              // Batch update all remaining exam tokens to SMPN1PANDAN in Firestore
+              for (let i = 0; i < examsToUpdate.length; i += 400) {
+                const chunk = examsToUpdate.slice(i, i + 400);
+                const batch = writeBatch(db);
+                chunk.forEach(ex => {
+                  batch.set(doc(db, 'exams', ex.id), JSON.parse(JSON.stringify(ex)), { merge: true });
+                });
+                await batch.commit();
+              }
+
+              // Ensure local React state matches
+              setExams(prev =>
+                prev
+                  .filter(e => !simIds.has(e.id) && !isSimExam(e))
+                  .map(e => (e.token === 'SMPN1PANDAN' ? e : { ...e, token: 'SMPN1PANDAN' }))
+              );
+              if (simIds.size > 0) {
+                setQuestions(prev => {
+                  const next = { ...prev };
+                  simIds.forEach(sid => delete next[sid]);
+                  return next;
+                });
+                setExamSessions(prev => prev.filter(s => !simIds.has(s.examId)));
+              }
+
+              await setDoc(markerRef, {
+                done: true,
+                cleanedAt: new Date().toISOString(),
+                deletedSimulationCount: simIds.size,
+                updatedTokenCount: examsToUpdate.length,
+                token: 'SMPN1PANDAN',
+              });
+              localStorage.setItem('educbt_cleanup_simulasi_token_20261206', 'true');
+            } catch {
+              // Retry next time if Firestore write fails transiently
+            }
+          } else {
+            // Apply clean local state normalization too
+            setExams(prev =>
+              prev
+                .filter(e => !isSimExam(e))
+                .map(e => (e.token === 'SMPN1PANDAN' ? e : { ...e, token: 'SMPN1PANDAN' }))
+            );
+            setExamSessions(prev => prev.filter(s => !s.examId.startsWith('trial-')));
+            if (alreadyDoneInCloud) {
+              localStorage.setItem('educbt_cleanup_simulasi_token_20261206', 'true');
+            }
+          }
+        }
+        if (needsOfficialPdfSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'sync_official_pdf_20261206');
+          let alreadyDoneInCloud = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch {
+              // Ignore transient check failure
+            }
+          }
+
+          const officialPasDrafts = buildPasDraftExams();
+          const officialPasQuestionsMap = buildPasQuestionsMap();
+          const targetBundleIds = new Set([
+            'pas-draft-h5-pak-ix',
+            'pas-draft-h3-sbk-viii',
+            'pas-draft-h3-bin-ix',
+            'pas-draft-h3-bin-vii',
+            'pas-draft-h5-tik-vii',
+            'pas-draft-h2-mat-viii',
+            'pas-draft-h2-ips-viii',
+            'pas-draft-h1-ppkn-viii',
+            'pas-draft-h3-bin-viii',
+          ]);
+
+          const bundlesToSync: Array<[string, Question[]]> = [];
+          targetBundleIds.forEach(eid => {
+            const list = officialPasQuestionsMap[eid];
+            if (list && list.length > 0) {
+              bundlesToSync.push([eid, list]);
+            }
+          });
+
+          // Apply locally first so staff dashboard immediately reflects SK teachers, proctors & new question sets
+          const officialMap = new Map(officialPasDrafts.map(d => [d.id, d]));
+          setQuestions(prev => {
+            const next = { ...prev };
+            bundlesToSync.forEach(([eid, qList]) => {
+              next[eid] = qList;
+            });
+            return next;
+          });
+          setExams(prev => {
+            const existingMap = new Map(prev.map(e => [e.id, e]));
+            const nonOfficial = prev.filter(e => !officialMap.has(e.id));
+            const mergedOfficial = officialPasDrafts.map(d => {
+              const existing = existingMap.get(d.id);
+              const qCount = officialPasQuestionsMap[d.id]?.length || d.totalQuestions;
+              return {
+                ...(existing || d),
+                ...d,
+                totalQuestions: qCount,
+                token: 'SMPN1PANDAN',
+                isTokenActive: existing?.isTokenActive ?? d.isTokenActive,
+                status:
+                  existing?.status === 'ongoing' || existing?.status === 'completed'
+                    ? existing.status
+                    : d.status,
+              };
+            });
+            return [...mergedOfficial, ...nonOfficial];
+          });
+
+          if (!alreadyDoneInCloud && isOnlineNow) {
+            try {
+              const examsSnap = await getDocs(collection(db, 'exams'));
+              const remoteMap = new Map<string, Exam>();
+              examsSnap.docs.forEach(d => {
+                const ed = d.data() as Exam;
+                remoteMap.set(ed.id || d.id, { ...ed, id: ed.id || d.id });
+              });
+
+              const syncedExams = officialPasDrafts.map(d => {
+                const remote = remoteMap.get(d.id);
+                const qCount = officialPasQuestionsMap[d.id]?.length || d.totalQuestions;
+                return {
+                  ...(remote || d),
+                  ...d,
+                  totalQuestions: qCount,
+                  token: 'SMPN1PANDAN',
+                  isTokenActive: remote?.isTokenActive ?? d.isTokenActive,
+                  status:
+                    remote?.status === 'ongoing' || remote?.status === 'completed'
+                      ? remote.status
+                      : d.status,
+                };
+              });
+
+              for (let i = 0; i < syncedExams.length; i += 400) {
+                const chunk = syncedExams.slice(i, i + 400);
+                const batch = writeBatch(db);
+                chunk.forEach(ex => {
+                  batch.set(doc(db, 'exams', ex.id), JSON.parse(JSON.stringify(ex)), { merge: true });
+                });
+                await batch.commit();
+              }
+
+              const qBatch = writeBatch(db);
+              const nowIso = new Date().toISOString();
+              bundlesToSync.forEach(([eid, qList]) => {
+                qBatch.set(
+                  doc(db, 'examQuestions', eid),
+                  {
+                    examId: eid,
+                    questions: qList,
+                    updatedAt: nowIso,
+                  },
+                  { merge: true }
+                );
+              });
+              await qBatch.commit();
+
+              await setDoc(markerRef, {
+                done: true,
+                syncedAt: nowIso,
+                questionBundlesSynced: bundlesToSync.map(([eid]) => eid),
+                examsSyncedCount: syncedExams.length,
+              });
+              localStorage.setItem('educbt_sync_official_pdf_20261206', 'true');
+            } catch {
+              // Retry silently next session if network drops mid-sync
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_sync_official_pdf_20261206', 'true');
           }
         }
       } catch {
@@ -2859,6 +3148,42 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (exam) {
       updateExam(examId, { isTokenActive: !exam.isTokenActive });
     }
+  };
+
+  const setAllExamTokens = async (rawToken: string): Promise<{ updatedCount: number }> => {
+    const normalizedToken = rawToken.trim().toUpperCase();
+    if (!normalizedToken) return { updatedCount: 0 };
+
+    const currentList = examsRef.current;
+    const toUpdate = currentList.filter(e => e.token !== normalizedToken);
+    if (toUpdate.length === 0) return { updatedCount: 0 };
+
+    const updatedList = currentList.map(e =>
+      e.token === normalizedToken ? e : { ...e, token: normalizedToken }
+    );
+    examsRef.current = updatedList;
+    setExams(updatedList);
+
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      try {
+        for (let i = 0; i < toUpdate.length; i += 400) {
+          const chunk = toUpdate.slice(i, i + 400);
+          const batch = writeBatch(db);
+          chunk.forEach(ex => {
+            batch.set(
+              doc(db, 'exams', ex.id),
+              { token: normalizedToken },
+              { merge: true }
+            );
+          });
+          await batch.commit();
+        }
+      } catch (e) {
+        console.warn('[Firestore] Batch update token note:', e);
+      }
+    }
+
+    return { updatedCount: toUpdate.length };
   };
 
   // Question Actions (Ref-backed + debounced Firestore bundle sync)
@@ -4012,6 +4337,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         resetStudentAttemptsAndPastSchedules,
         loadPasAndTrialPresets,
         publishDraftExamsWithQuestions,
+        setAllExamTokens,
         hasLoadedAllSessionsHistory,
         loadAllExamSessionsFromFirestore,
         staffProctorScope,

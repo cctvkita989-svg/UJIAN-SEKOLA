@@ -182,6 +182,7 @@ export const AdminDashboard: React.FC = () => {
     loadAllExamSessionsFromFirestore,
     setStaffProctorScope,
     refreshTodaySessionsFromFirestore,
+    syncOfficialSkMasterData,
     currentUser,
   } = useCBT();
   const [globalTokenInput, setGlobalTokenInput] = useState('SMPN1PANDAN');
@@ -223,6 +224,7 @@ export const AdminDashboard: React.FC = () => {
   const [isBatchResetModalOpen, setIsBatchResetModalOpen] = useState(false);
   const [adminSettingsPass, setAdminSettingsPass] = useState({ oldOrKey: '', newPass: '', confirmPass: '' });
   const [adminSettingsMsg, setAdminSettingsMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [guruSyncNotice, setGuruSyncNotice] = useState<string | null>(null);
   const [isExamScheduleModalOpen, setIsExamScheduleModalOpen] = useState(false);
   const [editingExamSchedule, setEditingExamSchedule] = useState<Exam | null>(null);
   const [isImportBulkOpen, setIsImportBulkOpen] = useState(false);
@@ -3406,6 +3408,21 @@ export const AdminDashboard: React.FC = () => {
                     />
                   </div>
                   <button
+                    type="button"
+                    onClick={() => {
+                      const res = syncOfficialSkMasterData();
+                      setGuruPage(1);
+                      setGuruSyncNotice(
+                        `Berhasil menyinkronkan ${res.teachersCount} guru SK, ${res.classesCount} wali kelas, dan ${res.subjectsCount} mapel resmi.`
+                      );
+                      setTimeout(() => setGuruSyncNotice(null), 5000);
+                    }}
+                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+                    title="Muat ulang daftar 51 guru, NIP, & wali kelas sesuai SK Pembagian Tugas TP 2026/2027"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> Perbarui Data Guru SK
+                  </button>
+                  <button
                     onClick={() => {
                       setAddUserDefaultRole('guru');
                       setIsAddUserOpen(true);
@@ -3416,6 +3433,13 @@ export const AdminDashboard: React.FC = () => {
                   </button>
                 </div>
               </div>
+
+              {guruSyncNotice && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{guruSyncNotice}</span>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {pagedTeachers.map(teacher => (

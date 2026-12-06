@@ -181,9 +181,79 @@ interface CBTContextType {
   setStaffProctorScope: (scope: StaffProctorScope) => void;
   isSessionStreamLive: boolean;
   refreshTodaySessionsFromFirestore: () => Promise<{ success: boolean; count: number; message: string }>;
+  syncOfficialSkMasterData: () => { teachersCount: number; classesCount: number; subjectsCount: number };
 }
 
-export const CBT_STORAGE_VERSION = 'v29_official_sk_roster_pdf_20261206';
+export const CBT_STORAGE_VERSION = 'v30_official_sk_teachers_20261206';
+
+const LEGACY_DUMMY_TEACHER_IDS = new Set([
+  'usr-guru-1',
+  'usr-guru-2',
+  'usr-guru-3',
+  'usr-guru-4',
+  'usr-guru-5',
+]);
+
+const LEGACY_DUMMY_TEACHER_REGEX =
+  /sri wahyuni|hendra saputra|rina melati|agus suprianto|yuliana sari|dewi astuti|ahmad dahlan|ratna dewi|johanes simanjuntak|danang prasetyo/i;
+
+const isLegacyDummyTeacher = (u: User): boolean =>
+  u.role === 'guru' &&
+  (LEGACY_DUMMY_TEACHER_IDS.has(u.id) || LEGACY_DUMMY_TEACHER_REGEX.test(u.name || ''));
+
+const needsOfficialSkTeacherRefresh = (userList: User[]): boolean => {
+  if (!Array.isArray(userList) || userList.length === 0) return true;
+  if (userList.some(isLegacyDummyTeacher)) return true;
+  const hasFirstSkTeacher = userList.some(u => u.id === 'usr-guru-01' && u.role === 'guru');
+  const hasLastSkTeacher = userList.some(u => u.id === 'usr-guru-51' && u.role === 'guru');
+  return !hasFirstSkTeacher || !hasLastSkTeacher;
+};
+
+const mergeOfficialSkUsers = (existingUsers: User[]): User[] => {
+  const savedAdmin = existingUsers.find(u => u.id === 'usr-admin-1' || u.role === 'admin');
+  const savedStudentPasswordMap = new Map<string, string>();
+  const customAddedNonLegacyUsers: User[] = [];
+  const officialNonStudentIds = new Set(
+    INITIAL_USERS.filter(u => u.role !== 'siswa').map(u => u.id)
+  );
+
+  existingUsers.forEach(u => {
+    if (u.role === 'siswa' && u.password) {
+      savedStudentPasswordMap.set(u.id, u.password);
+      if (u.nisn) savedStudentPasswordMap.set(u.nisn, u.password);
+    } else if (u.role === 'guru' && !officialNonStudentIds.has(u.id) && !isLegacyDummyTeacher(u)) {
+      customAddedNonLegacyUsers.push(u);
+    }
+  });
+
+  const officialNonStudents = INITIAL_USERS.filter(u => u.role !== 'siswa').map(u => {
+    if (u.role === 'admin' && savedAdmin?.password) {
+      return { ...u, password: savedAdmin.password };
+    }
+    return u;
+  });
+
+  const refreshedStudents = OFFICIAL_STUDENTS_LIST.map(s => ({
+    ...s,
+    password:
+      savedStudentPasswordMap.get(s.id) ||
+      (s.nisn ? savedStudentPasswordMap.get(s.nisn) : undefined) ||
+      s.password,
+    statusLogin: 'offline' as const,
+  }));
+
+  return [...officialNonStudents, ...customAddedNonLegacyUsers, ...refreshedStudents];
+};
+
+const needsOfficialClassesRefresh = (classList: ClassItem[]): boolean => {
+  if (!Array.isArray(classList) || classList.length < 24) return true;
+  return classList.some(c => LEGACY_DUMMY_TEACHER_REGEX.test(c.waliKelas || ''));
+};
+
+const needsOfficialSubjectsRefresh = (subjectList: SubjectItem[]): boolean => {
+  if (!Array.isArray(subjectList) || subjectList.length < 12) return true;
+  return subjectList.some(s => LEGACY_DUMMY_TEACHER_REGEX.test(s.guruPengampu || ''));
+};
 
 // Clean official baseline: keep Admin, Teachers, and 834 Official Students (all offline, zero trial exams)
 const CLEAN_OFFICIAL_USERS: User[] = [
@@ -205,7 +275,8 @@ if (typeof window !== 'undefined') {
         currentVersion === 'v25_clean_reset_idb' ||
         currentVersion === 'v26_trial_pkn_40q_20261205' ||
         currentVersion === 'v27_two_trials_pkn_ipa_20261205' ||
-        currentVersion === 'v28_no_simulasi_token_smpn1pandan_20261206'
+        currentVersion === 'v28_no_simulasi_token_smpn1pandan_20261206' ||
+        currentVersion === 'v29_official_sk_roster_pdf_20261206'
       ) {
         // Non-destructive upgrade: reset student attempt caches & purge ALL simulation/past schedules while keeping 834 students, passwords, and PAS exams with token SMPN1PANDAN
         const attemptCacheKeys: string[] = [];
@@ -313,30 +384,7 @@ if (typeof window !== 'undefined') {
         try {
           const savedUsersRaw = localStorage.getItem('educbt_users');
           const savedUsers: User[] = savedUsersRaw ? JSON.parse(savedUsersRaw) : [];
-          const savedAdmin = savedUsers.find(u => u.id === 'usr-admin-1' || u.role === 'admin');
-          const savedStudentPasswordMap = new Map<string, string>();
-          savedUsers.forEach(u => {
-            if (u.role === 'siswa' && u.password) {
-              savedStudentPasswordMap.set(u.id, u.password);
-              if (u.nisn) savedStudentPasswordMap.set(u.nisn, u.password);
-            }
-          });
-
-          const officialNonStudents = INITIAL_USERS.filter(u => u.role !== 'siswa').map(u => {
-            if (u.role === 'admin' && savedAdmin?.password) {
-              return { ...u, password: savedAdmin.password };
-            }
-            return u;
-          });
-          const refreshedStudents = OFFICIAL_STUDENTS_LIST.map(s => ({
-            ...s,
-            password:
-              savedStudentPasswordMap.get(s.id) ||
-              (s.nisn ? savedStudentPasswordMap.get(s.nisn) : undefined) ||
-              s.password,
-            statusLogin: 'offline' as const,
-          }));
-          const mergedUsers = [...officialNonStudents, ...refreshedStudents];
+          const mergedUsers = mergeOfficialSkUsers(savedUsers);
           localStorage.setItem('educbt_users', JSON.stringify(mergedUsers));
 
           // Refresh current logged-in record cleanly
@@ -415,6 +463,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed: User[] = JSON.parse(saved);
         if (parsed.length >= 800) {
+          if (needsOfficialSkTeacherRefresh(parsed)) {
+            const healed = mergeOfficialSkUsers(parsed);
+            try {
+              localStorage.setItem('educbt_users', JSON.stringify(healed));
+            } catch {}
+            return healed;
+          }
           return parsed;
         }
       } catch (e) {
@@ -618,12 +673,28 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [classes, setClasses] = useState<ClassItem[]>(() => {
     const saved = localStorage.getItem('educbt_classes');
-    return saved ? JSON.parse(saved) : INITIAL_CLASSES;
+    if (saved) {
+      try {
+        const parsed: ClassItem[] = JSON.parse(saved);
+        if (!needsOfficialClassesRefresh(parsed)) {
+          return parsed;
+        }
+      } catch {}
+    }
+    return INITIAL_CLASSES;
   });
 
   const [subjects, setSubjects] = useState<SubjectItem[]>(() => {
     const saved = localStorage.getItem('educbt_subjects');
-    return saved ? JSON.parse(saved) : INITIAL_SUBJECTS;
+    if (saved) {
+      try {
+        const parsed: SubjectItem[] = JSON.parse(saved);
+        if (!needsOfficialSubjectsRefresh(parsed)) {
+          return parsed;
+        }
+      } catch {}
+    }
+    return INITIAL_SUBJECTS;
   });
 
   const [examTypes, setExamTypes] = useState<ExamTypeCategory[]>(() => {
@@ -4255,6 +4326,32 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsAuthenticated(true);
   };
 
+  const syncOfficialSkMasterData = useCallback(() => {
+    setUsers(prev => {
+      const merged = mergeOfficialSkUsers(prev);
+      try {
+        localStorage.setItem('educbt_users', JSON.stringify(merged));
+      } catch {}
+      return merged;
+    });
+    setClasses(INITIAL_CLASSES);
+    setSubjects(INITIAL_SUBJECTS);
+    setSchoolProfile(INITIAL_SCHOOL_PROFILE);
+    setExamTypes(INITIAL_EXAM_TYPES);
+    try {
+      localStorage.setItem('educbt_classes', JSON.stringify(INITIAL_CLASSES));
+      localStorage.setItem('educbt_subjects', JSON.stringify(INITIAL_SUBJECTS));
+      localStorage.setItem('educbt_school', JSON.stringify(INITIAL_SCHOOL_PROFILE));
+      localStorage.setItem('educbt_exam_types', JSON.stringify(INITIAL_EXAM_TYPES));
+      localStorage.setItem('educbt_version', CBT_STORAGE_VERSION);
+    } catch {}
+    return {
+      teachersCount: INITIAL_USERS.filter(u => u.role === 'guru').length,
+      classesCount: INITIAL_CLASSES.length,
+      subjectsCount: INITIAL_SUBJECTS.length,
+    };
+  }, []);
+
   return (
     <CBTContext.Provider
       value={{
@@ -4344,6 +4441,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setStaffProctorScope,
         isSessionStreamLive,
         refreshTodaySessionsFromFirestore,
+        syncOfficialSkMasterData,
         theme,
         setTheme,
       }}

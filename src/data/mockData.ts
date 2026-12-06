@@ -155,7 +155,7 @@ export const INITIAL_USERS: User[] = [
 ];
 
 export const INITIAL_EXAMS: Exam[] = [
-  // 1. Ujian IPA Kelas IX (Rombel IX-1 s/d IX-3) - Guru Mapel: Ibu Rina Melati, S.Si
+  // 1. Ujian IPA Kelas IX (Rombel IX-1 s/d IX-3)
   {
     id: 'exam-ipa-ix-1',
     title: 'PAS - Ilmu Pengetahuan Alam (IPA) (IX-1, IX-2, IX-3)',
@@ -169,14 +169,14 @@ export const INITIAL_EXAMS: Exam[] = [
     startTime: '07:30',
     endTime: '09:00',
     status: 'ongoing',
-    createdByTeacherId: 'usr-guru-3',
-    teacherName: 'Ibu Rina Melati, S.Si',
-    subjectTeachers: ['Ibu Rina Melati, S.Si'],
-    guruPengawas: 'Bpk. Hendra Saputra, M.Pd',
+    createdByTeacherId: 'usr-guru-06',
+    teacherName: 'Agusmanto Hutabarat, S.Pd',
+    subjectTeachers: ['Agusmanto Hutabarat, S.Pd'],
+    guruPengawas: 'Firly Ade Syukraini, S.Pd (Kode 23)',
     roomProctors: [
-      { room: 'Ruang Kelas IX-1', proctorName: 'Bpk. Hendra Saputra, M.Pd' },
-      { room: 'Ruang Kelas IX-2', proctorName: 'Ibu Sri Wahyuni, S.Pd' },
-      { room: 'Ruang Kelas IX-3', proctorName: 'Bpk. Danang Prasetyo, M.Hum' },
+      { room: 'Ruang Kelas IX-1', proctorName: 'Firly Ade Syukraini, S.Pd (Kode 23)' },
+      { room: 'Ruang Kelas IX-2', proctorName: 'Agusmanto Hutabarat, S.Pd (Kode 06)' },
+      { room: 'Ruang Kelas IX-3', proctorName: 'M. Rizky Maulana Alfad, S.Pd (Kode 27)' },
     ],
     kkm: 75,
     randomizeQuestions: true,
@@ -185,7 +185,7 @@ export const INITIAL_EXAMS: Exam[] = [
     maxViolationsAllowed: 3,
     examCategory: 'PAS',
   },
-  // 2. Ujian IPA Kelas IX (Rombel IX-4 s/d IX-6) - Guru Mapel: Bpk. Dr. Agus Suprianto, M.Si
+  // 2. Ujian IPA Kelas IX (Rombel IX-4 s/d IX-6)
   {
     id: 'exam-ipa-ix-2',
     title: 'PAS - Ilmu Pengetahuan Alam (IPA) (IX-4, IX-5, IX-6)',
@@ -199,14 +199,14 @@ export const INITIAL_EXAMS: Exam[] = [
     startTime: '07:30',
     endTime: '09:00',
     status: 'ongoing',
-    createdByTeacherId: 'usr-guru-4',
-    teacherName: 'Bpk. Dr. Agus Suprianto, M.Si',
-    subjectTeachers: ['Bpk. Dr. Agus Suprianto, M.Si'],
-    guruPengawas: 'Ibu Dewi Astuti, M.Pd',
+    createdByTeacherId: 'usr-guru-01',
+    teacherName: 'Pitri Asni, S.Pd',
+    subjectTeachers: ['Pitri Asni, S.Pd'],
+    guruPengawas: 'Siti Dewi Ramadani, S.Pd (Kode 29)',
     roomProctors: [
-      { room: 'Ruang Kelas IX-4', proctorName: 'Ibu Dewi Astuti, M.Pd' },
-      { room: 'Ruang Kelas IX-5', proctorName: 'Bpk. Ahmad Dahlan, S.Ag' },
-      { room: 'Ruang Kelas IX-6', proctorName: 'Ibu Ratna Dewi, S.Pd' },
+      { room: 'Ruang Kelas IX-4', proctorName: 'Siti Dewi Ramadani, S.Pd (Kode 29)' },
+      { room: 'Ruang Kelas IX-5', proctorName: 'Nur Indah Tarihoran, S.Pd (Kode 38)' },
+      { room: 'Ruang Kelas IX-6', proctorName: 'Runggu Mariana Sitanggang, S.Pd (Kode 02)' },
     ],
     kkm: 75,
     randomizeQuestions: true,
@@ -215,7 +215,7 @@ export const INITIAL_EXAMS: Exam[] = [
     maxViolationsAllowed: 3,
     examCategory: 'PAS',
   },
-  // 3. Ujian IPA Kelas IX (Rombel IX-7 & IX-8) - Guru Mapel: Ibu Yuliana Sari, S.Si
+  // 3. Ujian IPA Kelas IX (Rombel IX-7 & IX-8)
   {
     id: 'exam-ipa-ix-3',
     title: 'PAS - Ilmu Pengetahuan Alam (IPA) (IX-7, IX-8)',
@@ -229,13 +229,13 @@ export const INITIAL_EXAMS: Exam[] = [
     startTime: '07:30',
     endTime: '09:00',
     status: 'ongoing',
-    createdByTeacherId: 'usr-guru-5',
-    teacherName: 'Ibu Yuliana Sari, S.Si',
-    subjectTeachers: ['Ibu Yuliana Sari, S.Si'],
-    guruPengawas: 'Pdt. Johanes Simanjuntak, M.Th',
+    createdByTeacherId: 'usr-guru-48',
+    teacherName: 'Irma Theresia Simamora, S.Pd',
+    subjectTeachers: ['Irma Theresia Simamora, S.Pd'],
+    guruPengawas: 'Reminse Krisna Sitinjak, S.Pd (Kode 03)',
     roomProctors: [
-      { room: 'Ruang Kelas IX-7', proctorName: 'Pdt. Johanes Simanjuntak, M.Th' },
-      { room: 'Ruang Kelas IX-8', proctorName: 'Bpk. Danang Prasetyo, M.Hum' },
+      { room: 'Ruang Kelas IX-7', proctorName: 'Reminse Krisna Sitinjak, S.Pd (Kode 03)' },
+      { room: 'Ruang Kelas IX-8', proctorName: 'Friska Adi Yanty Harahap, S.Pd (Kode 24)' },
     ],
     kkm: 75,
     randomizeQuestions: true,
@@ -244,13 +244,13 @@ export const INITIAL_EXAMS: Exam[] = [
     maxViolationsAllowed: 3,
     examCategory: 'PAS',
   },
-  // 4. Ujian Bahasa Indonesia Kelas VIII (Seluruh Rombel VIII-1 s/d VIII-10) - Guru Mapel: Bpk. Hendra Saputra, M.Pd
+  // 4. Ujian Bahasa Indonesia Kelas VIII
   {
     id: 'exam-bin-viii',
-    title: 'PAS - Bahasa Indonesia (VIII-1 s/d VIII-10)',
+    title: 'PAS - Bahasa Indonesia (VIII-1 s/d VIII-8)',
     subject: 'Bahasa Indonesia',
-    gradeLevel: 'Kelas VIII-1 s/d VIII-10 (10 Kelas)',
-    targetClasses: ['VIII-1', 'VIII-2', 'VIII-3', 'VIII-4', 'VIII-5', 'VIII-6', 'VIII-7', 'VIII-8', 'VIII-9', 'VIII-10'],
+    gradeLevel: 'Kelas VIII-1 s/d VIII-8 (8 Kelas)',
+    targetClasses: ['VIII-1', 'VIII-2', 'VIII-3', 'VIII-4', 'VIII-5', 'VIII-6', 'VIII-7', 'VIII-8'],
     durationMinutes: 90,
     totalQuestions: 10,
     token: 'SMPN1PANDAN',
@@ -258,15 +258,15 @@ export const INITIAL_EXAMS: Exam[] = [
     startTime: '09:30',
     endTime: '11:00',
     status: 'ongoing',
-    createdByTeacherId: 'usr-guru-2',
-    teacherName: 'Bpk. Hendra Saputra, M.Pd',
-    subjectTeachers: ['Bpk. Hendra Saputra, M.Pd'],
-    guruPengawas: 'Ibu Sri Wahyuni, S.Pd',
+    createdByTeacherId: 'usr-guru-51',
+    teacherName: 'Nurtiarina Panggabean, S.Pd',
+    subjectTeachers: ['Nurtiarina Panggabean, S.Pd', 'Estina Siahaan, S.Pd'],
+    guruPengawas: 'Elvina Wathi Harahap, S.Si (Kode 11)',
     roomProctors: [
-      { room: 'Ruang Kelas VIII-1', proctorName: 'Ibu Sri Wahyuni, S.Pd' },
-      { room: 'Ruang Kelas VIII-2', proctorName: 'Ibu Rina Melati, S.Si' },
-      { room: 'Ruang Kelas VIII-3', proctorName: 'Ibu Ratna Dewi, S.Pd' },
-      { room: 'Ruang Kelas VIII-4', proctorName: 'Bpk. Ahmad Dahlan, S.Ag' },
+      { room: 'Ruang Kelas VIII-1', proctorName: 'Elvina Wathi Harahap, S.Si (Kode 11)' },
+      { room: 'Ruang Kelas VIII-2', proctorName: 'Tika Anawati Simatupang, S.S (Kode 08)' },
+      { room: 'Ruang Kelas VIII-3', proctorName: 'Defi Syafrianti Tanjung, S.Pd (Kode 39)' },
+      { room: 'Ruang Kelas VIII-4', proctorName: 'Andre Cristopel Panggabean, S.Pd (Kode 41)' },
     ],
     kkm: 75,
     randomizeQuestions: true,
@@ -275,7 +275,7 @@ export const INITIAL_EXAMS: Exam[] = [
     maxViolationsAllowed: 3,
     examCategory: 'PAS',
   },
-  // 5. Ujian Matematika Kelas VII (Seluruh Rombel VII-1 s/d VII-8) - Guru Mapel: Ibu Sri Wahyuni, S.Pd
+  // 5. Ujian Matematika Kelas VII
   {
     id: 'exam-mat-vii',
     title: 'PAS - Matematika (VII-1 s/d VII-8)',
@@ -289,15 +289,15 @@ export const INITIAL_EXAMS: Exam[] = [
     startTime: '09:30',
     endTime: '11:00',
     status: 'ongoing',
-    createdByTeacherId: 'usr-guru-1',
-    teacherName: 'Ibu Sri Wahyuni, S.Pd',
-    subjectTeachers: ['Ibu Sri Wahyuni, S.Pd'],
-    guruPengawas: 'Bpk. Hendra Saputra, M.Pd',
+    createdByTeacherId: 'usr-guru-47',
+    teacherName: 'Rafiqa Sari, S.Pd.I',
+    subjectTeachers: ['Rafiqa Sari, S.Pd.I', 'Delianna Pasaribu, S.Pd'],
+    guruPengawas: 'Tika Anawati Simatupang, S.S (Kode 08)',
     roomProctors: [
-      { room: 'Ruang Kelas VII-1', proctorName: 'Bpk. Hendra Saputra, M.Pd' },
-      { room: 'Ruang Kelas VII-2', proctorName: 'Ibu Dewi Astuti, M.Pd' },
-      { room: 'Ruang Kelas VII-3', proctorName: 'Bpk. Danang Prasetyo, M.Hum' },
-      { room: 'Ruang Kelas VII-4', proctorName: 'Pdt. Johanes Simanjuntak, M.Th' },
+      { room: 'Ruang Kelas VII-1', proctorName: 'Tika Anawati Simatupang, S.S (Kode 08)' },
+      { room: 'Ruang Kelas VII-2', proctorName: 'Defi Syafrianti Tanjung, S.Pd (Kode 39)' },
+      { room: 'Ruang Kelas VII-3', proctorName: 'Sesilia Laoli, S.Ag (Kode 15)' },
+      { room: 'Ruang Kelas VII-4', proctorName: 'Hesti Situmorang, S.Pd (Kode 25)' },
     ],
     kkm: 75,
     randomizeQuestions: true,

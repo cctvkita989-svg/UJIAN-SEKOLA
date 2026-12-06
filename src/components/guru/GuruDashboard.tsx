@@ -13,15 +13,18 @@ import {
   FileText,
   Clock,
   Sparkles,
-  Search
+  Search,
+  Edit2
 } from 'lucide-react';
 import { QuestionEditorModal } from './QuestionEditorModal';
 import { CreateExamModal } from './CreateExamModal';
+import { EditScoreModal } from '../admin/EditScoreModal';
 import { Exam, Question } from '../../types/cbt';
 
 export const GuruDashboard: React.FC = () => {
   const {
     currentUser,
+    users,
     exams,
     questions,
     examSessions,
@@ -33,7 +36,9 @@ export const GuruDashboard: React.FC = () => {
     unlockStudent,
     deleteExam,
     setStaffProctorScope,
+    updateStudentScore,
   } = useCBT();
+  const studentsList = users.filter(u => u.role === 'siswa');
 
   const [activeTab, setActiveTab] = useState<'bank' | 'proctor' | 'analysis' | 'discipline'>('bank');
   const isAssignedToTeacher = (exam: typeof exams[number]) =>
@@ -52,6 +57,11 @@ export const GuruDashboard: React.FC = () => {
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [isCreateExamOpen, setIsCreateExamOpen] = useState(false);
   const [questionSearch, setQuestionSearch] = useState('');
+  const [editScoreModalState, setEditScoreModalState] = useState<{
+    isOpen: boolean;
+    examId?: string;
+    studentId?: string;
+  }>({ isOpen: false });
 
   // Filter discipline notes for this teacher's subject
   const guruDisciplineNotes = disciplineNotes.filter(
@@ -628,12 +638,28 @@ export const GuruDashboard: React.FC = () => {
       {activeTab === 'analysis' && currentExam && (
         <div className="space-y-6">
           <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
-            <h3 className="text-base font-bold text-slate-900">
-              Analisis Daya Serap & Hasil: {currentExam.title}
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
-              Statistik ketuntasan siswa terhadap KKM ({currentExam.kkm})
-            </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Analisis Daya Serap & Hasil: {currentExam.title}
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Statistik ketuntasan siswa terhadap KKM ({currentExam.kkm}). Perubahan nilai di sini langsung sinkron ke Leger Nilai.
+                </p>
+              </div>
+              <button
+                onClick={() =>
+                  setEditScoreModalState({
+                    isOpen: true,
+                    examId: currentExam.id,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg shadow-xs transition-colors shrink-0 self-start sm:self-auto"
+              >
+                <Edit2 className="w-3.5 h-3.5" />
+                Ubah Nilai Siswa
+              </button>
+            </div>
 
             <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
@@ -682,7 +708,8 @@ export const GuruDashboard: React.FC = () => {
                     <th className="py-2.5 px-4">Kelas</th>
                     <th className="py-2.5 px-4">Benar / Salah</th>
                     <th className="py-2.5 px-4">Nilai Akhir</th>
-                    <th className="py-2.5 px-4 text-right">Keterangan</th>
+                    <th className="py-2.5 px-4">Keterangan</th>
+                    <th className="py-2.5 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
@@ -698,7 +725,7 @@ export const GuruDashboard: React.FC = () => {
                         <td className="py-2.5 px-4 font-mono font-bold text-sm">
                           {s.score !== undefined ? s.score : '-'}
                         </td>
-                        <td className="py-2.5 px-4 text-right">
+                        <td className="py-2.5 px-4">
                           {s.score !== undefined ? (
                             <span
                               className={`font-semibold ${
@@ -710,6 +737,21 @@ export const GuruDashboard: React.FC = () => {
                           ) : (
                             <span className="text-slate-400">Belum Selesai</span>
                           )}
+                        </td>
+                        <td className="py-2.5 px-4 text-right">
+                          <button
+                            onClick={() =>
+                              setEditScoreModalState({
+                                isOpen: true,
+                                examId: currentExam.id,
+                                studentId: s.studentId,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-md font-semibold text-[11px] transition-colors"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                            Ubah
+                          </button>
                         </td>
                       </tr>
                     );
@@ -816,6 +858,16 @@ export const GuruDashboard: React.FC = () => {
       <CreateExamModal
         isOpen={isCreateExamOpen}
         onClose={() => setIsCreateExamOpen(false)}
+      />
+      <EditScoreModal
+        isOpen={editScoreModalState.isOpen}
+        exams={teacherExams.length > 0 ? teacherExams : exams}
+        students={studentsList}
+        examSessions={examSessions}
+        initialExamId={editScoreModalState.examId || currentExam?.id}
+        initialStudentId={editScoreModalState.studentId}
+        onClose={() => setEditScoreModalState({ isOpen: false })}
+        onSave={updateStudentScore}
       />
     </div>
   );

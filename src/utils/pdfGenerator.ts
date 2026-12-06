@@ -813,38 +813,85 @@ export function downloadLegerNilaiPdf(params: {
   );
   y += 9;
 
-  const mainSubjects = params.subjects.slice(0, 8);
+  const nonReligionSubjects = params.subjects.filter(
+    sub => !sub.name.toLowerCase().includes('agama')
+  );
+  const agamaKkm =
+    params.subjects.find(sub => sub.name.toLowerCase().includes('agama'))?.kkm || 75;
+  const legerColumns = [
+    ...nonReligionSubjects.slice(0, 9).map(sub => ({
+      key: sub.id,
+      code: sub.code,
+      name: sub.name,
+      kkm: sub.kkm,
+      isAgama: false,
+    })),
+    {
+      key: 'sub-aga-combined',
+      code: 'AGA',
+      name: 'Pendidikan Agama & Budi Pekerti',
+      kkm: agamaKkm,
+      isAgama: true,
+    },
+  ];
+
   const headRow = [
     'No',
     'NISN',
     'Nama Lengkap Siswa',
     'Agama',
-    ...mainSubjects.map(sub => `${sub.code}\n(${sub.kkm})`),
+    ...legerColumns.map(col => `${col.code}\n(${col.kkm})`),
     'Total',
     'Rata2',
     'Rank',
   ];
 
   const kkmByCol: Record<number, number> = {};
-  mainSubjects.forEach((sub, idx) => {
-    kkmByCol[4 + idx] = sub.kkm;
+  legerColumns.forEach((col, idx) => {
+    kkmByCol[4 + idx] = col.kkm;
   });
 
-  const bodyRows = params.students.map((st, idx) => {
-    const studentScores = mainSubjects.map(sub => {
-      const matchedExam = params.exams.find(e => e.subject.toLowerCase() === sub.name.toLowerCase());
-      if (!matchedExam) return null;
-      const ses = params.examSessions.find(
-        s => s.examId === matchedExam.id && s.studentId === st.id && s.status === 'submitted'
-      );
-      return ses?.score ?? null;
+  const findStudentScoreForColumn = (st: User, col: (typeof legerColumns)[number]): number | null => {
+    const className = st.kelas || params.selectedLegerClass;
+    const studentAgama = (st.agama || 'Islam').toLowerCase();
+    const candidates = params.exams.filter(e => {
+      if (col.isAgama) {
+        if (!e.subject.toLowerCase().includes('agama')) return false;
+        if (e.requiredAgama) return e.requiredAgama.toLowerCase() === studentAgama;
+        return e.subject.toLowerCase().includes(studentAgama);
+      }
+      return e.subject.toLowerCase() === col.name.toLowerCase();
     });
+    if (candidates.length === 0) return null;
+    const classMatched = candidates.filter(
+      e => Array.isArray(e.targetClasses) && e.targetClasses.includes(className)
+    );
+    const orderedCandidates = classMatched.length > 0 ? [...classMatched, ...candidates] : candidates;
+    for (const ex of orderedCandidates) {
+      const ses = params.examSessions.find(
+        s => s.examId === ex.id && s.studentId === st.id && s.status === 'submitted'
+      );
+      if (ses && ses.score !== undefined && ses.score !== null) {
+        return ses.score;
+      }
+    }
+    return null;
+  };
 
+  const rawRows = params.students.map((st, idx) => {
+    const studentScores = legerColumns.map(col => findStudentScoreForColumn(st, col));
     const validScores = studentScores.filter((v): v is number => v !== null);
-    const totalScore = validScores.reduce((a, b) => a + b, 0);
+    const totalScore = Math.round(validScores.reduce((a, b) => a + b, 0) * 100) / 100;
     const avg = validScores.length > 0 ? (totalScore / validScores.length).toFixed(1) : '-';
-    const rank = validScores.length > 0 ? `#${idx + 1}` : '-';
+    return { idx, st, studentScores, validScores, totalScore, avg };
+  });
 
+  const sortedTotals = [...new Set(rawRows.filter(r => r.validScores.length > 0).map(r => r.totalScore))].sort(
+    (a, b) => b - a
+  );
+
+  const bodyRows = rawRows.map(({ idx, st, studentScores, validScores, totalScore, avg }) => {
+    const rank = validScores.length > 0 ? `#${sortedTotals.indexOf(totalScore) + 1}` : '-';
     return [
       String(idx + 1),
       st.nisn || '-',
@@ -861,12 +908,12 @@ export function downloadLegerNilaiPdf(params: {
     startY: y,
     margin: { left: marginX, right: marginX },
     head: [headRow],
-    body: bodyRows.length > 0 ? bodyRows : [['-', '-', `Belum ada siswa di kelas ${params.selectedLegerClass}`, '-', ...mainSubjects.map(() => '-'), '-', '-', '-']],
+    body: bodyRows.length > 0 ? bodyRows : [['-', '-', `Belum ada siswa di kelas ${params.selectedLegerClass}`, '-', ...legerColumns.map(() => '-'), '-', '-', '-']],
     theme: 'grid',
     styles: {
       font: 'helvetica',
-      fontSize: 7.2,
-      cellPadding: 1.8,
+      fontSize: 7,
+      cellPadding: 1.6,
       textColor: [15, 23, 42],
       lineColor: [203, 213, 225],
       lineWidth: 0.2,
@@ -879,15 +926,15 @@ export function downloadLegerNilaiPdf(params: {
       valign: 'middle',
     },
     columnStyles: {
-      0: { halign: 'center', cellWidth: 9 },
-      1: { cellWidth: 23 },
-      2: { fontStyle: 'bold', cellWidth: 52 },
-      3: { halign: 'center', cellWidth: 20 },
+      0: { halign: 'center', cellWidth: 8 },
+      1: { cellWidth: 22 },
+      2: { fontStyle: 'bold', cellWidth: 44 },
+      3: { halign: 'center', cellWidth: 16 },
     },
     didParseCell: data => {
       if (data.section === 'body') {
         const colIdx = data.column.index;
-        if (colIdx >= 4 && colIdx < 4 + mainSubjects.length) {
+        if (colIdx >= 4 && colIdx < 4 + legerColumns.length) {
           data.cell.styles.halign = 'center';
           const num = parseFloat(String(data.cell.raw));
           const kkm = kkmByCol[colIdx];
@@ -895,7 +942,7 @@ export function downloadLegerNilaiPdf(params: {
             data.cell.styles.textColor = [225, 29, 72];
             data.cell.styles.fontStyle = 'bold';
           }
-        } else if (colIdx >= 4 + mainSubjects.length) {
+        } else if (colIdx >= 4 + legerColumns.length) {
           data.cell.styles.halign = 'center';
           data.cell.styles.fontStyle = 'bold';
         }

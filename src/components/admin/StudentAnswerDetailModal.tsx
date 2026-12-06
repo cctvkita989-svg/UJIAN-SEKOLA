@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, CheckCircle2, XCircle, AlertCircle, Clock, ShieldAlert, Award } from 'lucide-react';
+import { X, CheckCircle2, XCircle, ShieldAlert, Edit2 } from 'lucide-react';
 import { ExamSession, Question, Exam } from '../../types/cbt';
 
 interface StudentAnswerDetailModalProps {
@@ -7,6 +7,7 @@ interface StudentAnswerDetailModalProps {
   exam: Exam | undefined;
   questions: Question[];
   onClose: () => void;
+  onEditScore?: (session: ExamSession) => void;
 }
 
 export const StudentAnswerDetailModal: React.FC<StudentAnswerDetailModalProps> = ({
@@ -14,6 +15,7 @@ export const StudentAnswerDetailModal: React.FC<StudentAnswerDetailModalProps> =
   exam,
   questions,
   onClose,
+  onEditScore,
 }) => {
   if (!session || !exam) return null;
 
@@ -54,7 +56,19 @@ export const StudentAnswerDetailModal: React.FC<StudentAnswerDetailModalProps> =
         {/* Quick Summary Strip */}
         <div className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-slate-50 border-b border-slate-200 text-xs">
           <div className="p-3 bg-white rounded-xl border border-slate-200">
-            <span className="text-slate-400 font-medium block text-[10px] uppercase">Skor Akhir</span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-slate-400 font-medium block text-[10px] uppercase">Skor Akhir</span>
+              {onEditScore && (
+                <button
+                  type="button"
+                  onClick={() => onEditScore(session)}
+                  className="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  title="Ubah nilai akhir siswa ini"
+                >
+                  <Edit2 className="w-2.5 h-2.5" /> Ubah
+                </button>
+              )}
+            </div>
             <span className="text-2xl font-bold font-mono text-indigo-600">{session.score ?? 0}</span>
             <span className="text-[10px] text-slate-400 block">Standar KKM: {kkm}</span>
           </div>

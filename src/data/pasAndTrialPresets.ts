@@ -7,6 +7,7 @@ import {
 } from './officialTeachersRoster';
 import { buildPasNewPdfQuestionsPart1 } from './pasPresetsNewPdfPart1';
 import { buildPasNewPdfQuestionsPart2 } from './pasPresetsNewPdfPart2';
+import { buildPasNewPdfQuestionsPart3 } from './pasPresetsNewPdfPart3';
 
 const ALL_CLASSES_VII = INITIAL_CLASSES.filter(c => c.name.startsWith('VII-')).map(c => c.name);
 const ALL_CLASSES_VIII = INITIAL_CLASSES.filter(c => c.name.startsWith('VIII-')).map(c => c.name);
@@ -7068,5 +7069,6 @@ export function buildPasQuestionsMap(): Record<string, Question[]> {
     })(),
     ...buildPasNewPdfQuestionsPart1(),
     ...buildPasNewPdfQuestionsPart2(),
+    ...buildPasNewPdfQuestionsPart3(),
   };
 }

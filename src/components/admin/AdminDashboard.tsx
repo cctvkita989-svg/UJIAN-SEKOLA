@@ -71,6 +71,7 @@ import { ExamScheduleModal } from './ExamScheduleModal';
 import { ProctorConsole } from './ProctorConsole';
 import { ExamAdministrationDocs } from './ExamAdministrationDocs';
 import { StudentAnswerDetailModal } from './StudentAnswerDetailModal';
+import { EditScoreModal } from './EditScoreModal';
 import { ImportStudentsBulkModal } from './ImportStudentsBulkModal';
 import { QuestionEditorModal } from '../guru/QuestionEditorModal';
 import { User, Exam, ExamSession, Question, AttendanceStatus } from '../../types/cbt';
@@ -159,6 +160,7 @@ export const AdminDashboard: React.FC = () => {
     extendStudentTime,
     forceSubmitStudentSession,
     updateStudentAttendance,
+    updateStudentScore,
     deleteUser,
     generateNewToken,
     toggleTokenActive,
@@ -229,6 +231,11 @@ export const AdminDashboard: React.FC = () => {
   const [editingExamSchedule, setEditingExamSchedule] = useState<Exam | null>(null);
   const [isImportBulkOpen, setIsImportBulkOpen] = useState(false);
   const [expandedProctorExamIds, setExpandedProctorExamIds] = useState<Record<string, boolean>>({});
+  const [editScoreModalState, setEditScoreModalState] = useState<{
+    isOpen: boolean;
+    examId?: string;
+    studentId?: string;
+  }>({ isOpen: false });
   const [selectedProctorExamId, setSelectedProctorExamId] = useState<string>(() => {
     if (typeof window !== 'undefined' && currentUser.role === 'admin') {
       const params = new URLSearchParams(window.location.search);
@@ -4759,8 +4766,23 @@ export const AdminDashboard: React.FC = () => {
                       </button>
 
                       <button
+                        type="button"
+                        onClick={() =>
+                          setEditScoreModalState({
+                            isOpen: true,
+                            examId: currentExam.id,
+                          })
+                        }
+                        className="px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+                        title="Ubah nilai 1 atau beberapa siswa untuk mapel ini (langsung sinkron ke Leger)"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                        <span>Ubah Nilai Siswa</span>
+                      </button>
+
+                      <button
                         onClick={() => handleExportCSV(currentExam)}
-                        className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+                        className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition-colors"
                         title="Unduh seluruh baris data peserta ke file CSV"
                       >
                         <FileDown className="w-4 h-4" /> Export CSV ({totalCount})
@@ -5056,13 +5078,29 @@ export const AdminDashboard: React.FC = () => {
 
                               {/* Action Detail */}
                               <td className="py-3 px-4 text-center">
-                                <button
-                                  onClick={() => setSelectedSessionDetail(session)}
-                                  className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
-                                  title="Lihat rincian lembar jawaban siswa"
-                                >
-                                  <Eye className="w-3.5 h-3.5" /> Lembar Jawaban
-                                </button>
+                                <div className="inline-flex items-center justify-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditScoreModalState({
+                                        isOpen: true,
+                                        examId: session.examId,
+                                        studentId: session.studentId,
+                                      })
+                                    }
+                                    className="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                    title="Ubah nilai akhir siswa ini"
+                                  >
+                                    <Edit2 className="w-3.5 h-3.5" /> Ubah
+                                  </button>
+                                  <button
+                                    onClick={() => setSelectedSessionDetail(session)}
+                                    className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                    title="Lihat rincian lembar jawaban siswa"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" /> Detail
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           );
@@ -5625,7 +5663,23 @@ export const AdminDashboard: React.FC = () => {
                     </select>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const firstClassExam = exams.find(
+                          e => Array.isArray(e.targetClasses) && e.targetClasses.includes(selectedLegerClass)
+                        );
+                        setEditScoreModalState({
+                          isOpen: true,
+                          examId: firstClassExam?.id || exams[0]?.id,
+                        });
+                      }}
+                      className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer active:scale-95"
+                      title="Ubah nilai siswa per mata pelajaran (langsung ter-update di Leger)"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" /> Ubah Nilai Siswa
+                    </button>
                     <button
                       type="button"
                       onClick={handleDownloadLeger}
@@ -5650,37 +5704,102 @@ export const AdminDashboard: React.FC = () => {
               {(() => {
                 const classStudents = students.filter(s => s.kelas === selectedLegerClass);
                 const displayStudents = classStudents.length > 0 ? classStudents : students.slice(0, 7);
-                const mainSubjects = subjects.slice(0, 8); // Top representative subjects for tabular fit
+                const nonReligionSubjects = subjects.filter(
+                  sub => !sub.name.toLowerCase().includes('agama')
+                );
+                const agamaKkm =
+                  subjects.find(sub => sub.name.toLowerCase().includes('agama'))?.kkm || 75;
+                const legerColumns = [
+                  ...nonReligionSubjects.slice(0, 9).map(sub => ({
+                    id: sub.id,
+                    code: sub.code,
+                    name: sub.name,
+                    kkm: sub.kkm,
+                    isAgama: false,
+                  })),
+                  {
+                    id: 'sub-aga-combined',
+                    code: 'AGA',
+                    name: 'Pendidikan Agama & Budi Pekerti',
+                    kkm: agamaKkm,
+                    isAgama: true,
+                  },
+                ];
+
+                const resolveStudentLegerCell = (
+                  st: User,
+                  col: (typeof legerColumns)[number]
+                ): { exam: Exam | undefined; score: number | null } => {
+                  const className = st.kelas || selectedLegerClass;
+                  const studentAgama = (st.agama || 'Islam').toLowerCase();
+                  const candidates = exams.filter(e => {
+                    if (col.isAgama) {
+                      if (!e.subject.toLowerCase().includes('agama')) return false;
+                      if (e.requiredAgama) return e.requiredAgama.toLowerCase() === studentAgama;
+                      return e.subject.toLowerCase().includes(studentAgama);
+                    }
+                    return e.subject.toLowerCase() === col.name.toLowerCase();
+                  });
+                  if (candidates.length === 0) return { exam: undefined, score: null };
+                  const classMatched = candidates.filter(
+                    e => Array.isArray(e.targetClasses) && e.targetClasses.includes(className)
+                  );
+                  const ordered = classMatched.length > 0 ? [...classMatched, ...candidates] : candidates;
+                  for (const ex of ordered) {
+                    const ses = examSessions.find(
+                      s => s.examId === ex.id && s.studentId === st.id && s.status === 'submitted'
+                    );
+                    if (ses && ses.score !== undefined && ses.score !== null) {
+                      return { exam: ex, score: ses.score };
+                    }
+                  }
+                  return { exam: ordered[0], score: null };
+                };
+
+                const legerRowsAll = displayStudents.map(st => {
+                  const cells = legerColumns.map(col => resolveStudentLegerCell(st, col));
+                  const validScores = cells
+                    .map(c => c.score)
+                    .filter((v): v is number => v !== null);
+                  const totalScore = Math.round(validScores.reduce((a, b) => a + b, 0) * 100) / 100;
+                  const avg = validScores.length > 0 ? (totalScore / validScores.length).toFixed(1) : '-';
+                  return { st, cells, validScores, totalScore, avg };
+                });
+
+                const sortedTotals = [
+                  ...new Set(legerRowsAll.filter(r => r.validScores.length > 0).map(r => r.totalScore)),
+                ].sort((a, b) => b - a);
+
                 const legerPerPage = 10;
-                const safeLegerPage = Math.min(legerPage, Math.max(1, Math.ceil(displayStudents.length / legerPerPage)));
-                const pagedLegerStudents = displayStudents.slice((safeLegerPage - 1) * legerPerPage, safeLegerPage * legerPerPage);
+                const safeLegerPage = Math.min(legerPage, Math.max(1, Math.ceil(legerRowsAll.length / legerPerPage)));
+                const pagedLegerRows = legerRowsAll.slice((safeLegerPage - 1) * legerPerPage, safeLegerPage * legerPerPage);
 
                 return (
                   <div id="printable-leger-matrix" className="space-y-3">
-                    <div className="flex items-center justify-between text-xs text-slate-600 font-medium">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 font-medium">
                       <span>
                         Daftar Nilai Rombel: <strong className="text-slate-900 font-mono">Kelas {selectedLegerClass}</strong> · TA {schoolProfile.academicYear} ({schoolProfile.semester})
                       </span>
-                      <span className="text-slate-500 font-mono">
-                        Total: {displayStudents.length} Siswa
+                      <span className="text-slate-500">
+                        Klik angka nilai di tabel untuk langsung mengubah nilai · <strong className="font-mono">Total: {displayStudents.length} Siswa</strong>
                       </span>
                     </div>
 
                     <div className="border border-slate-200 rounded-xl overflow-hidden">
                       <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs border-collapse min-w-[850px]">
+                        <table className="w-full text-left text-xs border-collapse min-w-[920px]">
                           <thead className="bg-slate-100/80 text-slate-700 font-bold border-b border-slate-200">
                             <tr>
                               <th className="py-2.5 px-3 border-r border-slate-200 text-center w-10">No</th>
                               <th className="py-2.5 px-3 border-r border-slate-200">NISN</th>
                               <th className="py-2.5 px-3 border-r border-slate-200 min-w-[140px]">Nama Lengkap Siswa</th>
                               <th className="py-2.5 px-2 border-r border-slate-200 text-center">Agama</th>
-                              {mainSubjects.map(sub => (
-                                <th key={sub.id} className="py-2.5 px-2 border-r border-slate-200 text-center font-mono">
-                                  <span className="block truncate max-w-[70px]" title={sub.name}>
-                                    {sub.code}
+                              {legerColumns.map(col => (
+                                <th key={col.id} className="py-2.5 px-2 border-r border-slate-200 text-center font-mono">
+                                  <span className="block truncate max-w-[70px]" title={col.name}>
+                                    {col.code}
                                   </span>
-                                  <span className="text-[10px] font-normal text-slate-400">({sub.kkm})</span>
+                                  <span className="text-[10px] font-normal text-slate-400">({col.kkm})</span>
                                 </th>
                               ))}
                               <th className="py-2.5 px-3 border-r border-slate-200 text-center font-bold bg-indigo-50/50 text-indigo-900">Total</th>
@@ -5689,22 +5808,9 @@ export const AdminDashboard: React.FC = () => {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
-                            {pagedLegerStudents.map((st, idx) => {
+                            {pagedLegerRows.map(({ st, cells, validScores, totalScore, avg }, idx) => {
                               const globalIdx = (safeLegerPage - 1) * legerPerPage + idx;
-                              const studentScores = mainSubjects.map(sub => {
-                                const matchedExam = exams.find(
-                                  e => e.subject.toLowerCase() === sub.name.toLowerCase()
-                                );
-                                if (!matchedExam) return null;
-                                const ses = examSessions.find(
-                                  s => s.examId === matchedExam.id && s.studentId === st.id && s.status === 'submitted'
-                                );
-                                return ses?.score ?? null;
-                              });
-                              const validScores = studentScores.filter((v): v is number => v !== null);
-                              const totalScore = validScores.reduce((a, b) => a + b, 0);
-                              const avg = validScores.length > 0 ? (totalScore / validScores.length).toFixed(1) : '-';
-                              const rank = validScores.length > 0 ? globalIdx + 1 : null;
+                              const rank = validScores.length > 0 ? sortedTotals.indexOf(totalScore) + 1 : null;
 
                               return (
                                 <tr key={st.id} className="hover:bg-slate-50">
@@ -5716,8 +5822,9 @@ export const AdminDashboard: React.FC = () => {
                                       {st.agama || 'Islam'}
                                     </span>
                                   </td>
-                                  {studentScores.map((sc, sIdx) => {
-                                    const isBelow = sc !== null && sc < mainSubjects[sIdx].kkm;
+                                  {cells.map((cell, sIdx) => {
+                                    const sc = cell.score;
+                                    const isBelow = sc !== null && sc < legerColumns[sIdx].kkm;
                                     return (
                                       <td
                                         key={sIdx}
@@ -5729,7 +5836,24 @@ export const AdminDashboard: React.FC = () => {
                                             : 'text-slate-800'
                                         }`}
                                       >
-                                        {sc === null ? '-' : sc}
+                                        {cell.exam ? (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setEditScoreModalState({
+                                                isOpen: true,
+                                                examId: cell.exam!.id,
+                                                studentId: st.id,
+                                              })
+                                            }
+                                            className="w-full py-0.5 px-1 rounded hover:bg-amber-100/80 hover:text-amber-900 transition-colors cursor-pointer"
+                                            title={`Klik untuk ubah nilai ${legerColumns[sIdx].name} (${st.name})`}
+                                          >
+                                            {sc === null ? '-' : sc}
+                                          </button>
+                                        ) : (
+                                          <span>{sc === null ? '-' : sc}</span>
+                                        )}
                                       </td>
                                     );
                                   })}
@@ -6507,6 +6631,30 @@ export const AdminDashboard: React.FC = () => {
             : []
         }
         onClose={() => setSelectedSessionDetail(null)}
+        onEditScore={ses => {
+          setSelectedSessionDetail(null);
+          setEditScoreModalState({
+            isOpen: true,
+            examId: ses.examId,
+            studentId: ses.studentId,
+          });
+        }}
+      />
+      <EditScoreModal
+        isOpen={editScoreModalState.isOpen}
+        exams={exams}
+        students={students}
+        examSessions={examSessions}
+        initialExamId={editScoreModalState.examId}
+        initialStudentId={editScoreModalState.studentId}
+        onClose={() => setEditScoreModalState({ isOpen: false })}
+        onSave={async params => {
+          const res = await updateStudentScore(params);
+          if (res.success) {
+            showScheduleToast(res.message);
+          }
+          return res;
+        }}
       />
       <ImportStudentsBulkModal
         isOpen={isImportBulkOpen}

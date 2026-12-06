@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="290" viewBox="0 0 760 290" role="img" aria-label="Tabel Daftar Stok Barang di MegaMart">
+  <rect width="760" height="290" fill="#ffffff" />
+  <rect x="20" y="16" width="720" height="258" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+
+  <!-- Column headers (Excel style) -->
+  <g fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1">
+    <rect x="20" y="16" width="52" height="36" />
+    <rect x="72" y="16" width="128" height="36" />
+    <rect x="200" y="16" width="108" height="36" />
+    <rect x="308" y="16" width="108" height="36" />
+    <rect x="416" y="16" width="108" height="36" />
+    <rect x="524" y="16" width="108" height="36" />
+    <rect x="632" y="16" width="108" height="36" />
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#334155" text-anchor="middle">
+    <text x="136" y="39">A</text>
+    <text x="254" y="39">B</text>
+    <text x="362" y="39">C</text>
+    <text x="470" y="39">D</text>
+    <text x="578" y="39">E</text>
+    <text x="686" y="39">F</text>
+  </g>
+
+  <!-- Row numbers (1-6) -->
+  <g fill="#f8fafc" stroke="#cbd5e1" stroke-width="1">
+    <rect x="20" y="52" width="52" height="37" />
+    <rect x="20" y="89" width="52" height="37" />
+    <rect x="20" y="126" width="52" height="37" />
+    <rect x="20" y="163" width="52" height="37" />
+    <rect x="20" y="200" width="52" height="37" />
+    <rect x="20" y="237" width="52" height="37" />
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#475569" text-anchor="middle">
+    <text x="46" y="75">1</text>
+    <text x="46" y="112">2</text>
+    <text x="46" y="149">3</text>
+    <text x="46" y="186">4</text>
+    <text x="46" y="223">5</text>
+    <text x="46" y="260">6</text>
+  </g>
+
+  <!-- Row 1: Header Hari & Kode Barang -->
+  <g fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1">
+    <rect x="72" y="52" width="128" height="37" />
+    <rect x="200" y="52" width="108" height="37" />
+    <rect x="308" y="52" width="108" height="37" />
+    <rect x="416" y="52" width="108" height="37" />
+    <rect x="524" y="52" width="108" height="37" />
+    <rect x="632" y="52" width="108" height="37" />
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">
+    <text x="136" y="75">Hari</text>
+    <text x="254" y="75">P001</text>
+    <text x="362" y="75">P002</text>
+    <text x="470" y="75">P003</text>
+    <text x="578" y="75">P004</text>
+    <text x="686" y="75">P005</text>
+  </g>
+
+  <!-- Grid cells rows 2-6 -->
+  <g fill="#ffffff" stroke="#cbd5e1" stroke-width="1">
+    <!-- Row 2 -->
+    <rect x="72" y="89" width="128" height="37" />
+    <rect x="200" y="89" width="108" height="37" />
+    <rect x="308" y="89" width="108" height="37" />
+    <rect x="416" y="89" width="108" height="37" />
+    <rect x="524" y="89" width="108" height="37" />
+    <rect x="632" y="89" width="108" height="37" />
+    <!-- Row 3 -->
+    <rect x="72" y="126" width="128" height="37" />
+    <rect x="200" y="126" width="108" height="37" />
+    <rect x="308" y="126" width="108" height="37" />
+    <rect x="416" y="126" width="108" height="37" />
+    <rect x="524" y="126" width="108" height="37" />
+    <rect x="632" y="126" width="108" height="37" />
+    <!-- Row 4 -->
+    <rect x="72" y="163" width="128" height="37" />
+    <rect x="200" y="163" width="108" height="37" />
+    <rect x="308" y="163" width="108" height="37" />
+    <rect x="416" y="163" width="108" height="37" />
+    <rect x="524" y="163" width="108" height="37" />
+    <rect x="632" y="163" width="108" height="37" />
+    <!-- Row 5 -->
+    <rect x="72" y="200" width="128" height="37" />
+    <rect x="200" y="200" width="108" height="37" />
+    <rect x="308" y="200" width="108" height="37" />
+    <rect x="416" y="200" width="108" height="37" />
+    <rect x="524" y="200" width="108" height="37" />
+    <rect x="632" y="200" width="108" height="37" />
+    <!-- Row 6 -->
+    <rect x="72" y="237" width="128" height="37" />
+    <rect x="200" y="237" width="108" height="37" />
+    <rect x="308" y="237" width="108" height="37" />
+    <rect x="416" y="237" width="108" height="37" />
+    <rect x="524" y="237" width="108" height="37" />
+    <rect x="632" y="237" width="108" height="37" />
+  </g>
+
+  <!-- Data Values -->
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#1e293b" text-anchor="middle">
+    <!-- Row 2: Senin -->
+    <text x="136" y="112" font-weight="700">Senin</text>
+    <text x="254" y="112">50</text>
+    <text x="362" y="112">30</text>
+    <text x="470" y="112">60</text>
+    <text x="578" y="112">40</text>
+    <text x="686" y="112">25</text>
+
+    <!-- Row 3: Selasa -->
+    <text x="136" y="149" font-weight="700">Selasa</text>
+    <text x="254" y="149">45</text>
+    <text x="362" y="149">28</text>
+    <text x="470" y="149">55</text>
+    <text x="578" y="149">35</text>
+    <text x="686" y="149">20</text>
+
+    <!-- Row 4: Rabu -->
+    <text x="136" y="186" font-weight="700">Rabu</text>
+    <text x="254" y="186">40</text>
+    <text x="362" y="186">25</text>
+    <text x="470" y="186">50</text>
+    <text x="578" y="186">30</text>
+    <text x="686" y="186">18</text>
+
+    <!-- Row 5: Kamis -->
+    <text x="136" y="223" font-weight="700">Kamis</text>
+    <text x="254" y="223">35</text>
+    <text x="362" y="223">20</text>
+    <text x="470" y="223">48</text>
+    <text x="578" y="223">25</text>
+    <text x="686" y="223">15</text>
+
+    <!-- Row 6: Jumat -->
+    <text x="136" y="260" font-weight="700">Jumat</text>
+    <text x="254" y="260">30</text>
+    <text x="362" y="260">18</text>
+    <text x="470" y="260">45</text>
+    <text x="578" y="260">20</text>
+    <text x="686" y="260">10</text>
+  </g>
+</svg>

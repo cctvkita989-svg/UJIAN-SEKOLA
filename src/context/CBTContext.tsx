@@ -47,7 +47,13 @@ import {
 } from 'firebase/firestore';
 import { offlineStorage } from '../lib/offlineStorage';
 import { isInsideExamApp, notifyKioskExamActive } from '../utils/examAppGuard';
-import { formatExamDateId, getExamTimingStatus, getTodayIsoDate, isExamLiveNow } from '../utils/examSchedule';
+import {
+  formatEarlyOpenTime,
+  formatExamDateId,
+  getExamTimingStatus,
+  getTodayIsoDate,
+  isExamLiveNow,
+} from '../utils/examSchedule';
 import { buildPasDraftExams, buildPasQuestionsMap, buildTrialExamsAndQuestions } from '../data/pasAndTrialPresets';
 import { syncSavedCredentialPassword } from '../utils/savedCredentials';
 
@@ -191,7 +197,7 @@ interface CBTContextType {
   syncOfficialSkMasterData: () => { teachersCount: number; classesCount: number; subjectsCount: number };
 }
 
-export const CBT_STORAGE_VERSION = 'v35_activate_pas_tokens_20261206';
+export const CBT_STORAGE_VERSION = 'v36_add_regina_viii2_20261206';
 
 const LEGACY_DUMMY_TEACHER_IDS = new Set([
   'usr-guru-1',
@@ -286,12 +292,18 @@ if (typeof window !== 'undefined') {
         currentVersion === 'v29_official_sk_roster_pdf_20261206' ||
         currentVersion === 'v30_official_sk_teachers_20261206' ||
         currentVersion === 'v31_official_roster_proctors_20261206' ||
-        currentVersion === 'v32_official_5_pdfs_batch2_20261206'
+        currentVersion === 'v32_official_5_pdfs_batch2_20261206' ||
+        currentVersion === 'v33_official_pak_viii_20261206' ||
+        currentVersion === 'v34_official_ips_vii_20261206' ||
+        currentVersion === 'v35_activate_pas_tokens_20261206'
       ) {
-        // Non-destructive upgrade: reset student attempt caches & purge simulation/past schedules for pre-v31 upgrades, while keeping 834 students, passwords, and PAS exams with token SMPN1PANDAN
+        // Non-destructive upgrade: reset student attempt caches & purge simulation/past schedules for pre-v31 upgrades, while keeping official students, passwords, and PAS exams with token SMPN1PANDAN
         if (
           currentVersion !== 'v31_official_roster_proctors_20261206' &&
-          currentVersion !== 'v32_official_5_pdfs_batch2_20261206'
+          currentVersion !== 'v32_official_5_pdfs_batch2_20261206' &&
+          currentVersion !== 'v33_official_pak_viii_20261206' &&
+          currentVersion !== 'v34_official_ips_vii_20261206' &&
+          currentVersion !== 'v35_activate_pas_tokens_20261206'
         ) {
           const attemptCacheKeys: string[] = [];
           for (let i = 0; i < localStorage.length; i++) {
@@ -3960,13 +3972,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (timingStatus === 'before_date') {
       return {
         success: false,
-        message: `Ujian belum waktunya. Jadwal dimulai pada ${formatExamDateId(exam.examDate)} pukul ${exam.startTime} WIB.`,
+        message: `Ujian belum waktunya. Jadwal dimulai pada ${formatExamDateId(exam.examDate)} (dibuka 10 menit lebih cepat pukul ${formatEarlyOpenTime(exam.startTime)} WIB).`,
       };
     }
     if (timingStatus === 'before_time' && exam.examDate) {
       return {
         success: false,
-        message: `Ujian belum dimulai. Jadwal dibuka pukul ${exam.startTime} WIB.`,
+        message: `Ujian belum dimulai. Akses dibuka 10 menit lebih cepat pukul ${formatEarlyOpenTime(exam.startTime)} WIB (jadwal ${exam.startTime} WIB).`,
       };
     }
     if (timingStatus === 'after_time') {

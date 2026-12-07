@@ -1,5 +1,7 @@
 import { Exam } from '../types/cbt';
 
+export const EARLY_ACCESS_MINUTES = 10;
+
 export function getTodayIsoDate(now: Date = new Date()): string {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -28,6 +30,20 @@ export function formatExamDateId(
     month: 'long',
     year: 'numeric',
   });
+}
+
+export function formatEarlyOpenTime(
+  startTime?: string,
+  earlyMinutes: number = EARLY_ACCESS_MINUTES
+): string {
+  if (!startTime || !/^\d{2}:\d{2}$/.test(startTime)) {
+    return startTime || '07:20';
+  }
+  const [sh, sm] = startTime.split(':').map(Number);
+  const total = Math.max(0, sh * 60 + sm - earlyMinutes);
+  const hh = String(Math.floor(total / 60)).padStart(2, '0');
+  const mm = String(total % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
 }
 
 export function computeDurationMinutes(
@@ -73,9 +89,10 @@ export function getExamTimingStatus(
     const [eh, em] = (exam.endTime || '23:59').split(':').map(Number);
     const nowMins = now.getHours() * 60 + now.getMinutes();
     const startMins = sh * 60 + sm;
+    const earlyOpenMins = Math.max(0, startMins - EARLY_ACCESS_MINUTES);
     const endMins = eh * 60 + em;
 
-    if (nowMins < startMins) return 'before_time';
+    if (nowMins < earlyOpenMins) return 'before_time';
     if (nowMins > endMins) return 'after_time';
     return 'ready';
   }
@@ -97,4 +114,3 @@ export function getExamInactiveLabel(exam?: Exam | null, now: Date = new Date())
   if (timing === 'before_date' || timing === 'before_time') return 'Belum Mulai';
   return 'Sedang Berlangsung';
 }
-

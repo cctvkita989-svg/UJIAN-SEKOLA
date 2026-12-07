@@ -34,7 +34,12 @@ import { Exam, StudentSubjectGrade } from '../../types/cbt';
 import { StudentCardModal } from '../admin/StudentCardModal';
 import { StudentExamHistoryView } from './StudentExamHistoryView';
 import { isInsideExamApp } from '../../utils/examAppGuard';
-import { formatExamDateId, getExamTimingStatus, getTodayIsoDate } from '../../utils/examSchedule';
+import {
+  formatEarlyOpenTime,
+  formatExamDateId,
+  getExamTimingStatus,
+  getTodayIsoDate,
+} from '../../utils/examSchedule';
 
 export const SiswaDashboard: React.FC = () => {
   const {
@@ -101,7 +106,7 @@ export const SiswaDashboard: React.FC = () => {
         ...prev,
         [exam.id]:
           timingStatus === 'before_date'
-            ? `Ujian baru dapat diakses pada ${formatExamDateId(exam.examDate)} pukul ${exam.startTime} WIB.`
+            ? `Ujian baru dapat diakses pada ${formatExamDateId(exam.examDate)} mulai pukul ${formatEarlyOpenTime(exam.startTime)} WIB (10 menit sebelum jadwal ${exam.startTime} WIB).`
             : timingStatus === 'after_time'
             ? 'Jadwal ujian ini sudah berakhir. Hubungi proktor jika ada kendala.'
             : 'Ujian belum dimulai atau sesi belum dibuka oleh pengawas ruang.',
@@ -851,8 +856,8 @@ export const SiswaDashboard: React.FC = () => {
                             </>
                           ) : (
                             <>
-                              Sesi ujian ini <strong>belum dapat diakses</strong>. Token baru dapat digunakan pada pukul{' '}
-                              <strong>{exam.startTime} WIB</strong>.
+                              Sesi ujian ini <strong>belum dapat diakses</strong>. Token otomatis aktif 10 menit lebih cepat pada pukul{' '}
+                              <strong>{formatEarlyOpenTime(exam.startTime)} WIB</strong> (jadwal resmi {exam.startTime} WIB).
                             </>
                           )}
                         </span>

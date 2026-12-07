@@ -5952,6 +5952,23 @@ export const OFFICIAL_STUDENTS_LIST: User[] = [
     "statusLogin": "offline"
   },
   {
+    "id": "usr-pd-regina-viii2-034",
+    "name": "REGINA ELISABETH SITORUS",
+    "username": "regina.sitorus",
+    "role": "siswa",
+    "password": "siswa123",
+    "email": "regina.sitorus@siswa.smpn1pandan.sch.id",
+    "nisn": "",
+    "kelas": "VIII-2",
+    "jurusan": "Reguler",
+    "agama": "Kristen",
+    "gender": "P",
+    "ruangUjian": "Ruang Kelas VIII-2",
+    "nomorPeserta": "U-26-VIII-2-034",
+    "sesiUjian": "Sesi 1 (07.30 - 09.30)",
+    "statusLogin": "offline"
+  },
+  {
     "id": "usr-pd-0135402280",
     "name": "ANGLO HEZRON H. TUMANGGOR",
     "username": "0135402280",

@@ -358,6 +358,7 @@ export const ExamScheduleModal: React.FC<ExamScheduleModalProps> = ({
         kkm: Number(formData.kkm) || 75,
         totalQuestions: Number(formData.totalQuestions) || 40,
         status: formData.status,
+        isTokenActive: formData.status === 'ongoing' ? true : examToEdit.isTokenActive,
         teacherName: finalGuruMapel,
         subjectTeachers: [finalGuruMapel],
         guruPengawas: primaryProctor,

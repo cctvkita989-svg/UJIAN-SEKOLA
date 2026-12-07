@@ -184,6 +184,8 @@ export const AdminDashboard: React.FC = () => {
     loadAllExamSessionsFromFirestore,
     setStaffProctorScope,
     refreshTodaySessionsFromFirestore,
+    cloudSyncWarning,
+    clearCloudSyncWarning,
     syncOfficialSkMasterData,
     currentUser,
   } = useCBT();
@@ -211,6 +213,7 @@ export const AdminDashboard: React.FC = () => {
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
   const [selectedDocType, setSelectedDocType] = useState<'kartu_peserta' | 'daftar_hadir' | 'berita_acara' | 'nomor_meja' | 'daftar_nilai'>('daftar_nilai');
   const [selectedDocExamId, setSelectedDocExamId] = useState<string>('');
+  const [selectedDocClass, setSelectedDocClass] = useState<string>('');
 
   // Modals state
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
@@ -291,10 +294,11 @@ export const AdminDashboard: React.FC = () => {
   useEffect(() => {
     if (currentUser.role !== 'admin') return;
     if (activeTab === 'konsol_proktor') {
+      const now = new Date();
       const effectiveExamId =
         selectedProctorExamId ||
-        exams.find(e => isExamLiveNow(e, adminNowDate))?.id ||
-        exams.find(e => e.examDate === getTodayIsoDate(adminNowDate) && e.status !== 'draft')?.id ||
+        exams.find(e => isExamLiveNow(e, now))?.id ||
+        exams.find(e => e.examDate === getTodayIsoDate(now) && e.status !== 'draft')?.id ||
         exams[0]?.id ||
         'ALL';
       if (effectiveExamId && effectiveExamId !== 'ALL') {
@@ -313,7 +317,7 @@ export const AdminDashboard: React.FC = () => {
     } else {
       setStaffProctorScope({ mode: 'idle' });
     }
-  }, [activeTab, selectedProctorExamId, currentUser.role, exams, adminNowDate, setStaffProctorScope]);
+  }, [activeTab, selectedProctorExamId, currentUser.role, exams.length, setStaffProctorScope]);
 
   // Interactive Modal: Status Peserta (Siapa Saja yang Mengerjakan, Terkunci, Mengumpulkan, Belum Mulai)
   const [statusListModal, setStatusListModal] = useState<{
@@ -440,7 +444,7 @@ export const AdminDashboard: React.FC = () => {
     if (exam.status === 'ongoing') {
       updateExam(exam.id, { status: 'completed' });
     } else {
-      updateExam(exam.id, { status: 'ongoing' });
+      updateExam(exam.id, { status: 'ongoing', isTokenActive: true });
     }
   };
 
@@ -1234,6 +1238,26 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {cloudSyncWarning && (
+          <div className="mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 flex items-start justify-between gap-3 shadow-xs print:hidden">
+            <div className="flex items-start gap-2.5 text-xs leading-relaxed">
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-bold text-rose-950">Peringatan Sinkronisasi Cloud Firebase</div>
+                <p className="mt-0.5">{cloudSyncWarning}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={clearCloudSyncWarning}
+              className="text-rose-700 hover:text-rose-900 p-1 rounded-lg hover:bg-rose-100 cursor-pointer shrink-0"
+              title="Tutup peringatan"
+            >
+              <XCircle className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
         {/* Category Submenu Tab Strip (Shows other menus in this active category without losing context) */}
         {(() => {
@@ -4794,6 +4818,11 @@ export const AdminDashboard: React.FC = () => {
                           setOpenSections(prev => ({ ...prev, nilai_laporan: true }));
                           setSelectedDocType('daftar_nilai');
                           if (currentExam) setSelectedDocExamId(currentExam.id);
+                          setSelectedDocClass(
+                            hasilClassFilter !== 'ALL'
+                              ? hasilClassFilter
+                              : currentExam?.targetClasses?.[0] || ''
+                          );
                           setActiveTab('dokumen_ujian');
                           showScheduleToast('Membuka Dokumen Daftar Nilai Siswa Per Kelas siap download PDF.');
                         }}
@@ -6015,6 +6044,7 @@ export const AdminDashboard: React.FC = () => {
           <ExamAdministrationDocs
             initialDocType={selectedDocType}
             initialExamId={selectedDocExamId}
+            initialClass={selectedDocClass || undefined}
             onDocTypeChange={setSelectedDocType}
           />
         )}

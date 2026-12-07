@@ -112,21 +112,26 @@ export const CBTExamRoom: React.FC = () => {
   const lastViolationTimestampRef = useRef<number>(0);
   const isRequestingMicPermissionRef = useRef<boolean>(false);
   const permissionGraceUntilRef = useRef<number>(0);
+  const hiddenWarningTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hiddenFinishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Anti-cheat: leaving app (visibility hidden / pagehide) immediately finishes the exam;
-  // transient focus loss or system permission dialogs during grace period are ignored.
+  // Anti-cheat: tolerates brief Android/Exambro system overlays, keyboard, or notification glances (<5s),
+  // records a focus warning after 5s away, and only auto-submits if continuously away >25s.
   useEffect(() => {
     if (!activeExamTaking || activeExamTaking.session.status !== 'in_progress') return;
 
-    const armedAt = Date.now() + 5000;
+    const armedAt = Date.now() + 10000;
 
     const isInGracePeriod = () =>
       Date.now() < armedAt ||
       isRequestingMicPermissionRef.current ||
       Date.now() < permissionGraceUntilRef.current;
 
-    const clearPendingHiddenFinish = () => {
+    const clearPendingHiddenTimers = () => {
+      if (hiddenWarningTimerRef.current) {
+        clearTimeout(hiddenWarningTimerRef.current);
+        hiddenWarningTimerRef.current = null;
+      }
       if (hiddenFinishTimerRef.current) {
         clearTimeout(hiddenFinishTimerRef.current);
         hiddenFinishTimerRef.current = null;
@@ -136,7 +141,7 @@ export const CBTExamRoom: React.FC = () => {
     const triggerViolationSafe = () => {
       if (isInGracePeriod()) return;
       const now = Date.now();
-      if (now - lastViolationTimestampRef.current < 1500) return;
+      if (now - lastViolationTimestampRef.current < 8000) return;
       lastViolationTimestampRef.current = now;
       recordExamViolation();
       setShowViolationAlert(true);
@@ -144,31 +149,36 @@ export const CBTExamRoom: React.FC = () => {
 
     const handleVisibilityChange = () => {
       if (!document.hidden) {
-        clearPendingHiddenFinish();
+        clearPendingHiddenTimers();
         return;
       }
       if (isInGracePeriod()) return;
-      clearPendingHiddenFinish();
+      clearPendingHiddenTimers();
+      hiddenWarningTimerRef.current = setTimeout(() => {
+        hiddenWarningTimerRef.current = null;
+        if (document.hidden && !isInGracePeriod()) {
+          triggerViolationSafe();
+        }
+      }, 5000);
       hiddenFinishTimerRef.current = setTimeout(() => {
         hiddenFinishTimerRef.current = null;
         if (document.hidden && !isInGracePeriod()) {
-          finishExamDueToViolation('Keluar aplikasi atau berpindah layar saat ujian');
+          finishExamDueToViolation('Keluar aplikasi atau meninggalkan layar ujian lebih dari 25 detik');
         }
-      }, 650);
+      }, 25000);
     };
 
     const handlePageHide = () => {
-      if (isInGracePeriod()) return;
-      finishExamDueToViolation('Menutup atau meninggalkan aplikasi saat ujian');
+      // Do not immediately auto-submit on transient WebView/Exambro pagehide events;
+      // local answers are already preserved and visibility timer handles sustained exits.
     };
 
     const handleWindowBlur = () => {
       if (isInGracePeriod()) return;
       if (document.hidden) {
         handleVisibilityChange();
-      } else {
-        triggerViolationSafe();
       }
+      // Ignore transient blur while exam remains visible (keyboard, Exambro bar, system dialogs)
     };
 
     const preventClipboardOrMenu = (e: Event) => {
@@ -214,7 +224,7 @@ export const CBTExamRoom: React.FC = () => {
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      clearPendingHiddenFinish();
+      clearPendingHiddenTimers();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('blur', handleWindowBlur);
@@ -299,12 +309,12 @@ export const CBTExamRoom: React.FC = () => {
     let minuteRollIntervalId: ReturnType<typeof setInterval> | null = null;
     let tenMinSyncIntervalId: ReturnType<typeof setInterval> | null = null;
     let initialSyncTimeoutId: ReturnType<typeof setTimeout> | null = null;
-    let sustainedWhisperFrames = 0;
+    let whisperStartedAt = 0;
     let lastViolationTime = 0;
     let lastReportTime = 0;
 
     const sensitivity = schoolProfile.audioSensitivity || 'medium';
-    const threshold = sensitivity === 'high' ? 38 : sensitivity === 'low' ? 62 : 48;
+    const threshold = sensitivity === 'high' ? 46 : sensitivity === 'low' ? 68 : 56;
 
     const recordSampleDb = (dbVal: number) => {
       const b = audioBucketRef.current;
@@ -413,17 +423,18 @@ export const CBTExamRoom: React.FC = () => {
             reportCurrentAudioLevel(dbVal);
           }
 
-          // Check if vocal energy crosses threshold
+          // Check if sustained vocal energy crosses threshold continuously for >= 2.5 seconds
           if (dbVal >= threshold) {
-            sustainedWhisperFrames++;
-            // Sustained voice energy > 8 frames (~1 second of whispering / vocal sound)
-            if (sustainedWhisperFrames >= 8) {
-              if (now - lastViolationTime > 10000) { // 10s cooldown between warnings
+            if (whisperStartedAt === 0) {
+              whisperStartedAt = now;
+            } else if (now - whisperStartedAt >= 2500) {
+              if (now - lastViolationTime > 25000) { // 25s cooldown between warnings
                 lastViolationTime = now;
+                whisperStartedAt = 0;
                 audioBucketRef.current.incidentCount += 1;
-                const incidentType = dbVal >= 65 ? 'suara_keras' : 'bisikan';
+                const incidentType = dbVal >= 68 ? 'suara_keras' : 'bisikan';
                 const warningText = incidentType === 'bisikan'
-                  ? `Sensor mikrofon mendeteksi suara bisikan (${dbVal} dB)! Dilarang berbisik selama ujian berlangsung.`
+                  ? `Sensor mikrofon mendeteksi suara bisikan (${dbVal} dB)! Harap tetap tenang selama ujian berlangsung.`
                   : `Sensor mikrofon mendeteksi kegaduhan / suara bicara (${dbVal} dB)!`;
 
                 recordAudioViolation(dbVal, incidentType);
@@ -436,7 +447,7 @@ export const CBTExamRoom: React.FC = () => {
               }
             }
           } else {
-            if (sustainedWhisperFrames > 0) sustainedWhisperFrames--;
+            whisperStartedAt = 0;
           }
 
           animFrameId = requestAnimationFrame(analyzeAudio);

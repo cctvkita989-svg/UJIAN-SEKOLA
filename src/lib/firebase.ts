@@ -103,6 +103,14 @@ export async function testFirestoreConnection(): Promise<boolean> {
   }
 }
 
-// Run test connection
-testFirestoreConnection().catch(() => {});
+// Run test connection at most once per day per browser to avoid 800+ extra server reads per session
+try {
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+    const todayKey = new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem('educbt_fs_ping_date') !== todayKey) {
+      localStorage.setItem('educbt_fs_ping_date', todayKey);
+      testFirestoreConnection().catch(() => {});
+    }
+  }
+} catch {}
 

@@ -58,7 +58,11 @@ export const SiswaDashboard: React.FC = () => {
     isOnline,
     pendingOfflineSyncCount,
     syncPendingOfflineData,
+    refreshExamsFromFirestore,
+    cloudSyncWarning,
   } = useCBT();
+
+  const [isRefreshingExams, setIsRefreshingExams] = useState(false);
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [dashboardSyncMsg, setDashboardSyncMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -194,8 +198,8 @@ export const SiswaDashboard: React.FC = () => {
       // Sembunyikan ujian berstatus draft dari siswa
       if (e.status === 'draft') return false;
 
-      // Khusus tampilkan jadwal ujian HARI INI saja (tidak tampilkan hari lewat atau hari berikutnya)
-      if (e.examDate !== todayIso) return false;
+      // Tampilkan jadwal HARI INI atau ujian yang sedang diaktifkan ('ongoing') oleh Admin/Proktor
+      if (e.status !== 'ongoing' && e.examDate !== todayIso) return false;
 
       // 1. Filter Agama
       if (e.requiredAgama) {
@@ -218,8 +222,12 @@ export const SiswaDashboard: React.FC = () => {
 
       return true;
     })
-    .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''))
-    .slice(0, 2);
+    .sort((a, b) => {
+      if (a.status === 'ongoing' && b.status !== 'ongoing') return -1;
+      if (b.status === 'ongoing' && a.status !== 'ongoing') return 1;
+      return (a.startTime || '').localeCompare(b.startTime || '');
+    })
+    .slice(0, 6);
 
   // Helper to determine student's personal completion state for an exam
   const getExamStudentState = (examId: string) => {
@@ -541,16 +549,42 @@ export const SiswaDashboard: React.FC = () => {
       {/* ============================================================ */}
       {activeTab === 'ujian' && (
         <div className="space-y-6">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              Jadwal Ujian Hari Ini ({formatExamDateId(todayIso)})
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {todayExams.length === 0
-                ? 'Tidak ada jadwal ujian untuk kelas Anda pada hari ini.'
-                : `Menampilkan ${todayExams.length} sesi ujian khusus jadwal hari ini untuk Kelas ${currentUser.kelas || '-'}.`}
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                Jadwal Ujian Hari Ini ({formatExamDateId(todayIso)})
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {todayExams.length === 0
+                  ? 'Tidak ada jadwal ujian untuk kelas Anda pada hari ini.'
+                  : `Menampilkan ${todayExams.length} sesi ujian khusus jadwal hari ini untuk Kelas ${currentUser.kelas || '-'}.`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                setIsRefreshingExams(true);
+                try {
+                  const res = await refreshExamsFromFirestore();
+                  setDashboardSyncMsg({ type: res.success ? 'success' : 'error', text: res.message });
+                } finally {
+                  setIsRefreshingExams(false);
+                }
+              }}
+              disabled={isRefreshingExams}
+              className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-blue-600 ${isRefreshingExams ? 'animate-spin' : ''}`} />
+              <span>{isRefreshingExams ? 'Menyegarkan...' : 'Segarkan Jadwal'}</span>
+            </button>
           </div>
+
+          {cloudSyncWarning && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <span>Server cloud sedang mencapai batas kuota harian. Jika jadwal terbaru belum muncul, hubungi pengawas ruang.</span>
+            </div>
+          )}
 
           {todayExams.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 text-center shadow-xs space-y-4">

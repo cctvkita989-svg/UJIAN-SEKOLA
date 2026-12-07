@@ -3953,7 +3953,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!isInsideExamApp()) {
       return {
         success: false,
-        message: 'Ujian melalui browser web tidak diperbolehkan! Silakan masuk menggunakan Aplikasi Ujian Android sekolah.',
+        message: 'Jangan buka ujian dari dalam chat WhatsApp/Medsos. Silakan buka melalui Aplikasi Exambro atau Google Chrome.',
       };
     }
 

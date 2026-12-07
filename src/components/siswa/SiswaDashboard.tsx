@@ -730,10 +730,10 @@ export const SiswaDashboard: React.FC = () => {
                           <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1.5">
                             <div className="flex items-center gap-1.5 font-bold text-rose-800">
                               <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
-                              <span>Ujian Melalui Browser Web Dilarang</span>
+                              <span>Jangan Buka dari Dalam Chat WhatsApp / Medsos</span>
                             </div>
                             <p className="text-[11px] leading-relaxed text-rose-800/90">
-                              Anda sedang membuka lewat browser web. Ujian <strong>hanya boleh dikerjakan melalui Aplikasi Ujian Android (APK Kiosk / Exambro)</strong> resmi sekolah. Silakan login lewat aplikasi di HP Android Anda.
+                              Anda sedang membuka link ujian di dalam browser chat. Silakan salin alamat ujian lalu buka melalui <strong>Aplikasi Exambro</strong> atau <strong>Google Chrome</strong>.
                             </p>
                           </div>
                         ) : (

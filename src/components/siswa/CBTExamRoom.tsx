@@ -518,9 +518,9 @@ export const CBTExamRoom: React.FC = () => {
           <div className="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mx-auto text-rose-600">
             <AlertTriangle className="w-8 h-8" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900">Ujian Hanya Melalui Aplikasi</h2>
+          <h2 className="text-lg font-bold text-slate-900">Buka Melalui Aplikasi Exambro</h2>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Siswa tidak diperbolehkan mengikuti ujian melalui browser web (Chrome, Safari, dll). Silakan tutup halaman ini dan buka ujian menggunakan <strong>Aplikasi Ujian Android</strong> resmi sekolah.
+            Jangan membuka ujian langsung dari dalam browser chat WhatsApp atau media sosial. Silakan tutup halaman ini dan buka ujian menggunakan <strong>Aplikasi Exambro</strong> atau <strong>Google Chrome</strong>.
           </p>
           <button
             onClick={exitExamView}

@@ -1,5 +1,5 @@
 export function isInsideExamApp(): boolean {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return true;
   const win = window as unknown as {
     AndroidKiosk?: { setExamActive?: (active: boolean) => void };
   };
@@ -10,28 +10,19 @@ export function isInsideExamApp(): boolean {
     return true;
   }
 
-  // Exambro - Exam Browser (Google Play Store) & similar Android CBT WebView wrappers
-  // commonly use Android System WebView (; wv) without injecting "Exambro" into User-Agent.
-  // Regular mobile browsers (Chrome, Safari, Samsung Internet, Mi Browser, Firefox) never carry "; wv".
-  const isAndroidWebView = /Android/i.test(ua) && /;\s*wv\b/i.test(ua);
+  // Only block social-media / messaging in-app browsers (WhatsApp, IG, FB, Telegram, TikTok)
+  // because they frequently break exam timers and focus state.
+  // Play Store Exambro apps (even those spoofing Chrome/Mobile UA without "; wv)") and fallback
+  // browsers/PWAs are allowed cleanly with CBTExamRoom's built-in anti-cheat sensors active.
   const isSocialInAppBrowser =
     /WhatsApp|Instagram|FBAV|FBAN|FBIOS|Telegram|TikTok|BytedanceWebview|Line\/|MicroMessenger/i.test(
       ua
     );
-  if (isAndroidWebView && !isSocialInAppBrowser) {
-    return true;
+  if (isSocialInAppBrowser) {
+    return false;
   }
 
-  // Some Exambro launchers pass an Android app referrer (excluding social/messaging apps)
-  const referrer = typeof document !== 'undefined' ? document.referrer || '' : '';
-  if (
-    /^android-app:\/\//i.test(referrer) &&
-    !/whatsapp|instagram|facebook|telegram|tiktok|line|chrome|googlequicksearchbox/i.test(referrer)
-  ) {
-    return true;
-  }
-
-  return false;
+  return true;
 }
 
 export function notifyKioskExamActive(active: boolean): void {

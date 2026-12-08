@@ -41,7 +41,7 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
   onDocTypeChange,
   onExamIdChange,
 }) => {
-  const { exams, users, schoolProfile, classes, subjects, examSessions, loadExamSessionsByExamId } = useCBT();
+  const { exams, users, schoolProfile, classes, subjects, examSessions, loadExamSessionsByExamId, recoverPendingExamScores } = useCBT();
 
   const [activeDocType, setActiveDocType] = useState<'kartu_peserta' | 'daftar_hadir' | 'berita_acara' | 'nomor_meja' | 'daftar_nilai'>(initialDocType);
   const [selectedClass, setSelectedClass] = useState<string>(initialClass || (classes[0]?.name ? classes[0].name : 'VII-1'));
@@ -696,24 +696,46 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
               ))}
             </select>
             {isSubjectSpecificDoc && selectedExam?.id && (
-              <button
-                type="button"
-                disabled={isRefreshingScores}
-                onClick={async () => {
-                  setIsRefreshingScores(true);
-                  const res = await loadExamSessionsByExamId(selectedExam.id, true);
-                  setIsRefreshingScores(false);
-                  setToast({
-                    message: res.message,
-                    type: res.success ? 'success' : 'error',
-                  });
-                }}
-                className="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                title="Muat ulang nilai ujian paket terpilih langsung dari server Firestore"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingScores ? 'animate-spin' : ''}`} />
-                <span>{isRefreshingScores ? 'Memuat...' : 'Segarkan Nilai'}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={isRefreshingScores}
+                  onClick={async () => {
+                    setIsRefreshingScores(true);
+                    const res = await loadExamSessionsByExamId(selectedExam.id, true);
+                    setIsRefreshingScores(false);
+                    setToast({
+                      message: res.message,
+                      type: res.success ? 'success' : 'error',
+                    });
+                  }}
+                  className="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  title="Muat ulang nilai ujian paket terpilih langsung dari server Firestore"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingScores ? 'animate-spin' : ''}`} />
+                  <span>{isRefreshingScores ? 'Memuat...' : 'Segarkan Nilai'}</span>
+                </button>
+                {activeDocType === 'daftar_nilai' && (
+                  <button
+                    type="button"
+                    disabled={isRefreshingScores}
+                    onClick={async () => {
+                      setIsRefreshingScores(true);
+                      const res = await recoverPendingExamScores(selectedExam.id);
+                      setIsRefreshingScores(false);
+                      setToast({
+                        message: res.message,
+                        type: res.success ? 'success' : 'error',
+                      });
+                    }}
+                    className="px-2.5 py-1 rounded-lg border border-cyan-200 bg-cyan-50 hover:bg-cyan-100 text-cyan-800 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    title="Hitung nilai siswa yang sempat terputus sebelum submit tetapi jawabannya tersimpan"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Pulihkan Nilai Tertunda</span>
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>

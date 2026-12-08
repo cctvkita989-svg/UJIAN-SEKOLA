@@ -34,6 +34,12 @@ import {
   buildImportedPpknViiSessions,
   buildImportedPpknViiGradeEntry,
 } from '../data/ppknViiScoresImport';
+import {
+  PPKN_VIII_EXAM_ID,
+  PPKN_VIII_SCORE_BY_STUDENT_ID,
+  buildImportedPpknViiiSessions,
+  buildImportedPpknViiiGradeEntry,
+} from '../data/ppknViiiScoresImport';
 import { generate800StudentsData } from '../utils/simulation800';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
@@ -206,6 +212,9 @@ interface CBTContextType {
     examId: string,
     forceRefresh?: boolean
   ) => Promise<{ success: boolean; sessions: ExamSession[]; message: string }>;
+  recoverPendingExamScores: (
+    examId: string
+  ) => Promise<{ success: boolean; recoveredCount: number; message: string }>;
   loadClassSessionsFromFirestore: (
     className: string,
     forceRefresh?: boolean
@@ -957,6 +966,78 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {}
   }, [isAuthenticated, currentUser.id, currentUser.role]);
 
+  // Ensure official PPKn Kelas VIII imported scores are available locally WITHOUT overwriting any existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === PPKN_VIII_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Pendidikan Pancasila & Kewarganegaraan (PPKn)';
+      const examTitle = targetExam?.title || 'Penilaian Akhir Semester - PPKn (Kelas VIII)';
+      const examDate = targetExam?.examDate || '2026-12-07';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = PPKN_VIII_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+        const studentFlag = `educbt_import_ppkn_viii_student_v1_${currentUser.id}`;
+        if (localStorage.getItem(studentFlag) === 'true') return;
+
+        const ownSession = buildImportedPpknViiiSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev; // Keep existing score untouched
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedPpknViiiGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PPKN_VIII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev; // Keep existing score untouched
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        localStorage.setItem(studentFlag, 'true');
+        return;
+      }
+
+      const staffLocalFlag = 'educbt_import_ppkn_viii_local_v1_20261208';
+      if (localStorage.getItem(staffLocalFlag) === 'true') return;
+      const importedSessions = buildImportedPpknViiiSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return; // Keep existing score untouched
+          }
+          map.set(s.id, s);
+        });
+        return Array.from(map.values());
+      });
+      setStudentGrades(prev => {
+        const next = { ...prev };
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PPKN_VIII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return; // Keep existing score untouched
+          const gradeEntry = buildImportedPpknViiiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+        });
+        return next;
+      });
+      localStorage.setItem(staffLocalFlag, 'true');
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
   // Load previously persisted sessions from IndexedDB ONLY for the logged-in student (prevents Admin browser from resurrecting reset sessions)
   useEffect(() => {
     if (!isAuthenticated || currentUser.role !== 'siswa') return;
@@ -1278,8 +1359,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
     }
     try {
-      fetchedSessionSnapshotsRef.current.set(cacheKey, Date.now());
       const snap = await getDocs(query(collection(db, 'examSessions'), where('examId', '==', examId)));
+      fetchedSessionSnapshotsRef.current.set(cacheKey, Date.now());
       const loaded: ExamSession[] = [];
       snap.docs.forEach(d => {
         const rawRemote = d.data() as ExamSession;
@@ -1301,6 +1382,15 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
           map.set(remote.id, remote);
         });
+        if (examId === PPKN_VIII_EXAM_ID) {
+          const examDateFallback = examsRef.current.find(e => e.id === PPKN_VIII_EXAM_ID)?.examDate || '2026-12-07';
+          buildImportedPpknViiiSessions(examDateFallback).forEach(imp => {
+            const cur = map.get(imp.id);
+            if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+              map.set(imp.id, imp);
+            }
+          });
+        }
         return Array.from(map.values());
       });
       return {
@@ -1309,12 +1399,15 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         message: `Berhasil memuat ${loaded.length} data peserta dari server.`,
       };
     } catch (e) {
+      fetchedSessionSnapshotsRef.current.delete(cacheKey);
       flagQuotaWarningIfNeeded(e);
       console.warn('[Firestore] Load examSessions by examId error:', e);
       return {
         success: false,
         sessions: existingForExam,
-        message: 'Gagal memuat data sesi ujian dari Firestore.',
+        message: isQuotaError(e)
+          ? 'Kuota harian pembacaan Firebase Firestore habis. Tunggu reset kuota (sekitar pukul 15:00 WIB) atau upgrade project Firebase.'
+          : 'Gagal memuat data sesi ujian dari Firestore.',
       };
     }
   }, []);
@@ -1335,10 +1428,10 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: true, count: 0, message: `Data Leger kelas ${className} sudah up-to-date.` };
     }
     try {
-      fetchedSessionSnapshotsRef.current.set(cacheKey, Date.now());
       const snap = await getDocs(
         query(collection(db, 'examSessions'), where('studentClass', '==', className))
       );
+      fetchedSessionSnapshotsRef.current.set(cacheKey, Date.now());
       const loaded: ExamSession[] = [];
       snap.docs.forEach(d => {
         const rawRemote = d.data() as ExamSession;
@@ -1367,12 +1460,15 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         message: `Berhasil memuat ${loaded.length} nilai ujian untuk Kelas ${className}.`,
       };
     } catch (e) {
+      fetchedSessionSnapshotsRef.current.delete(cacheKey);
       flagQuotaWarningIfNeeded(e);
       console.warn('[Firestore] Load class examSessions error:', e);
       return {
         success: false,
         count: 0,
-        message: `Gagal memuat nilai Kelas ${className} dari server.`,
+        message: isQuotaError(e)
+          ? `Gagal memuat nilai Kelas ${className}: kuota harian Firebase Firestore habis.`
+          : `Gagal memuat nilai Kelas ${className} dari server.`,
       };
     }
   }, []);
@@ -1886,7 +1982,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (!shouldLoadStaffQuestions) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-    if (Date.now() - staffQuestionsFetchedAtRef.current < 15 * 60 * 1000 && Object.keys(questionsRef.current).length > 0) {
+    let persistedStaffQAt = 0;
+    try {
+      persistedStaffQAt = Number(localStorage.getItem('educbt_staff_questions_synced_at') || 0);
+    } catch {}
+    const latestStaffQAt = Math.max(staffQuestionsFetchedAtRef.current, persistedStaffQAt);
+    if (Date.now() - latestStaffQAt < 6 * 60 * 60 * 1000 && Object.keys(questionsRef.current).length >= 20) {
       return;
     }
     staffQuestionsFetchedAtRef.current = Date.now();
@@ -1895,6 +1996,9 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       .then(snap => {
         if (cancelled) return;
         setIsOnline(true);
+        try {
+          localStorage.setItem('educbt_staff_questions_synced_at', String(Date.now()));
+        } catch {}
         setQuestions(prev => {
           const next = { ...prev };
           snap.docs.forEach(d => {
@@ -1909,6 +2013,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
       .catch(error => {
         if (cancelled) return;
+        staffQuestionsFetchedAtRef.current = 0;
         if (error?.code === 'permission-denied') {
           handleFirestoreError(error, OperationType.LIST, 'examQuestions');
         }
@@ -2060,7 +2165,6 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
 
-    fetchedSessionSnapshotsRef.current.set(resolvedStaffSessionPlan, Date.now());
     const q =
       planType === 'snapshot_exam' && planTarget
         ? query(collection(db, 'examSessions'), where('examId', '==', planTarget))
@@ -2069,6 +2173,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     getDocs(q)
       .then(snap => {
         if (cancelled) return;
+        fetchedSessionSnapshotsRef.current.set(resolvedStaffSessionPlan, Date.now());
         setIsOnline(true);
         const keepPendingPpknImport =
           planTarget === PPKN_VII_EXAM_ID &&
@@ -2096,11 +2201,21 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               map.set(remoteSession.id, remoteSession);
             }
           });
+          if (planType === 'snapshot_exam' && planTarget === PPKN_VIII_EXAM_ID) {
+            const examDateFallback = examsRef.current.find(e => e.id === PPKN_VIII_EXAM_ID)?.examDate || '2026-12-07';
+            buildImportedPpknViiiSessions(examDateFallback).forEach(imp => {
+              const cur = map.get(imp.id);
+              if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+                map.set(imp.id, imp);
+              }
+            });
+          }
           return Array.from(map.values());
         });
       })
       .catch(err => {
         if (!cancelled) {
+          fetchedSessionSnapshotsRef.current.delete(resolvedStaffSessionPlan);
           flagQuotaWarningIfNeeded(err);
           console.warn('[Firestore] Snapshot examSessions note:', err?.message || err);
         }
@@ -3093,6 +3208,125 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const recoverPendingExamScores = useCallback(async (
+    examId: string
+  ): Promise<{ success: boolean; recoveredCount: number; message: string }> => {
+    if (!examId) {
+      return { success: false, recoveredCount: 0, message: 'Paket ujian belum dipilih.' };
+    }
+    const fetchRes = await loadExamSessionsByExamId(examId, true);
+    const sourceSessions = fetchRes.sessions.length > 0
+      ? fetchRes.sessions
+      : examSessionsRef.current.filter(s => s.examId === examId);
+
+    const targetExam = examsRef.current.find(e => e.id === examId);
+    const examQList =
+      (questionsRef.current[examId] && questionsRef.current[examId].length > 0
+        ? questionsRef.current[examId]
+        : buildPasQuestionsMap()[examId]) || [];
+
+    if (examQList.length === 0) {
+      return {
+        success: false,
+        recoveredCount: 0,
+        message: 'Bank soal paket ujian ini tidak tersedia untuk menghitung ulang nilai tertunda.',
+      };
+    }
+
+    const pendingToRecover = sourceSessions.filter(s => {
+      if (s.examId !== examId) return false;
+      if (s.status === 'submitted') return false;
+      if (s.attendanceStatus && ['sakit', 'izin', 'absen', 'tertulis'].includes(s.attendanceStatus)) {
+        return false;
+      }
+      return Boolean(s.answers && Object.keys(s.answers).length > 0);
+    });
+
+    if (pendingToRecover.length === 0) {
+      return {
+        success: fetchRes.success,
+        recoveredCount: 0,
+        message: fetchRes.success
+          ? `Semua peserta yang memiliki jawaban pada paket ini sudah berstatus Selesai (${sourceSessions.filter(s => s.status === 'submitted').length} peserta).`
+          : fetchRes.message,
+      };
+    }
+
+    const nowTime = new Date().toLocaleTimeString('id-ID');
+    const recoveredSessions: ExamSession[] = pendingToRecover.map(s => {
+      const { correctCount, wrongCount, finalScore } = calculateExamScore(examQList, s.answers);
+      return {
+        ...s,
+        status: 'submitted',
+        attendanceStatus: s.attendanceStatus || 'cbt',
+        finishedAt: s.finishedAt || nowTime,
+        score: finalScore,
+        correctCount,
+        wrongCount,
+        examDate: s.examDate || targetExam?.examDate || getTodayIsoDate(),
+        lastActive: 'Nilai dipulihkan otomatis dari jawaban tersimpan',
+      };
+    });
+
+    const recoveredMap = new Map(recoveredSessions.map(s => [s.id, s]));
+    setExamSessions(prev => prev.map(s => recoveredMap.get(s.id) || s));
+
+    const kkm = targetExam?.kkm || 75;
+    const examDateFormatted = targetExam?.examDate || getTodayIsoDate();
+    setStudentGrades(prev => {
+      const next = { ...prev };
+      recoveredSessions.forEach(s => {
+        const list = next[s.studentId] || [];
+        const scoreVal = s.score ?? 0;
+        const entry: StudentSubjectGrade = {
+          subject: targetExam?.subject || 'Ujian CBT',
+          code: examId.toUpperCase(),
+          examTitle: targetExam?.title || 'PAS',
+          score: scoreVal,
+          kkm,
+          status: scoreVal >= kkm ? 'Tuntas' : 'Remedial',
+          completedDate: examDateFormatted,
+          violationsCount: s.violationsCount || 0,
+        };
+        const idx = list.findIndex(
+          g =>
+            g.code.toLowerCase() === examId.toLowerCase() ||
+            (targetExam && g.subject.toLowerCase() === targetExam.subject.toLowerCase())
+        );
+        const updatedList = [...list];
+        if (idx >= 0) updatedList[idx] = entry;
+        else updatedList.unshift(entry);
+        next[s.studentId] = updatedList;
+      });
+      return next;
+    });
+
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      try {
+        for (let i = 0; i < recoveredSessions.length; i += 400) {
+          const batch = writeBatch(db);
+          recoveredSessions.slice(i, i + 400).forEach(s => {
+            batch.set(doc(db, 'examSessions', s.id), JSON.parse(JSON.stringify(s)), { merge: true });
+          });
+          await batch.commit();
+        }
+      } catch (err) {
+        flagQuotaWarningIfNeeded(err);
+        return {
+          success: true,
+          recoveredCount: recoveredSessions.length,
+          message: `Berhasil memulihkan ${recoveredSessions.length} nilai secara lokal, tetapi sinkronisasi ke cloud tertunda karena kuota/jaringan Firebase.`,
+        };
+      }
+    }
+
+    return {
+      success: true,
+      recoveredCount: recoveredSessions.length,
+      message: `Berhasil menghitung & memulihkan ${recoveredSessions.length} nilai siswa dari sesi yang belum tersubmit.`,
+    };
+  }, [loadExamSessionsByExamId]);
+
   const sendProctorBroadcast = (content: string, targetRoom: string = 'ALL', priority: 'normal' | 'urgent' = 'normal') => {
     const newBroadcast: ProctorBroadcastMessage = {
       id: `bc-${Date.now()}`,
@@ -3542,6 +3776,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let needsOfficialPdfBatch4Sync = false;
     let needsActivatePasTokensSync = false;
     let needsPpknViiScoresSync = false;
+    let needsPpknViiiScoresSync = false;
     try {
       needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v21') !== 'true';
       needsSimulasiLogReset = localStorage.getItem('educbt_simulasi_log_reset_20261202') !== 'true';
@@ -3554,6 +3789,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsOfficialPdfBatch4Sync = localStorage.getItem('educbt_sync_official_pdf_batch4_20261206') !== 'true';
       needsActivatePasTokensSync = localStorage.getItem('educbt_activate_all_pas_tokens_20261206') !== 'true';
       needsPpknViiScoresSync = localStorage.getItem('educbt_import_ppkn_vii_scores_v1_20261208') !== 'true';
+      needsPpknViiiScoresSync = localStorage.getItem('educbt_import_ppkn_viii_scores_v1_20261208') !== 'true';
     } catch {
       return;
     }
@@ -3568,7 +3804,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       !needsOfficialPdfBatch3Sync &&
       !needsOfficialPdfBatch4Sync &&
       !needsActivatePasTokensSync &&
-      !needsPpknViiScoresSync
+      !needsPpknViiScoresSync &&
+      !needsPpknViiiScoresSync
     ) {
       return;
     }
@@ -4373,6 +4610,102 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           } else if (alreadyDoneInCloud) {
             localStorage.setItem('educbt_import_ppkn_vii_scores_v1_20261208', 'true');
+          }
+        }
+        if (needsPpknViiiScoresSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'import_ppkn_viii_scores_v1_20261208');
+          let alreadyDoneInCloud = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch {
+              // Ignore transient check failure
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === PPKN_VIII_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-07';
+          const subjectName = targetExam?.subject || 'Pendidikan Pancasila & Kewarganegaraan (PPKn)';
+          const examTitle = targetExam?.title || 'Penilaian Akhir Semester - PPKn (Kelas VIII)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedPpknViiiSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return; // Keep existing score untouched
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === PPKN_VIII_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return; // Keep existing score untouched
+              const gradeEntry = buildImportedPpknViiiGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+          localStorage.setItem('educbt_import_ppkn_viii_local_v1_20261208', 'true');
+
+          if (!alreadyDoneInCloud && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', PPKN_VIII_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: PPKN_VIII_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${PPKN_VIII_EXAM_ID}`);
+              localStorage.setItem('educbt_import_ppkn_viii_scores_v1_20261208', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+              // Retry automatically next session once Firestore quota resets
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_ppkn_viii_scores_v1_20261208', 'true');
           }
         }
       } catch {
@@ -5683,6 +6016,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         hasLoadedAllSessionsHistory,
         loadAllExamSessionsFromFirestore,
         loadExamSessionsByExamId,
+        recoverPendingExamScores,
         loadClassSessionsFromFirestore,
         staffProctorScope,
         setStaffProctorScope,

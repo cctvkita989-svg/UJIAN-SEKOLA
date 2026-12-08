@@ -183,6 +183,7 @@ export const AdminDashboard: React.FC = () => {
     hasLoadedAllSessionsHistory,
     loadAllExamSessionsFromFirestore,
     loadExamSessionsByExamId,
+    recoverPendingExamScores,
     loadClassSessionsFromFirestore,
     setStaffProctorScope,
     refreshTodaySessionsFromFirestore,
@@ -4867,6 +4868,19 @@ export const AdminDashboard: React.FC = () => {
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Muat dari Server</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await recoverPendingExamScores(currentExam.id);
+                          showScheduleToast(res.message);
+                        }}
+                        className="px-3 py-2 bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+                        title="Hitung dan pulihkan nilai siswa yang masih berstatus Berjalan/Terkunci tetapi sudah memiliki jawaban tersimpan"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Pulihkan Nilai Tertunda</span>
                       </button>
 
                       <button

@@ -97,7 +97,13 @@ interface CBTContextType {
   deleteUser: (userId: string) => void;
   resetStudentSession: (studentId: string, sessionId?: string) => void;
   unlockStudent: (studentId: string) => void;
-  updateStudentAttendance: (studentId: string, attendanceStatus: AttendanceStatus, manualScore?: number, notes?: string) => void;
+  updateStudentAttendance: (
+    studentId: string,
+    attendanceStatus: AttendanceStatus,
+    manualScore?: number,
+    notes?: string,
+    examId?: string
+  ) => void;
   updateStudentScore: (params: {
     sessionId?: string;
     examId: string;
@@ -273,6 +279,52 @@ const mergeOfficialSkUsers = (existingUsers: User[]): User[] => {
   }));
 
   return [...officialNonStudents, ...customAddedNonLegacyUsers, ...refreshedStudents];
+};
+
+const ensureAllOfficialStudentsPresent = (userList: User[]): { list: User[]; changed: boolean } => {
+  if (!Array.isArray(userList) || userList.length === 0) {
+    return {
+      list: [
+        ...INITIAL_USERS.filter(u => u.role !== 'siswa'),
+        ...OFFICIAL_STUDENTS_LIST.map(s => ({ ...s, statusLogin: 'offline' as const })),
+      ],
+      changed: true,
+    };
+  }
+  const byId = new Map<string, number>();
+  const byNisn = new Map<string, number>();
+  const nextList = [...userList];
+  nextList.forEach((u, idx) => {
+    if (u.id) byId.set(u.id, idx);
+    if (u.role === 'siswa' && u.nisn) byNisn.set(u.nisn.trim(), idx);
+  });
+
+  let changed = false;
+  OFFICIAL_STUDENTS_LIST.forEach(official => {
+    const existingIdx =
+      byId.get(official.id) ??
+      (official.nisn ? byNisn.get(official.nisn.trim()) : undefined);
+    if (existingIdx === undefined) {
+      byId.set(official.id, nextList.length);
+      if (official.nisn) byNisn.set(official.nisn.trim(), nextList.length);
+      nextList.push({ ...official, statusLogin: 'offline' as const });
+      changed = true;
+    } else {
+      const existing = nextList[existingIdx];
+      if (!existing.name?.trim() || !existing.kelas?.trim()) {
+        nextList[existingIdx] = {
+          ...official,
+          ...existing,
+          name: existing.name?.trim() ? existing.name : official.name,
+          kelas: existing.kelas?.trim() ? existing.kelas : official.kelas,
+          nisn: existing.nisn?.trim() ? existing.nisn : official.nisn,
+        };
+        changed = true;
+      }
+    }
+  });
+
+  return { list: nextList, changed };
 };
 
 const needsOfficialClassesRefresh = (classList: ClassItem[]): boolean => {
@@ -508,13 +560,19 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const parsed: User[] = JSON.parse(saved);
         if (parsed.length >= 800) {
           if (needsOfficialSkTeacherRefresh(parsed)) {
-            const healed = mergeOfficialSkUsers(parsed);
+            const healed = ensureAllOfficialStudentsPresent(mergeOfficialSkUsers(parsed)).list;
             try {
               localStorage.setItem('educbt_users', JSON.stringify(healed));
             } catch {}
             return healed;
           }
-          return parsed;
+          const ensured = ensureAllOfficialStudentsPresent(parsed);
+          if (ensured.changed) {
+            try {
+              localStorage.setItem('educbt_users', JSON.stringify(ensured.list));
+            } catch {}
+          }
+          return ensured.list;
         }
       } catch (e) {
         // fallback
@@ -2679,8 +2737,61 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     studentId: string,
     attendanceStatus: AttendanceStatus,
     manualScore?: number,
-    notes?: string
+    notes?: string,
+    examId?: string
   ) => {
+    const targetStudent =
+      users.find(u => u.id === studentId) ||
+      OFFICIAL_STUDENTS_LIST.find(u => u.id === studentId);
+
+    const requestedExamId = examId && examId !== 'ALL' ? examId : undefined;
+    const studentMatchesExamClass = (ex: Exam, st?: User): boolean => {
+      if (!st?.kelas) return true;
+      if (!Array.isArray(ex.targetClasses) || ex.targetClasses.length === 0) return true;
+      const stNorm = st.kelas.trim().toUpperCase().replace(/\s+/g, '');
+      return ex.targetClasses.some(c => c.trim().toUpperCase().replace(/\s+/g, '') === stNorm);
+    };
+    const studentMatchesExamAgama = (ex: Exam, st?: User): boolean => {
+      if (!ex.requiredAgama) return true;
+      return (st?.agama || 'Islam').trim().toLowerCase() === ex.requiredAgama.trim().toLowerCase();
+    };
+
+    const existingSessionsForStudent = examSessionsRef.current.filter(
+      s => s.studentId === studentId
+    );
+    const existingMatchingSession = requestedExamId
+      ? existingSessionsForStudent.find(s => s.examId === requestedExamId)
+      : existingSessionsForStudent.find(s => s.status === 'in_progress' || s.status === 'blocked') ||
+        existingSessionsForStudent[0];
+
+    const resolveTargetExam = (): Exam | undefined => {
+      if (requestedExamId) {
+        return examsRef.current.find(e => e.id === requestedExamId);
+      }
+      if (existingMatchingSession) {
+        return examsRef.current.find(e => e.id === existingMatchingSession.examId);
+      }
+      const now = new Date();
+      const todayIso = getTodayIsoDate(now);
+      const eligible = examsRef.current.filter(
+        e => studentMatchesExamClass(e, targetStudent) && studentMatchesExamAgama(e, targetStudent)
+      );
+      const pool = eligible.length > 0 ? eligible : examsRef.current;
+      return (
+        pool.find(e => isExamLiveNow(e, now)) ||
+        pool.find(e => e.examDate === todayIso && e.status !== 'draft') ||
+        pool.find(e => e.status === 'ongoing') ||
+        pool.find(e => e.status === 'published') ||
+        pool[0]
+      );
+    };
+
+    const targetExam = resolveTargetExam();
+    const cleanManualScore = Math.round(
+      Math.max(0, Math.min(100, Number(manualScore ?? 75) || 0)) * 100
+    ) / 100;
+    const nowTime = new Date().toLocaleTimeString('id-ID');
+
     setUsers(prev =>
       prev.map(u => {
         if (u.id === studentId) {
@@ -2695,38 +2806,117 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return u;
       })
     );
-    setExamSessions(prev =>
-      prev.map(s => {
-        if (s.studentId === studentId) {
-          const newStatus =
-            attendanceStatus === 'cbt'
-              ? 'in_progress'
-              : attendanceStatus === 'tertulis'
-              ? 'submitted'
-              : 'not_started';
-          const updated: ExamSession = {
-            ...s,
-            attendanceStatus,
-            attendanceNotes: notes || (attendanceStatus === 'tertulis' ? 'Ujian Tertulis (Manual)' : attendanceStatus.toUpperCase()),
-            status: newStatus,
-            score: attendanceStatus === 'tertulis' ? (manualScore ?? s.score ?? 75) : (attendanceStatus === 'cbt' ? s.score : 0),
-            lastActive:
-              attendanceStatus === 'tertulis'
-                ? `Ujian Tertulis (Nilai: ${manualScore ?? 75})`
-                : attendanceStatus === 'sakit'
-                ? 'Status: Sakit (Dispensasi)'
-                : attendanceStatus === 'izin'
-                ? 'Status: Izin Resmi'
-                : attendanceStatus === 'absen'
-                ? 'Status: Absen / Alpa'
-                : 'Ujian CBT Online',
+
+    const resolvedNote =
+      notes?.trim() ||
+      (attendanceStatus === 'tertulis'
+        ? 'Ujian Tertulis (Manual)'
+        : attendanceStatus.toUpperCase());
+    const resolvedLastActive =
+      attendanceStatus === 'tertulis'
+        ? `Ujian Tertulis (Nilai: ${cleanManualScore})`
+        : attendanceStatus === 'sakit'
+        ? 'Status: Sakit (Dispensasi)'
+        : attendanceStatus === 'izin'
+        ? 'Status: Izin Resmi'
+        : attendanceStatus === 'absen'
+        ? 'Status: Absen / Alpa'
+        : 'Ujian CBT Online';
+    const newStatus: ExamSession['status'] =
+      attendanceStatus === 'cbt'
+        ? 'in_progress'
+        : attendanceStatus === 'tertulis'
+        ? 'submitted'
+        : 'not_started';
+
+    let savedOrUpdatedSession: ExamSession | null = null;
+
+    if (existingMatchingSession) {
+      const updated: ExamSession = {
+        ...existingMatchingSession,
+        attendanceStatus,
+        attendanceNotes: resolvedNote,
+        status: newStatus,
+        finishedAt:
+          attendanceStatus === 'tertulis'
+            ? existingMatchingSession.finishedAt || nowTime
+            : existingMatchingSession.finishedAt,
+        score:
+          attendanceStatus === 'tertulis'
+            ? cleanManualScore
+            : attendanceStatus === 'cbt'
+            ? existingMatchingSession.score
+            : 0,
+        lastActive: resolvedLastActive,
+      };
+      savedOrUpdatedSession = updated;
+      setExamSessions(prev =>
+        prev.map(s => (s.id === updated.id ? updated : s))
+      );
+    } else if (targetExam && targetStudent) {
+      const newSession: ExamSession = {
+        id: `ses-${studentId}-${targetExam.id}`,
+        examId: targetExam.id,
+        examDate: targetExam.examDate || getTodayIsoDate(),
+        studentId: targetStudent.id,
+        studentName: targetStudent.name,
+        studentNisn: targetStudent.nisn || targetStudent.username || '-',
+        studentClass: targetStudent.kelas || '-',
+        studentRoom:
+          targetStudent.ruangUjian || `Ruang Kelas ${targetStudent.kelas || ''}`,
+        startedAt: nowTime,
+        finishedAt: attendanceStatus === 'tertulis' ? nowTime : undefined,
+        remainingSeconds:
+          attendanceStatus === 'tertulis'
+            ? 0
+            : (targetExam.durationMinutes || 90) * 60,
+        status: newStatus,
+        attendanceStatus,
+        attendanceNotes: resolvedNote,
+        answers: {},
+        score: attendanceStatus === 'tertulis' ? cleanManualScore : 0,
+        correctCount: 0,
+        wrongCount: 0,
+        violationsCount: 0,
+        lastActive: resolvedLastActive,
+      };
+      savedOrUpdatedSession = newSession;
+      setExamSessions(prev => [...prev, newSession]);
+    }
+
+    if (savedOrUpdatedSession) {
+      if (typeof navigator === 'undefined' || navigator.onLine) {
+        syncSessionToFirestore(savedOrUpdatedSession);
+      }
+
+      if (attendanceStatus === 'tertulis' && targetExam) {
+        const kkm = targetExam.kkm || 75;
+        const completedTimestamp =
+          targetExam.examDate || new Date().toLocaleDateString('id-ID');
+        setStudentGrades(prev => {
+          const currentList = prev[studentId] || [];
+          const existingIdx = currentList.findIndex(
+            g => g.code.toUpperCase() === targetExam.id.toUpperCase()
+          );
+          const newGradeEntry: StudentSubjectGrade = {
+            subject: targetExam.subject,
+            code: targetExam.id.toUpperCase(),
+            examTitle: targetExam.title,
+            score: cleanManualScore,
+            kkm,
+            status: cleanManualScore >= kkm ? 'Tuntas' : 'Remedial',
+            completedDate: completedTimestamp,
+            violationsCount: savedOrUpdatedSession?.violationsCount || 0,
           };
-          if (typeof navigator === 'undefined' || navigator.onLine) syncSessionToFirestore(updated);
-          return updated;
-        }
-        return s;
-      })
-    );
+          if (existingIdx >= 0) {
+            const nextList = [...currentList];
+            nextList[existingIdx] = newGradeEntry;
+            return { ...prev, [studentId]: nextList };
+          }
+          return { ...prev, [studentId]: [newGradeEntry, ...currentList] };
+        });
+      }
+    }
   };
 
   const updateStudentScore = async ({
@@ -2746,7 +2936,9 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const editorName = currentUser.name || 'Admin';
     const nowTime = new Date().toLocaleTimeString('id-ID');
     const targetExam = examsRef.current.find(e => e.id === examId);
-    const targetStudent = users.find(u => u.id === studentId);
+    const targetStudent =
+      users.find(u => u.id === studentId) ||
+      OFFICIAL_STUDENTS_LIST.find(u => u.id === studentId);
     const existingSession =
       (sessionId ? examSessionsRef.current.find(s => s.id === sessionId) : undefined) ||
       examSessionsRef.current.find(s => s.examId === examId && s.studentId === studentId);
@@ -2777,19 +2969,19 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       }
       updatedSession = {
-        id: sessionId || `ses-${examId}-${studentId}`,
+        id: sessionId || `ses-${studentId}-${examId}`,
         examId,
         examDate: targetExam.examDate || getTodayIsoDate(),
         studentId: targetStudent.id,
         studentName: targetStudent.name,
         studentNisn: targetStudent.nisn || targetStudent.username || '-',
         studentClass: targetStudent.kelas || '-',
-        studentRoom: targetStudent.ruangUjian || 'Ruang 1',
+        studentRoom: targetStudent.ruangUjian || `Ruang Kelas ${targetStudent.kelas || ''}`,
         startedAt: nowTime,
         finishedAt: nowTime,
         remainingSeconds: 0,
         status: 'submitted',
-        attendanceStatus: 'cbt',
+        attendanceStatus: 'tertulis',
         attendanceNotes: noteText,
         answers: {},
         score: cleanScore,
@@ -2799,6 +2991,32 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         lastActive: `Nilai diinput manual (${cleanScore}) oleh ${editorName}`,
       };
       setExamSessions(prev => [...prev, updatedSession]);
+    }
+
+    if (targetExam) {
+      const kkm = targetExam.kkm || 75;
+      setStudentGrades(prev => {
+        const currentList = prev[studentId] || [];
+        const existingIdx = currentList.findIndex(
+          g => g.code.toUpperCase() === targetExam.id.toUpperCase()
+        );
+        const newGradeEntry: StudentSubjectGrade = {
+          subject: targetExam.subject,
+          code: targetExam.id.toUpperCase(),
+          examTitle: targetExam.title,
+          score: cleanScore,
+          kkm,
+          status: cleanScore >= kkm ? 'Tuntas' : 'Remedial',
+          completedDate: targetExam.examDate || new Date().toLocaleDateString('id-ID'),
+          violationsCount: updatedSession.violationsCount || 0,
+        };
+        if (existingIdx >= 0) {
+          const nextList = [...currentList];
+          nextList[existingIdx] = newGradeEntry;
+          return { ...prev, [studentId]: nextList };
+        }
+        return { ...prev, [studentId]: [newGradeEntry, ...currentList] };
+      });
     }
 
     if (typeof navigator === 'undefined' || navigator.onLine) {

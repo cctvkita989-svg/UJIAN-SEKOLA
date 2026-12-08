@@ -166,7 +166,6 @@ export function downloadDaftarNilaiPdf(params: {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const marginX = 14;
   const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
 
   let y = drawOfficialKop(doc, marginX, 12, { classBadge: params.selectedClass });
 
@@ -181,11 +180,11 @@ export function downloadDaftarNilaiPdf(params: {
   doc.line(pageWidth / 2 - tw / 2, y + 1, pageWidth / 2 + tw / 2, y + 1);
   y += 6;
 
-  // Meta Info Box
+  // Meta Info Box (tanpa Guru Mata Pelajaran)
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.3);
-  doc.roundedRect(marginX, y, pageWidth - marginX * 2, 19, 1.5, 1.5, 'FD');
+  doc.roundedRect(marginX, y, pageWidth - marginX * 2, 14.5, 1.5, 1.5, 'FD');
 
   doc.setFontSize(8.2);
   doc.setFont('helvetica', 'normal');
@@ -196,26 +195,17 @@ export function downloadDaftarNilaiPdf(params: {
   const rightValX = pageWidth / 2 + 37;
 
   doc.text('Mata Pelajaran', leftLabelX, y + 5.5);
-  doc.text('Rombongan Belajar', leftLabelX, y + 10.5);
-  doc.text('Guru Mata Pelajaran', leftLabelX, y + 15.5);
-
-  const teacherMeta =
-    params.teacherDisplay?.trim() ||
-    params.teacherName?.trim() ||
-    params.selectedExam?.teacherName ||
-    '-';
-  const teacherMetaLine = doc.splitTextToSize(`: ${teacherMeta}`, 54)[0] || `: ${teacherMeta}`;
+  doc.text('Rombongan Belajar', leftLabelX, y + 10.8);
 
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
   doc.text(`: ${params.selectedExam?.subject || '-'}`, leftValX, y + 5.5);
-  doc.text(`: Kelas ${params.selectedClass}`, leftValX, y + 10.5);
-  doc.text(teacherMetaLine, leftValX, y + 15.5);
+  doc.text(`: Kelas ${params.selectedClass}`, leftValX, y + 10.8);
 
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
   doc.text('Tanggal Pelaksanaan', rightLabelX, y + 5.5);
-  doc.text('Waktu & Durasi', rightLabelX, y + 10.5);
+  doc.text('Waktu & Durasi', rightLabelX, y + 10.8);
 
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
@@ -223,19 +213,9 @@ export function downloadDaftarNilaiPdf(params: {
   const timeStr = params.selectedExam
     ? `${params.selectedExam.startTime} - ${params.selectedExam.endTime} WIB (${params.selectedExam.durationMinutes} Menit)`
     : '-';
-  doc.text(`: ${timeStr}`, rightValX, y + 10.5);
+  doc.text(`: ${timeStr}`, rightValX, y + 10.8);
 
-  y += 23;
-
-  const statusMap: Record<string, string> = {
-    cbt: 'Hadir CBT',
-    sedang: 'Sedang Ujian',
-    belum: 'Belum Ujian',
-    tertulis: 'Ujian Tertulis',
-    sakit: 'Sakit',
-    izin: 'Izin Resmi',
-    absen: 'Absen / Alpa',
-  };
+  y += 18.5;
 
   const rows = params.classSessions.map((item, idx) => {
     const isMissingScore =
@@ -250,12 +230,13 @@ export function downloadDaftarNilaiPdf(params: {
         : isMissingScore
         ? '-'
         : String(item.score);
+    const displayName =
+      item.student.name?.trim() || item.student.nisn || item.student.username || 'Tanpa Nama';
     return [
       String(idx + 1),
       item.student.nisn || '-',
-      item.student.name,
+      displayName,
       item.student.gender || '-',
-      statusMap[item.attendanceStatus] || 'Hadir CBT',
       finalScoreText,
     ];
   });
@@ -263,8 +244,8 @@ export function downloadDaftarNilaiPdf(params: {
   autoTable(doc, {
     startY: y,
     margin: { left: marginX, right: marginX },
-    head: [['No', 'NISN', 'Nama Lengkap Siswa', 'L/P', 'Status Kehadiran', 'Nilai Akhir']],
-    body: rows.length > 0 ? rows : [['-', '-', `Tidak ada siswa di kelas ${params.selectedClass}`, '-', '-', '-']],
+    head: [['No', 'NISN', 'Nama Lengkap Siswa', 'L/P', 'Nilai Akhir']],
+    body: rows.length > 0 ? rows : [['-', '-', `Tidak ada siswa di kelas ${params.selectedClass}`, '-', '-']],
     theme: 'grid',
     styles: {
       font: 'helvetica',
@@ -282,104 +263,12 @@ export function downloadDaftarNilaiPdf(params: {
     },
     columnStyles: {
       0: { halign: 'center', cellWidth: 10 },
-      1: { cellWidth: 26 },
+      1: { cellWidth: 30 },
       2: { fontStyle: 'bold' },
-      3: { halign: 'center', cellWidth: 12 },
-      4: { halign: 'center', cellWidth: 32 },
-      5: { halign: 'center', fontStyle: 'bold', cellWidth: 22 },
+      3: { halign: 'center', cellWidth: 14 },
+      4: { halign: 'center', fontStyle: 'bold', cellWidth: 24 },
     },
   });
-
-  y = getLastTableY(doc, y + 20) + 6;
-
-  // Check if summary + signature fits on current page
-  if (y + 66 > pageHeight - 12) {
-    doc.addPage();
-    y = 18;
-  }
-
-  // Rekapitulasi Box
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(marginX, y, pageWidth - marginX * 2, 16, 1.5, 1.5, 'FD');
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(30, 41, 59);
-  doc.text(`REKAPITULASI KEHADIRAN PESERTA UJIAN KELAS ${params.selectedClass}`, marginX + 3, y + 5);
-
-  const summaryItems = [
-    `Jumlah Siswa: ${params.counts.total}`,
-    `Hadir CBT: ${params.counts.cbt}`,
-    `Ujian Tertulis: ${params.counts.written}`,
-    `Sakit / Izin: ${params.counts.sickPermit}`,
-    `Absen: ${params.counts.absent}`,
-  ];
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  const colStep = (pageWidth - marginX * 2 - 6) / summaryItems.length;
-  summaryItems.forEach((txt, i) => {
-    doc.text(txt, marginX + 3 + i * colStep, y + 11.5);
-  });
-
-  y += 25;
-
-  const includeHeadmaster = params.includeHeadmaster !== false;
-  const colCount = includeHeadmaster ? 3 : 2;
-  const colW = (pageWidth - marginX * 2) / colCount;
-  const sigCenters = includeHeadmaster
-    ? [marginX + colW * 0.5, marginX + colW * 1.5, marginX + colW * 2.5]
-    : [marginX + colW * 0.5, marginX + colW * 1.5];
-
-  const BLANK_SIGNER = '( ........................................ )';
-  const BLANK_NIP = 'NIP. ..................................';
-
-  const proctorText = params.proctorName?.trim() ? params.proctorName.trim() : BLANK_SIGNER;
-  const proctorNipText = params.proctorName?.trim()
-    ? params.proctorNip?.trim() || 'NIP. -'
-    : BLANK_NIP;
-
-  const teacherText = params.teacherName?.trim() ? params.teacherName.trim() : BLANK_SIGNER;
-  const teacherNipText = params.teacherName?.trim()
-    ? params.teacherNip?.trim() || 'NIP. -'
-    : BLANK_NIP;
-
-  const headNameText = params.headmasterName?.trim() || HEADMASTER_NAME;
-  const headNipText = params.headmasterNip?.trim() || HEADMASTER_NIP;
-
-  if (params.cityDateLine?.trim()) {
-    doc.setFontSize(8);
-    doc.setTextColor(51, 65, 85);
-    doc.setFont('helvetica', 'normal');
-    const dateTargetX = includeHeadmaster ? sigCenters[2] : sigCenters[1];
-    doc.text(params.cityDateLine.trim(), dateTargetX, y - 5, { align: 'center' });
-  }
-
-  doc.setFontSize(8.2);
-  doc.setTextColor(15, 23, 42);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Pengawas Ruang Ujian,', sigCenters[0], y, { align: 'center' });
-  doc.text('Guru Mata Pelajaran,', sigCenters[1], y, { align: 'center' });
-  if (includeHeadmaster) {
-    doc.text('Mengetahui,', sigCenters[2], y - 4, { align: 'center' });
-    doc.text('Kepala Sekolah,', sigCenters[2], y, { align: 'center' });
-  }
-
-  const nameY = y + 18;
-  doc.setFont('helvetica', 'bold');
-  doc.text(proctorText, sigCenters[0], nameY, { align: 'center' });
-  doc.text(teacherText, sigCenters[1], nameY, { align: 'center' });
-  if (includeHeadmaster) {
-    doc.text(headNameText, sigCenters[2], nameY, { align: 'center' });
-  }
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text(proctorNipText, sigCenters[0], nameY + 4, { align: 'center' });
-  doc.text(teacherNipText, sigCenters[1], nameY + 4, { align: 'center' });
-  if (includeHeadmaster) {
-    doc.text(headNipText, sigCenters[2], nameY + 4, { align: 'center' });
-  }
 
   const file = `Daftar_Nilai_Kelas_${sanitizeFilename(params.selectedClass)}_${sanitizeFilename(params.selectedExam?.subject || 'Mapel')}.pdf`;
   return savePdfSafely(doc, file);

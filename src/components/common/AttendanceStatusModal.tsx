@@ -9,7 +9,8 @@ import {
   Mail,
   UserX,
 } from 'lucide-react';
-import { User, AttendanceStatus } from '../../types/cbt';
+import { User, AttendanceStatus, Exam } from '../../types/cbt';
+import { getTodayIsoDate, isExamLiveNow } from '../../utils/examSchedule';
 
 interface AttendanceStatusModalProps {
   isOpen: boolean;
@@ -17,8 +18,15 @@ interface AttendanceStatusModalProps {
   initialChoice?: AttendanceStatus;
   initialScore?: number;
   initialNotes?: string;
+  exams?: Exam[];
+  selectedExamId?: string;
   onClose: () => void;
-  onSave: (choice: AttendanceStatus, score?: number, notes?: string) => void;
+  onSave: (
+    choice: AttendanceStatus,
+    score?: number,
+    notes?: string,
+    targetExamId?: string
+  ) => void;
 }
 
 export const AttendanceStatusModal: React.FC<AttendanceStatusModalProps> = ({
@@ -27,22 +35,62 @@ export const AttendanceStatusModal: React.FC<AttendanceStatusModalProps> = ({
   initialChoice = 'cbt',
   initialScore = 75,
   initialNotes = '',
+  exams = [],
+  selectedExamId,
   onClose,
   onSave,
 }) => {
   const [choice, setChoice] = useState<AttendanceStatus>(initialChoice);
-  const [score, setScore] = useState<number>(initialScore);
+  const [scoreInput, setScoreInput] = useState<string>(String(initialScore));
   const [notes, setNotes] = useState<string>(initialNotes);
+  const [targetExamId, setTargetExamId] = useState<string>('');
+
+  const eligibleExams = React.useMemo(() => {
+    if (!student || exams.length === 0) return exams;
+    const stClassNorm = (student.kelas || '').trim().toUpperCase().replace(/\s+/g, '');
+    const stAgamaNorm = (student.agama || 'Islam').trim().toLowerCase();
+    const matched = exams.filter(ex => {
+      const classOk =
+        !Array.isArray(ex.targetClasses) ||
+        ex.targetClasses.length === 0 ||
+        !stClassNorm ||
+        ex.targetClasses.some(c => c.trim().toUpperCase().replace(/\s+/g, '') === stClassNorm);
+      const agamaOk =
+        !ex.requiredAgama || ex.requiredAgama.trim().toLowerCase() === stAgamaNorm;
+      return classOk && agamaOk;
+    });
+    return matched.length > 0 ? matched : exams;
+  }, [exams, student]);
 
   useEffect(() => {
     if (isOpen && student) {
       setChoice(initialChoice);
-      setScore(initialScore);
+      setScoreInput(String(initialScore ?? 75));
       setNotes(initialNotes);
+      if (selectedExamId && selectedExamId !== 'ALL') {
+        setTargetExamId(selectedExamId);
+      } else if (eligibleExams.length > 0) {
+        const now = new Date();
+        const todayIso = getTodayIsoDate(now);
+        const preferred =
+          eligibleExams.find(e => isExamLiveNow(e, now)) ||
+          eligibleExams.find(e => e.examDate === todayIso && e.status !== 'draft') ||
+          eligibleExams.find(e => e.status === 'ongoing') ||
+          eligibleExams.find(e => e.status === 'published') ||
+          eligibleExams[0];
+        setTargetExamId(preferred?.id || '');
+      } else {
+        setTargetExamId('');
+      }
     }
-  }, [isOpen, student, initialChoice, initialScore, initialNotes]);
+  }, [isOpen, student, initialChoice, initialScore, initialNotes, selectedExamId, eligibleExams]);
 
   if (!isOpen || !student) return null;
+
+  const parsedScoreNum = Number(String(scoreInput).replace(',', '.'));
+  const cleanScoreNum = Number.isFinite(parsedScoreNum)
+    ? Math.round(Math.max(0, Math.min(100, parsedScoreNum)) * 100) / 100
+    : 0;
 
   const attendanceOptions: Array<{
     id: AttendanceStatus;
@@ -95,11 +143,17 @@ export const AttendanceStatusModal: React.FC<AttendanceStatusModalProps> = ({
   ];
 
   const handleSave = () => {
-    onSave(choice, choice === 'tertulis' ? score : undefined, notes.trim());
+    onSave(
+      choice,
+      choice === 'tertulis' ? cleanScoreNum : undefined,
+      notes.trim(),
+      targetExamId || undefined
+    );
     onClose();
   };
 
   const scorePresets = [60, 70, 75, 80, 85, 90, 100];
+  const resolvedExamObj = exams.find(e => e.id === targetExamId);
 
   return (
     <div
@@ -142,6 +196,32 @@ export const AttendanceStatusModal: React.FC<AttendanceStatusModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3">
+          {/* Target Exam Picker (especially helpful when student is Standby or filter is ALL) */}
+          {eligibleExams.length > 0 && (
+            <div className="p-2.5 bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900 rounded-xl space-y-1">
+              <label className="text-[11px] font-bold text-indigo-900 dark:text-indigo-200 block">
+                Mata Pelajaran / Paket Ujian:
+              </label>
+              {selectedExamId && selectedExamId !== 'ALL' && resolvedExamObj ? (
+                <div className="text-xs font-bold text-indigo-700 dark:text-indigo-300">
+                  {resolvedExamObj.subject} ({resolvedExamObj.gradeLevel})
+                </div>
+              ) : (
+                <select
+                  value={targetExamId}
+                  onChange={e => setTargetExamId(e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs font-semibold border border-indigo-200 dark:border-indigo-800 rounded-lg bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  {eligibleExams.map(ex => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.subject} ({ex.gradeLevel}) — {ex.examDate || 'Terjadwal'}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+
           <label className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
             Pilih Status Kehadiran Siswa:
           </label>
@@ -194,7 +274,7 @@ export const AttendanceStatusModal: React.FC<AttendanceStatusModalProps> = ({
                           Input Nilai Lembar Jawaban Tertulis:
                         </label>
                         <span className="font-mono font-bold text-xs text-indigo-700 dark:text-indigo-400">
-                          Skor: {score} / 100
+                          Skor: {cleanScoreNum} / 100
                         </span>
                       </div>
 
@@ -203,11 +283,10 @@ export const AttendanceStatusModal: React.FC<AttendanceStatusModalProps> = ({
                           type="number"
                           min="0"
                           max="100"
-                          value={score}
-                          onChange={e => {
-                            const val = Number(e.target.value);
-                            setScore(Math.min(100, Math.max(0, isNaN(val) ? 0 : val)));
-                          }}
+                          step="any"
+                          value={scoreInput}
+                          onChange={e => setScoreInput(e.target.value)}
+                          placeholder="0 - 100"
                           className="w-24 px-3 py-1.5 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg text-sm font-bold font-mono text-stone-900 dark:text-stone-100 text-center outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
                         />
                         <div className="flex flex-wrap items-center gap-1">
@@ -215,9 +294,9 @@ export const AttendanceStatusModal: React.FC<AttendanceStatusModalProps> = ({
                             <button
                               key={preset}
                               type="button"
-                              onClick={() => setScore(preset)}
+                              onClick={() => setScoreInput(String(preset))}
                               className={`px-2 py-1 text-[10px] font-mono font-bold rounded cursor-pointer transition-colors ${
-                                score === preset
+                                cleanScoreNum === preset
                                   ? 'bg-indigo-600 text-white'
                                   : 'bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-50'
                               }`}
@@ -229,7 +308,7 @@ export const AttendanceStatusModal: React.FC<AttendanceStatusModalProps> = ({
                       </div>
 
                       <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                        Nilai tertulis otomatis disinkronkan ke rekapitulasi nilai kelas & leger.
+                        Nilai tertulis otomatis tersimpan ke server &amp; masuk ke daftar nilai kelas / leger.
                       </p>
                     </div>
                   )}

@@ -24,6 +24,7 @@ import {
 } from '../../utils/pdfGenerator';
 import { formatExamDateId } from '../../utils/examSchedule';
 import { SCHOOL_PRINCIPAL } from '../../data/officialTeachersRoster';
+import { OFFICIAL_STUDENTS_LIST } from '../../data/officialStudentsData';
 
 export interface ExamAdministrationDocsProps {
   initialDocType?: 'kartu_peserta' | 'daftar_hadir' | 'berita_acara' | 'nomor_meja' | 'daftar_nilai';
@@ -99,9 +100,35 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
     }
   };
 
+  const normClass = (val?: string) => (val || '').trim().toUpperCase().replace(/\s+/g, '');
+
   const teachers = users.filter(u => u.role === 'guru');
-  const students = users.filter(u => u.role === 'siswa');
   const selectedExam = exams.find(e => e.id === selectedExamId) || exams[0];
+
+  const students = React.useMemo(() => {
+    const baseStudents = users.filter(u => u.role === 'siswa');
+    const merged = [...baseStudents];
+    const seenIds = new Set(merged.map(s => s.id));
+    const seenNisns = new Set(merged.map(s => (s.nisn || '').trim()).filter(Boolean));
+    OFFICIAL_STUDENTS_LIST.forEach(off => {
+      const offNisn = (off.nisn || '').trim();
+      if (!seenIds.has(off.id) && (!offNisn || !seenNisns.has(offNisn))) {
+        merged.push(off);
+        seenIds.add(off.id);
+        if (offNisn) seenNisns.add(offNisn);
+      }
+    });
+    return merged.map(s => {
+      if (s.name && s.name.trim()) return s;
+      const offMatch =
+        OFFICIAL_STUDENTS_LIST.find(o => o.id === s.id) ||
+        (s.nisn ? OFFICIAL_STUDENTS_LIST.find(o => o.nisn === s.nisn) : undefined);
+      return {
+        ...s,
+        name: offMatch?.name || s.nisn || s.username || 'Tanpa Nama',
+      };
+    });
+  }, [users]);
 
   // Auto-align selectedClass if user switches to an exam for a different grade tier
   useEffect(() => {
@@ -110,15 +137,50 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
       selectedClass !== 'ALL' &&
       Array.isArray(selectedExam.targetClasses) &&
       selectedExam.targetClasses.length > 0 &&
-      !selectedExam.targetClasses.includes(selectedClass)
+      !selectedExam.targetClasses.some(tc => normClass(tc) === normClass(selectedClass))
     ) {
       setSelectedClass(selectedExam.targetClasses[0]);
     }
   }, [selectedExam?.id, selectedExam?.targetClasses, selectedClass]);
 
-  const classStudents = selectedClass === 'ALL'
-    ? students
-    : students.filter(s => s.kelas === selectedClass);
+  const classStudents = React.useMemo(() => {
+    const targetNorm = normClass(selectedClass);
+    const inClass =
+      selectedClass === 'ALL'
+        ? [...students]
+        : students.filter(s => normClass(s.kelas) === targetNorm);
+
+    if (selectedExam) {
+      const seenIds = new Set(inClass.map(s => s.id));
+      const seenNisns = new Set(inClass.map(s => (s.nisn || '').trim()).filter(Boolean));
+      examSessions.forEach(ses => {
+        if (ses.examId !== selectedExam.id) return;
+        const sesClassNorm = normClass(ses.studentClass);
+        if (selectedClass !== 'ALL' && sesClassNorm && sesClassNorm !== targetNorm) return;
+        const sesNisn = (ses.studentNisn || '').trim();
+        if (!seenIds.has(ses.studentId) && (!sesNisn || !seenNisns.has(sesNisn))) {
+          seenIds.add(ses.studentId);
+          if (sesNisn) seenNisns.add(sesNisn);
+          const offMatch =
+            OFFICIAL_STUDENTS_LIST.find(o => o.id === ses.studentId) ||
+            (sesNisn ? OFFICIAL_STUDENTS_LIST.find(o => o.nisn === sesNisn) : undefined);
+          inClass.push({
+            id: ses.studentId,
+            name: (ses.studentName || offMatch?.name || sesNisn || 'Siswa').trim(),
+            username: sesNisn || ses.studentId,
+            role: 'siswa',
+            email: '',
+            nisn: sesNisn || offMatch?.nisn || '-',
+            kelas: ses.studentClass || selectedClass,
+            gender: offMatch?.gender,
+            agama: offMatch?.agama || 'Islam',
+          });
+        }
+      });
+    }
+
+    return inClass;
+  }, [students, selectedClass, selectedExam, examSessions]);
 
   const isSubjectSpecificDoc =
     activeDocType === 'daftar_nilai' ||
@@ -128,7 +190,13 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
   const filteredStudents =
     isSubjectSpecificDoc && selectedExam?.requiredAgama
       ? classStudents.filter(
-          s => (s.agama || 'Islam').toLowerCase() === selectedExam.requiredAgama!.toLowerCase()
+          s =>
+            (s.agama || 'Islam').toLowerCase() === selectedExam.requiredAgama!.toLowerCase() ||
+            examSessions.some(
+              ses =>
+                ses.examId === selectedExam.id &&
+                (ses.studentId === s.id || (s.nisn && ses.studentNisn === s.nisn))
+            )
         )
       : classStudents;
 
@@ -211,7 +279,12 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
 
   const classSessions = filteredStudents.map(student => {
     const session = selectedExam
-      ? examSessions.find(s => s.studentId === student.id && s.examId === selectedExam.id)
+      ? examSessions.find(
+          s =>
+            s.examId === selectedExam.id &&
+            (s.studentId === student.id ||
+              (student.nisn && s.studentNisn === student.nisn))
+        )
       : undefined;
 
     if (!session) {
@@ -645,8 +718,8 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
           </div>
         </div>
 
-        {/* PENGATURAN PENANDA TANGAN RESMI (Bisa dicek, diedit, atau dikosongkan untuk TTD manual) */}
-        {isSubjectSpecificDoc && (
+        {/* PENGATURAN PENANDA TANGAN RESMI (Khusus Daftar Hadir & Berita Acara) */}
+        {isSubjectSpecificDoc && activeDocType !== 'daftar_nilai' && (
           <div className="pt-3 border-t border-slate-100 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-[11px] font-bold text-slate-700">
@@ -662,19 +735,10 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
                   />
                   <span>Sertakan Kepala Sekolah</span>
                 </label>
-                {activeDocType === 'daftar_nilai' && (
-                  <input
-                    type="text"
-                    value={cityDateInput}
-                    onChange={e => setCityDateInput(e.target.value)}
-                    placeholder="Pandan, tanggal cetak"
-                    className="px-2 py-1 border border-slate-200 rounded-md bg-slate-50 text-[11px] w-44"
-                  />
-                )}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11px]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-[11px]">
               {/* Kolom Pengawas Ruang Ujian */}
               <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
@@ -728,62 +792,6 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
                   />
                 </div>
               </div>
-
-              {/* Kolom Guru Mata Pelajaran (khusus Daftar Nilai) */}
-              {activeDocType === 'daftar_nilai' && (
-                <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-700">Guru Mata Pelajaran</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTeacherNameInput('');
-                        setTeacherNipInput('');
-                      }}
-                      className="text-[10px] font-semibold text-indigo-600 hover:underline cursor-pointer"
-                    >
-                      Kosongkan (TTD Manual)
-                    </button>
-                  </div>
-                  <select
-                    value={teacherNameInput}
-                    onChange={e => {
-                      const val = e.target.value;
-                      setTeacherNameInput(val);
-                      setTeacherNipInput(val ? findTeacherNip(val) : '');
-                    }}
-                    className="w-full px-2 py-1 border border-slate-200 rounded-lg bg-white text-[11px]"
-                  >
-                    <option value="">-- Kosongkan (Garis Tanda Tangan Manual) --</option>
-                    {selectedExam?.subjectTeachers?.map((tName, idx) => (
-                      <option key={`${tName}-${idx}`} value={cleanPersonName(tName)}>
-                        Guru Mapel: {cleanPersonName(tName)}
-                      </option>
-                    ))}
-                    {teachers.map(t => (
-                      <option key={`all-${t.id}`} value={t.name}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <input
-                      type="text"
-                      value={teacherNameInput}
-                      onChange={e => setTeacherNameInput(e.target.value)}
-                      placeholder="Nama Guru Mapel (kosong = garis)"
-                      className="px-2 py-1 border border-slate-200 rounded-md bg-white text-[11px]"
-                    />
-                    <input
-                      type="text"
-                      value={teacherNipInput}
-                      onChange={e => setTeacherNipInput(e.target.value)}
-                      placeholder="NIP. -"
-                      className="px-2 py-1 border border-slate-200 rounded-md bg-white text-[11px] font-mono"
-                    />
-                  </div>
-                </div>
-              )}
 
               {/* Kolom Kepala Sekolah */}
               {includeHeadmaster && (
@@ -885,12 +893,6 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
                     <span className="w-32 text-slate-500">Rombongan Belajar</span>
                     <span className="font-bold text-slate-900">: Kelas {selectedClass}</span>
                   </div>
-                  <div className="flex">
-                    <span className="w-32 text-slate-500">Guru Mata Pelajaran</span>
-                    <span className="font-bold text-slate-900">
-                      : {resolvedTeacherName || selectedExam?.teacherName || '-'}
-                    </span>
-                  </div>
                 </div>
 
                 <div className="space-y-1">
@@ -909,7 +911,7 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
                 </div>
               </div>
 
-              {/* TABEL NILAI PESERTA (Tanpa Kolom KKM/Remedial dan Tanpa Kolom Catatan) */}
+              {/* TABEL NILAI PESERTA */}
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border border-slate-300 border-collapse">
                   <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
@@ -918,42 +920,25 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
                       <th className="py-2.5 px-3 border-r border-slate-300 w-32">NISN</th>
                       <th className="py-2.5 px-3 border-r border-slate-300">Nama Lengkap Siswa</th>
                       <th className="py-2.5 px-2 border-r border-slate-300 text-center w-12">L/P</th>
-                      <th className="py-2.5 px-3 border-r border-slate-300 text-center w-40">Status Kehadiran</th>
                       <th className="py-2.5 px-3 border-slate-300 text-center w-28">Nilai Akhir</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {filteredStudents.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-6 text-center text-slate-400">
+                        <td colSpan={5} className="py-6 text-center text-slate-400">
                           Tidak ada siswa yang terdaftar di kelas {selectedClass}.
                         </td>
                       </tr>
                     ) : (
                       classSessions.map((item, idx) => {
-                        const { student, attendanceStatus, scoreDisplay } = item;
-
-                        let statusLabel = '💻 Hadir CBT';
-                        let statusColor = 'text-slate-800';
-                        if (attendanceStatus === 'belum') {
-                          statusLabel = '⏳ Belum Ujian';
-                          statusColor = 'text-slate-400';
-                        } else if (attendanceStatus === 'sedang') {
-                          statusLabel = '📝 Sedang Ujian';
-                          statusColor = 'text-indigo-700 font-semibold';
-                        } else if (attendanceStatus === 'tertulis') {
-                          statusLabel = '📝 Ujian Tertulis';
-                          statusColor = 'text-purple-800 font-semibold';
-                        } else if (attendanceStatus === 'sakit') {
-                          statusLabel = '🤒 Sakit';
-                          statusColor = 'text-amber-800 font-semibold';
-                        } else if (attendanceStatus === 'izin') {
-                          statusLabel = '✉️ Izin Resmi';
-                          statusColor = 'text-sky-800 font-semibold';
-                        } else if (attendanceStatus === 'absen') {
-                          statusLabel = '❌ Absen / Alpa';
-                          statusColor = 'text-rose-800 font-semibold';
-                        }
+                        const { student, session, scoreDisplay } = item;
+                        const displayName =
+                          student.name?.trim() ||
+                          session?.studentName?.trim() ||
+                          student.nisn ||
+                          student.username ||
+                          'Tanpa Nama';
 
                         return (
                           <tr key={student.id} className="hover:bg-slate-50/70 transition-colors">
@@ -964,13 +949,10 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
                               {student.nisn || '-'}
                             </td>
                             <td className="py-2 px-3 border-r border-slate-300 font-bold text-slate-900">
-                              {student.name}
+                              {displayName}
                             </td>
                             <td className="py-2 px-2 border-r border-slate-300 text-center font-mono text-slate-600">
                               {student.gender || '-'}
-                            </td>
-                            <td className={`py-2 px-3 border-r border-slate-300 text-center ${statusColor}`}>
-                              {statusLabel}
                             </td>
                             <td className="py-2 px-3 border-slate-300 text-center font-mono font-bold text-sm text-slate-900">
                               {scoreDisplay === '-' ? (
@@ -985,90 +967,6 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
                     )}
                   </tbody>
                 </table>
-              </div>
-
-              {/* REKAPITULASI HASIL & STATUS KEHADIRAN (Hanya Jumlah Siswa, Hadir CBT, Ujian Tertulis, Sakit/Izin, Absen) */}
-              <div className="border border-slate-300 rounded-lg p-3.5 bg-slate-50/50 space-y-2 text-xs">
-                <div className="font-bold text-slate-900 uppercase tracking-wider text-[11px] border-b border-slate-200 pb-1.5 flex items-center justify-between">
-                  <span>Rekapitulasi Kehadiran Peserta Ujian Kelas {selectedClass}</span>
-                  <span className="text-slate-500 font-normal normal-case text-[11px]">Metode Pengerjaan & Status Kehadiran</span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 text-slate-700 pt-1">
-                  <div className="p-2.5 bg-white border border-slate-200 rounded-lg">
-                    <span className="text-slate-500 block text-[10px] font-semibold uppercase">Jumlah Siswa</span>
-                    <strong className="font-mono text-sm text-slate-900">{filteredStudents.length} Siswa</strong>
-                  </div>
-                  <div className="p-2.5 bg-white border border-slate-200 rounded-lg">
-                    <span className="text-slate-500 block text-[10px] font-semibold uppercase">Hadir Ujian CBT</span>
-                    <strong className="font-mono text-sm text-emerald-700">{cbtCount} Siswa</strong>
-                  </div>
-                  <div className="p-2.5 bg-white border border-slate-200 rounded-lg">
-                    <span className="text-slate-500 block text-[10px] font-semibold uppercase">Ujian Tertulis</span>
-                    <strong className="font-mono text-sm text-purple-700">{writtenCount} Siswa</strong>
-                  </div>
-                  <div className="p-2.5 bg-white border border-slate-200 rounded-lg">
-                    <span className="text-slate-500 block text-[10px] font-semibold uppercase">Sakit / Izin</span>
-                    <strong className="font-mono text-sm text-amber-700">{sickCount + permitCount} Siswa</strong>
-                  </div>
-                  <div className="p-2.5 bg-white border border-slate-200 rounded-lg">
-                    <span className="text-slate-500 block text-[10px] font-semibold uppercase">Absen</span>
-                    <strong className="font-mono text-sm text-rose-700">{absentCount} Siswa</strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* LEMBAR TANDA TANGAN RESMI */}
-              <div className={`grid ${includeHeadmaster ? 'grid-cols-3' : 'grid-cols-2'} gap-6 pt-6 text-xs font-medium text-center`}>
-                <div className="space-y-12">
-                  <div>
-                    <br />
-                    Pengawas Ruang Ujian,
-                  </div>
-                  <div>
-                    <div className={`font-bold ${resolvedProctorName ? 'underline text-slate-900' : 'text-slate-500'}`}>
-                      {resolvedProctorName || BLANK_SIGNER_LINE}
-                    </div>
-                    <div className="font-mono text-slate-500 text-[10px]">
-                      {resolvedProctorName ? resolvedProctorNip : BLANK_NIP_LINE}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-12">
-                  <div>
-                    {!includeHeadmaster && cityDateInput ? (
-                      <>
-                        {cityDateInput}
-                        <br />
-                      </>
-                    ) : (
-                      <br />
-                    )}
-                    Guru Mata Pelajaran,
-                  </div>
-                  <div>
-                    <div className={`font-bold ${resolvedTeacherName ? 'underline text-slate-900' : 'text-slate-500'}`}>
-                      {resolvedTeacherName || BLANK_SIGNER_LINE}
-                    </div>
-                    <div className="font-mono text-slate-500 text-[10px]">
-                      {resolvedTeacherName ? resolvedTeacherNip : BLANK_NIP_LINE}
-                    </div>
-                  </div>
-                </div>
-
-                {includeHeadmaster && (
-                  <div className="space-y-12">
-                    <div>
-                      {cityDateInput ? `${cityDateInput}` : 'Mengetahui,'}
-                      <br />
-                      {cityDateInput ? 'Mengetahui, Kepala Sekolah,' : 'Kepala Sekolah,'}
-                    </div>
-                    <div>
-                      <div className="font-bold underline text-slate-900">{resolvedHeadmasterName}</div>
-                      <div className="font-mono text-slate-500 text-[10px]">{resolvedHeadmasterNip}</div>
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="print:hidden p-3 bg-indigo-50 border border-indigo-200 rounded-lg text-xs text-indigo-800 flex flex-col sm:flex-row items-center justify-between gap-3">

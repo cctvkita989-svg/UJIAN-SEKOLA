@@ -937,6 +937,20 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                           <XCircle className="w-3.5 h-3.5" />
                         </button>
                       </div>
+                    ) : !session || session.status === 'not_started' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAttendanceModalStudent(student);
+                          setAttendanceChoice('tertulis');
+                          setAttendanceManualScore(session?.score ?? 75);
+                          setAttendanceNotes(session?.attendanceNotes || '');
+                        }}
+                        className="flex-1 py-1 bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-bold rounded transition-colors cursor-pointer"
+                        title="Alihkan siswa standby ke Ujian Tertulis & input nilai"
+                      >
+                        Ujian Tertulis
+                      </button>
                     ) : (
                       <button
                         onClick={() => resetStudentSession(student.id, session?.id)}
@@ -959,7 +973,9 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                     <button
                       onClick={() => {
                         setAttendanceModalStudent(student);
-                        setAttendanceChoice(session?.attendanceStatus || 'cbt');
+                        setAttendanceChoice(
+                          session?.attendanceStatus || (session ? 'cbt' : 'tertulis')
+                        );
                         setAttendanceManualScore(session?.score ?? 75);
                         setAttendanceNotes(session?.attendanceNotes || '');
                       }}
@@ -1188,10 +1204,28 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                               </button>
                             </>
                           )}
+                          {(!session || session.status === 'not_started' || session.attendanceStatus === 'tertulis') && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAttendanceModalStudent(st);
+                                setAttendanceChoice('tertulis');
+                                setAttendanceManualScore(session?.score ?? 75);
+                                setAttendanceNotes(session?.attendanceNotes || '');
+                              }}
+                              className="px-2 py-1 bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-bold rounded cursor-pointer flex items-center gap-1"
+                              title="Ubah ke Ujian Tertulis & Input Nilai Manual"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                              <span>{session?.attendanceStatus === 'tertulis' ? 'Nilai Tertulis' : 'Ujian Tertulis'}</span>
+                            </button>
+                          )}
                           <button
                             onClick={() => {
                               setAttendanceModalStudent(st);
-                              setAttendanceChoice(session?.attendanceStatus || 'cbt');
+                              setAttendanceChoice(
+                                session?.attendanceStatus || (session ? 'cbt' : 'tertulis')
+                              );
                               setAttendanceManualScore(session?.score ?? 75);
                               setAttendanceNotes(session?.attendanceNotes || '');
                             }}
@@ -1201,12 +1235,14 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                             <Edit3 className="w-3 h-3" />
                             <span>Status</span>
                           </button>
-                          <button
-                            onClick={() => resetStudentSession(st.id, session?.id)}
-                            className="px-2 py-1 text-slate-400 hover:text-slate-700 text-[10px] rounded hover:bg-slate-100 cursor-pointer"
-                          >
-                            Reset
-                          </button>
+                          {session && (
+                            <button
+                              onClick={() => resetStudentSession(st.id, session?.id)}
+                              className="px-2 py-1 text-slate-400 hover:text-slate-700 text-[10px] rounded hover:bg-slate-100 cursor-pointer"
+                            >
+                              Reset
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -2227,14 +2263,17 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
         initialChoice={attendanceChoice}
         initialScore={attendanceManualScore}
         initialNotes={attendanceNotes}
+        exams={exams}
+        selectedExamId={selectedExamFilter}
         onClose={() => setAttendanceModalStudent(null)}
-        onSave={(choice, score, notes) => {
+        onSave={(choice, score, notes, targetExamId) => {
           if (attendanceModalStudent) {
             updateStudentAttendance(
               attendanceModalStudent.id,
               choice,
               score,
-              notes
+              notes,
+              targetExamId || (selectedExamFilter !== 'ALL' ? selectedExamFilter : undefined)
             );
             setAttendanceModalStudent(null);
           }

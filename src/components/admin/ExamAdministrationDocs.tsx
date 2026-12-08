@@ -11,7 +11,8 @@ import {
   Download,
   X,
   AlertCircle,
-  FileCheck
+  FileCheck,
+  RefreshCw
 } from 'lucide-react';
 import { Exam, User } from '../../types/cbt';
 import {
@@ -29,21 +30,24 @@ export interface ExamAdministrationDocsProps {
   initialExamId?: string;
   initialClass?: string;
   onDocTypeChange?: (type: 'kartu_peserta' | 'daftar_hadir' | 'berita_acara' | 'nomor_meja' | 'daftar_nilai') => void;
+  onExamIdChange?: (examId: string) => void;
 }
 
 export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
   initialDocType = 'daftar_nilai',
   initialExamId,
   initialClass,
-  onDocTypeChange
+  onDocTypeChange,
+  onExamIdChange,
 }) => {
-  const { exams, users, schoolProfile, classes, subjects, examSessions } = useCBT();
+  const { exams, users, schoolProfile, classes, subjects, examSessions, loadExamSessionsByExamId } = useCBT();
 
   const [activeDocType, setActiveDocType] = useState<'kartu_peserta' | 'daftar_hadir' | 'berita_acara' | 'nomor_meja' | 'daftar_nilai'>(initialDocType);
   const [selectedClass, setSelectedClass] = useState<string>(initialClass || (classes[0]?.name ? classes[0].name : 'VII-1'));
   const [selectedExamId, setSelectedExamId] = useState<string>(initialExamId || exams[0]?.id || '');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
   const [isProcessingPrint, setIsProcessingPrint] = useState<boolean>(false);
+  const [isRefreshingScores, setIsRefreshingScores] = useState<boolean>(false);
 
   // Configurable Signature Controls (so panitia can verify/edit/clear signers before printing)
   const [proctorNameInput, setProctorNameInput] = useState<string>('');
@@ -64,8 +68,16 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
   useEffect(() => {
     if (initialExamId) {
       setSelectedExamId(initialExamId);
+    } else if (!selectedExamId && exams[0]?.id) {
+      setSelectedExamId(exams[0].id);
     }
-  }, [initialExamId]);
+  }, [initialExamId, exams, selectedExamId]);
+
+  useEffect(() => {
+    if (selectedExamId && onExamIdChange) {
+      onExamIdChange(selectedExamId);
+    }
+  }, [selectedExamId, onExamIdChange]);
 
   useEffect(() => {
     if (initialClass) {
@@ -598,7 +610,10 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
             <span className="font-semibold text-slate-700">Pilih Paket Ujian:</span>
             <select
               value={selectedExamId}
-              onChange={e => setSelectedExamId(e.target.value)}
+              onChange={e => {
+                setSelectedExamId(e.target.value);
+                onExamIdChange?.(e.target.value);
+              }}
               className="px-2.5 py-1 border border-slate-200 rounded-lg outline-none bg-slate-50 max-w-xs truncate"
             >
               {exams.map(ex => (
@@ -607,6 +622,26 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
                 </option>
               ))}
             </select>
+            {isSubjectSpecificDoc && selectedExam?.id && (
+              <button
+                type="button"
+                disabled={isRefreshingScores}
+                onClick={async () => {
+                  setIsRefreshingScores(true);
+                  const res = await loadExamSessionsByExamId(selectedExam.id, true);
+                  setIsRefreshingScores(false);
+                  setToast({
+                    message: res.message,
+                    type: res.success ? 'success' : 'error',
+                  });
+                }}
+                className="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                title="Muat ulang nilai ujian paket terpilih langsung dari server Firestore"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingScores ? 'animate-spin' : ''}`} />
+                <span>{isRefreshingScores ? 'Memuat...' : 'Segarkan Nilai'}</span>
+              </button>
+            )}
           </div>
         </div>
 

@@ -182,6 +182,8 @@ export const AdminDashboard: React.FC = () => {
     setAllExamTokens,
     hasLoadedAllSessionsHistory,
     loadAllExamSessionsFromFirestore,
+    loadExamSessionsByExamId,
+    loadClassSessionsFromFirestore,
     setStaffProctorScope,
     refreshTodaySessionsFromFirestore,
     cloudSyncWarning,
@@ -246,6 +248,9 @@ export const AdminDashboard: React.FC = () => {
     }
     return '';
   });
+  const [selectedExamResultId, setSelectedExamResultId] = useState(exams[0]?.id || '');
+  const [selectedAnalisisSubject, setSelectedAnalisisSubject] = useState<string>('ALL');
+  const [selectedLegerClass, setSelectedLegerClass] = useState<string>('VII-1');
 
   const buildProctorTabUrl = (examId?: string) => {
     if (typeof window === 'undefined') {
@@ -306,18 +311,63 @@ export const AdminDashboard: React.FC = () => {
       } else {
         setStaffProctorScope({ mode: 'proctor_all' });
       }
+    } else if (activeTab === 'hasil_ujian') {
+      const effectiveResultExamId = selectedExamResultId || exams[0]?.id || '';
+      if (effectiveResultExamId) {
+        setStaffProctorScope({ mode: 'snapshot_exam', examId: effectiveResultExamId });
+      } else {
+        setStaffProctorScope({ mode: 'snapshot_today' });
+      }
+    } else if (activeTab === 'dokumen_ujian') {
+      const effectiveDocExamId = selectedDocExamId || exams[0]?.id || '';
+      if (effectiveDocExamId) {
+        setStaffProctorScope({ mode: 'snapshot_exam', examId: effectiveDocExamId });
+      } else {
+        setStaffProctorScope({ mode: 'snapshot_today' });
+      }
+    } else if (activeTab === 'analisis_statistik') {
+      const effectiveAnalisisExamId =
+        selectedAnalisisSubject === 'ALL'
+          ? exams[0]?.id || ''
+          : exams.find(e => e.subject.toLowerCase() === selectedAnalisisSubject.toLowerCase())?.id ||
+            exams[0]?.id ||
+            '';
+      if (effectiveAnalisisExamId) {
+        setStaffProctorScope({ mode: 'snapshot_exam', examId: effectiveAnalisisExamId });
+      } else {
+        setStaffProctorScope({ mode: 'snapshot_today' });
+      }
     } else if (
       activeTab === 'dashboard' ||
-      activeTab === 'hasil_ujian' ||
-      activeTab === 'analisis_statistik' ||
-      activeTab === 'laporan_export' ||
-      activeTab === 'dokumen_ujian'
+      activeTab === 'laporan_export'
     ) {
       setStaffProctorScope({ mode: 'snapshot_today' });
     } else {
       setStaffProctorScope({ mode: 'idle' });
     }
-  }, [activeTab, selectedProctorExamId, currentUser.role, exams.length, setStaffProctorScope]);
+  }, [
+    activeTab,
+    selectedProctorExamId,
+    selectedExamResultId,
+    selectedDocExamId,
+    selectedAnalisisSubject,
+    currentUser.role,
+    exams.length,
+    exams[0]?.id,
+    setStaffProctorScope,
+  ]);
+
+  useEffect(() => {
+    if ((!selectedExamResultId || !exams.some(e => e.id === selectedExamResultId)) && exams[0]?.id) {
+      setSelectedExamResultId(exams[0].id);
+    }
+  }, [exams, selectedExamResultId]);
+
+  useEffect(() => {
+    if (currentUser.role !== 'admin' || activeTab !== 'laporan_export') return;
+    if (!selectedLegerClass || hasLoadedAllSessionsHistory) return;
+    loadClassSessionsFromFirestore(selectedLegerClass);
+  }, [activeTab, selectedLegerClass, currentUser.role, hasLoadedAllSessionsHistory, loadClassSessionsFromFirestore]);
 
   // Interactive Modal: Status Peserta (Siapa Saja yang Mengerjakan, Terkunci, Mengumpulkan, Belum Mulai)
   const [statusListModal, setStatusListModal] = useState<{
@@ -573,7 +623,6 @@ export const AdminDashboard: React.FC = () => {
   const [searchUser, setSearchUser] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState('ALL');
   const [searchSubject, setSearchSubject] = useState('');
-  const [selectedExamResultId, setSelectedExamResultId] = useState(exams[0]?.id || '');
 
   // Hasil Ujian pagination, search, filter & detail states
   const [hasilSearchQuery, setHasilSearchQuery] = useState('');
@@ -590,12 +639,6 @@ export const AdminDashboard: React.FC = () => {
   const [filterJadwalMapel, setFilterJadwalMapel] = useState('ALL');
   const [filterJadwalJam, setFilterJadwalJam] = useState('ALL');
   const [filterJadwalTanggal, setFilterJadwalTanggal] = useState('');
-
-  // Analisis & Statistik per mapel state
-  const [selectedAnalisisSubject, setSelectedAnalisisSubject] = useState<string>('ALL');
-
-  // Leger Nilai Kelas state
-  const [selectedLegerClass, setSelectedLegerClass] = useState<string>('VII-1');
 
   // Unified Pagination & Local Search/Filter states across all Admin menus
   const [dashExamPage, setDashExamPage] = useState(1);
@@ -845,8 +888,14 @@ export const AdminDashboard: React.FC = () => {
   };
 
   // Export CSV
-  const handleExportCSV = (exam: Exam) => {
-    const sessionsForExam = examSessions.filter(s => s.examId === exam.id);
+  const handleExportCSV = async (exam: Exam) => {
+    let sessionsForExam = examSessions.filter(s => s.examId === exam.id);
+    if (sessionsForExam.length === 0) {
+      const fetched = await loadExamSessionsByExamId(exam.id);
+      if (fetched.sessions.length > 0) {
+        sessionsForExam = fetched.sessions;
+      }
+    }
     const headers = 'NISN,Nama Siswa,Kelas,Ruang,Status,Skor Akhir,Pelanggaran\n';
     const rows = sessionsForExam
       .map(
@@ -4805,6 +4854,19 @@ export const AdminDashboard: React.FC = () => {
                       </button>
 
                       <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await loadExamSessionsByExamId(currentExam.id, true);
+                          showScheduleToast(res.message);
+                        }}
+                        className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+                        title="Muat ulang nilai paket ini langsung dari Firestore"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Muat dari Server</span>
+                      </button>
+
+                      <button
                         onClick={() => handleExportCSV(currentExam)}
                         className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition-colors"
                         title="Unduh seluruh baris data peserta ke file CSV"
@@ -6046,6 +6108,7 @@ export const AdminDashboard: React.FC = () => {
             initialExamId={selectedDocExamId}
             initialClass={selectedDocClass || undefined}
             onDocTypeChange={setSelectedDocType}
+            onExamIdChange={setSelectedDocExamId}
           />
         )}
 

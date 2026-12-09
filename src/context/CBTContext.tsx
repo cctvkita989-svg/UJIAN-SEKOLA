@@ -1043,7 +1043,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {}
   }, [isAuthenticated, currentUser.id, currentUser.role]);
 
-  // Ensure official PPKn Kelas VIII imported scores are ALWAYS available locally WITHOUT overwriting any existing submitted scores
+  // Ensure official PPKn Kelas VIII imported scores are ALWAYS aligned to the latest sheet locally
   useEffect(() => {
     if (!isAuthenticated) return;
     try {
@@ -1061,21 +1061,42 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (ownSession) {
           setExamSessions(prev => {
             const existing = prev.find(s => s.id === ownSession.id);
-            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
-              return prev; // Keep existing score untouched
+            if (existing && existing.status === 'submitted' && existing.score === ownSession.score) {
+              return prev;
             }
             const map = new Map(prev.map(s => [s.id, s]));
-            map.set(ownSession.id, ownSession);
+            if (!existing) {
+              map.set(ownSession.id, ownSession);
+            } else {
+              map.set(ownSession.id, {
+                ...existing,
+                status: 'submitted',
+                score: ownSession.score,
+                correctCount: ownSession.correctCount,
+                wrongCount: ownSession.wrongCount,
+                attendanceNotes: ownSession.attendanceNotes,
+                lastActive: ownSession.lastActive,
+              });
+            }
             return Array.from(map.values());
           });
         }
         const gradeEntry = buildImportedPpknViiiGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
         setStudentGrades(prev => {
           const existing = prev[currentUser.id] || [];
-          const hasExisting = existing.some(
+          const existingIdx = existing.findIndex(
             g => g.code.toUpperCase() === PPKN_VIII_EXAM_ID.toUpperCase()
           );
-          if (hasExisting) return prev; // Keep existing score untouched
+          if (existingIdx >= 0) {
+            if (existing[existingIdx].score === importedScore) return prev;
+            const updated = [...existing];
+            updated[existingIdx] = {
+              ...updated[existingIdx],
+              score: importedScore,
+              status: importedScore >= kkm ? 'Tuntas' : 'Remedial',
+            };
+            return { ...prev, [currentUser.id]: updated };
+          }
           return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
         });
         return;
@@ -1087,11 +1108,21 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         let changed = false;
         importedSessions.forEach(s => {
           const existing = map.get(s.id);
-          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
-            return; // Keep existing score untouched
+          if (!existing) {
+            map.set(s.id, s);
+            changed = true;
+          } else if (existing.status !== 'submitted' || existing.score !== s.score) {
+            map.set(s.id, {
+              ...existing,
+              status: 'submitted',
+              score: s.score,
+              correctCount: s.correctCount,
+              wrongCount: s.wrongCount,
+              attendanceNotes: s.attendanceNotes,
+              lastActive: s.lastActive,
+            });
+            changed = true;
           }
-          map.set(s.id, s);
-          changed = true;
         });
         return changed ? Array.from(map.values()) : prev;
       });
@@ -1100,11 +1131,23 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const next = { ...prev };
         importedSessions.forEach(s => {
           const existing = next[s.studentId] || [];
-          const hasExisting = existing.some(
+          const targetScore = s.score ?? 0;
+          const existingIdx = existing.findIndex(
             g => g.code.toUpperCase() === PPKN_VIII_EXAM_ID.toUpperCase()
           );
-          if (hasExisting) return; // Keep existing score untouched
-          const gradeEntry = buildImportedPpknViiiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          if (existingIdx >= 0) {
+            if (existing[existingIdx].score === targetScore) return;
+            const updated = [...existing];
+            updated[existingIdx] = {
+              ...updated[existingIdx],
+              score: targetScore,
+              status: targetScore >= kkm ? 'Tuntas' : 'Remedial',
+            };
+            next[s.studentId] = updated;
+            changed = true;
+            return;
+          }
+          const gradeEntry = buildImportedPpknViiiGradeEntry(targetScore, { subject: subjectName, examTitle, kkm });
           next[s.studentId] = [gradeEntry, ...existing];
           changed = true;
         });
@@ -1547,8 +1590,18 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         examsRef.current.find(e => e.id === PPKN_VIII_EXAM_ID)?.examDate || '2026-12-07';
       buildImportedPpknViiiSessions(examDateViii).forEach(imp => {
         const cur = map.get(imp.id);
-        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+        if (!cur) {
           map.set(imp.id, imp);
+        } else if (cur.status !== 'submitted' || cur.score !== imp.score) {
+          map.set(imp.id, {
+            ...cur,
+            status: 'submitted',
+            score: imp.score,
+            correctCount: imp.correctCount,
+            wrongCount: imp.wrongCount,
+            attendanceNotes: imp.attendanceNotes,
+            lastActive: imp.lastActive,
+          });
         }
       });
     }
@@ -4216,7 +4269,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsOfficialPdfBatch4Sync = localStorage.getItem('educbt_sync_official_pdf_batch4_20261206') !== 'true';
       needsActivatePasTokensSync = localStorage.getItem('educbt_activate_all_pas_tokens_20261206') !== 'true';
       needsPpknViiScoresSync = localStorage.getItem('educbt_import_ppkn_vii_scores_v1_20261208') !== 'true';
-      needsPpknViiiScoresSync = localStorage.getItem('educbt_import_ppkn_viii_scores_v1_20261208') !== 'true';
+      needsPpknViiiScoresSync = localStorage.getItem('educbt_import_ppkn_viii_scores_v2_20261209') !== 'true';
       needsMatIxScoresSync = localStorage.getItem('educbt_import_mat_ix_scores_v1_20261209') !== 'true';
       needsMatViiiScoresSync = localStorage.getItem('educbt_import_mat_viii_scores_v1_20261209') !== 'true';
     } catch {
@@ -5051,8 +5104,9 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsPpknViiiScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_ppkn_viii_scores_v1_20261208');
+          const markerRef = doc(db, 'test', 'import_ppkn_viii_scores_v2_20261209');
           let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
 
           if (isOnlineNow) {
             try {
@@ -5060,8 +5114,10 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               if (markerSnap.exists()) {
                 alreadyDoneInCloud = true;
               }
-            } catch {
-              // Ignore transient check failure
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
             }
           }
 
@@ -5076,10 +5132,19 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const map = new Map(prev.map(s => [s.id, s]));
             importedSessions.forEach(s => {
               const existing = map.get(s.id);
-              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
-                return; // Keep existing score untouched
+              if (!existing) {
+                map.set(s.id, s);
+              } else if (existing.status !== 'submitted' || existing.score !== s.score) {
+                map.set(s.id, {
+                  ...existing,
+                  status: 'submitted',
+                  score: s.score,
+                  correctCount: s.correctCount,
+                  wrongCount: s.wrongCount,
+                  attendanceNotes: s.attendanceNotes,
+                  lastActive: s.lastActive,
+                });
               }
-              map.set(s.id, s);
             });
             return Array.from(map.values());
           });
@@ -5087,11 +5152,22 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const next = { ...prev };
             importedSessions.forEach(s => {
               const existing = next[s.studentId] || [];
-              const hasExisting = existing.some(
+              const targetScore = s.score ?? 0;
+              const existingIdx = existing.findIndex(
                 g => g.code.toUpperCase() === PPKN_VIII_EXAM_ID.toUpperCase()
               );
-              if (hasExisting) return; // Keep existing score untouched
-              const gradeEntry = buildImportedPpknViiiGradeEntry(s.score ?? 0, {
+              if (existingIdx >= 0) {
+                if (existing[existingIdx].score === targetScore) return;
+                const updated = [...existing];
+                updated[existingIdx] = {
+                  ...updated[existingIdx],
+                  score: targetScore,
+                  status: targetScore >= kkm ? 'Tuntas' : 'Remedial',
+                };
+                next[s.studentId] = updated;
+                return;
+              }
+              const gradeEntry = buildImportedPpknViiiGradeEntry(targetScore, {
                 subject: subjectName,
                 examTitle,
                 kkm,
@@ -5100,31 +5176,48 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             });
             return next;
           });
-          localStorage.setItem('educbt_import_ppkn_viii_local_v1_20261208', 'true');
+          localStorage.setItem('educbt_import_ppkn_viii_local_v2_20261209', 'true');
 
-          if (!alreadyDoneInCloud && isOnlineNow) {
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
             try {
               const existingSnap = await getDocs(
                 query(collection(db, 'examSessions'), where('examId', '==', PPKN_VIII_EXAM_ID))
               );
-              const existingSubmittedIds = new Set<string>();
+              const existingById = new Map<string, ExamSession>();
               existingSnap.docs.forEach(d => {
                 const data = d.data() as ExamSession;
                 const sid = data.id || d.id;
-                if (data.status === 'submitted' && typeof data.score === 'number') {
-                  existingSubmittedIds.add(sid);
-                }
+                existingById.set(sid, data);
               });
 
-              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              const sessionsToWrite = importedSessions.filter(ses => {
+                const existing = existingById.get(ses.id);
+                return !existing || existing.status !== 'submitted' || existing.score !== ses.score;
+              });
               for (let i = 0; i < sessionsToWrite.length; i += 400) {
                 const batch = writeBatch(db);
                 sessionsToWrite.slice(i, i + 400).forEach(ses => {
-                  batch.set(
-                    doc(db, 'examSessions', ses.id),
-                    JSON.parse(JSON.stringify(ses)),
-                    { merge: true }
-                  );
+                  const existing = existingById.get(ses.id);
+                  if (!existing) {
+                    batch.set(
+                      doc(db, 'examSessions', ses.id),
+                      JSON.parse(JSON.stringify(ses)),
+                      { merge: true }
+                    );
+                  } else {
+                    batch.set(
+                      doc(db, 'examSessions', ses.id),
+                      {
+                        status: 'submitted',
+                        score: ses.score,
+                        correctCount: ses.correctCount,
+                        wrongCount: ses.wrongCount,
+                        attendanceNotes: ses.attendanceNotes,
+                        lastActive: ses.lastActive,
+                      },
+                      { merge: true }
+                    );
+                  }
                 });
                 await batch.commit();
               }
@@ -5132,17 +5225,17 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 done: true,
                 examId: PPKN_VIII_EXAM_ID,
                 importedCount: sessionsToWrite.length,
-                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                unchangedCount: importedSessions.length - sessionsToWrite.length,
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${PPKN_VIII_EXAM_ID}`);
-              localStorage.setItem('educbt_import_ppkn_viii_scores_v1_20261208', 'true');
+              localStorage.setItem('educbt_import_ppkn_viii_scores_v2_20261209', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_ppkn_viii_scores_v1_20261208', 'true');
+            localStorage.setItem('educbt_import_ppkn_viii_scores_v2_20261209', 'true');
           }
         }
         if (needsMatIxScoresSync) {

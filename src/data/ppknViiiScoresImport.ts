@@ -1,5 +1,5 @@
-// Imported official PPKn Kelas VIII scores from user PDF (VIII-1 through VIII-8)
-// Rule: deduplicate duplicates by taking highest score; never overwrite existing submitted scores.
+// Imported official PPKn Kelas VIII scores from NEW_FORMAT_NILAI_PPKn_PTS_SEM_GANJIL_2026-2027 PDF (VIII-1 through VIII-8)
+// Rule: deduplicate duplicates by taking highest score; align PPKn VIII scores to this latest authoritative sheet.
 import { ExamSession, StudentSubjectGrade } from '../types/cbt';
 import { OFFICIAL_STUDENTS_LIST } from './officialStudentsData';
 
@@ -11,7 +11,7 @@ export interface PpknViiiScoreEntry {
 export const PPKN_VIII_EXAM_ID = 'pas-draft-h1-ppkn-viii';
 
 const RAW_PPKN_VIII_IMPORTED_SCORES: PpknViiiScoreEntry[] = [
-  // ==================== VIII-1 (25 siswa bernilai, 5 kosong dilewati) ====================
+  // ==================== VIII-1 (30 siswa bernilai) ====================
   { studentId: 'usr-pd-3122962585', score: 87.5 }, // 1. ADANTA HUTAPEA
   { studentId: 'usr-pd-0135886016', score: 85 },   // 2. Alvaro Yoseph Gavriello Marbun
   { studentId: 'usr-pd-3133459805', score: 100 },  // 3. Alvin Ramon Hutauruk
@@ -19,34 +19,41 @@ const RAW_PPKN_VIII_IMPORTED_SCORES: PpknViiiScoreEntry[] = [
   { studentId: 'usr-pd-3139627670', score: 77.5 }, // 5. ANGGA
   { studentId: 'usr-pd-0137226051', score: 90 },   // 6. ARYA YEHEZKIEL LUBIS
   { studentId: 'usr-pd-0136160121', score: 82.5 }, // 7. DAVID BRILLIANT SIMORANGKIR
+  { studentId: 'usr-pd-0126009222', score: 80 },   // 8. Dea Anggreini Harefa
   { studentId: 'usr-pd-0128148482', score: 92.5 }, // 9. DESTINAWATI SITOHANG
+  { studentId: 'usr-pd-0139799975', score: 80 },   // 10. Felicia Pritalia Telaumbanua
   { studentId: 'usr-pd-0135078220', score: 97.5 }, // 11. FELIX NATHAN SITORUS
   { studentId: 'usr-pd-0132908208', score: 87.5 }, // 12. FERDINAN CASIUS HUTABARAT
   { studentId: 'usr-pd-0135191924', score: 82.5 }, // 13. FIORENZA ENGRASIA HUTABARAT
   { studentId: 'usr-pd-0132071110', score: 62.5 }, // 14. FRITZ EVER
   { studentId: 'usr-pd-0138576875', score: 82.5 }, // 15. GAVRIEL SAMY ZWAGERY TARIGAN
+  { studentId: 'usr-pd-3136069481', score: 77 },   // 16. Hairul anwar pandiangan
   { studentId: 'usr-pd-3131058275', score: 65 },   // 17. HOMICHA ROLINA SHINE
   { studentId: 'usr-pd-3135205391', score: 97.5 }, // 18. JOIQUIN RAHEL DORNAULI NABABAN
+  { studentId: 'usr-pd-0137557379', score: 75 },   // 19. KEVIN RICH LUMBAN GAOL
   { studentId: 'usr-pd-0125090167', score: 100 },  // 20. KYERO HAPOSAN SITANGGANG
   { studentId: 'usr-pd-3136040236', score: 95 },   // 21. Matthew Fazio Tarigan
   { studentId: 'usr-pd-0126676079', score: 87.5 }, // 22. Melania Grace Waruwu
   { studentId: 'usr-pd-260801024', score: 90 },    // 23. NAFISHA EWIFA DAMANIK
   { studentId: 'usr-pd-0136554538', score: 82.5 }, // 24. nicholas hot aro harefa
   { studentId: 'usr-pd-0132607330', score: 95 },   // 25. PANGERAN ARTHUR WIJAYA
+  { studentId: 'usr-pd-0135742504', score: 75 },   // 26. SEREPHIN MARGARETHA FEODORA SILABAN
   { studentId: 'usr-pd-3137078860', score: 92.5 }, // 27. STEVANI SARAGI
   { studentId: 'usr-pd-0136535723', score: 90 },   // 28. Viona anastasya simanjuntak
   { studentId: 'usr-pd-3131654946', score: 85 },   // 29. WELLDO TAMBUNAN
   { studentId: 'usr-pd-0137975833', score: 95 },   // 30. Ishak
 
-  // ==================== VIII-2 (27 siswa bernilai, 6 kosong dilewati) ====================
+  // ==================== VIII-2 (32 siswa bernilai, 1 kosong dilewati) ====================
   { studentId: 'usr-pd-3136134319', score: 77.5 }, // 1. Abraham Gunawan
   { studentId: 'usr-pd-0138487845', score: 82.5 }, // 2. ADELLA FELISHA TARIGAN
+  { studentId: 'usr-pd-0138399363', score: 97.5 }, // 3. ADITIA PANDIANGAN
   { studentId: 'usr-pd-3135171525', score: 65 },   // 4. cahaya pertiwi sitorus
   { studentId: 'usr-pd-0125043595', score: 87.5 }, // 5. CLEODORA ELYSIA LOMBOE
   { studentId: 'usr-pd-0134058164', score: 72.5 }, // 6. DAVID PANDIANGAN
   { studentId: 'usr-pd-3132874842', score: 72.5 }, // 7. ERSYA FITRI
   { studentId: 'usr-pd-0137642305', score: 67.5 }, // 8. Felicia Yotha Abigail Siallagan
   { studentId: 'usr-pd-0135064123', score: 82.5 }, // 9. JEFRIMAN ZALUKHU
+  { studentId: 'usr-pd-0139803944', score: 97.5 }, // 10. KEANO ALVARDOTA MANALU
   { studentId: 'usr-pd-3135934731', score: 87.5 }, // 11. LIONEL ELVARO SIMANGUNSONG
   { studentId: 'usr-pd-3138853305', score: 70 },   // 12. LUISA ANGELINA SEVENIA SINAGA
   { studentId: 'usr-pd-3136876992', score: 85 },   // 13. MARIA VALENTCIA MARSTAR SIPAHUTAR
@@ -57,6 +64,7 @@ const RAW_PPKN_VIII_IMPORTED_SCORES: PpknViiiScoreEntry[] = [
   { studentId: 'usr-pd-3137973719', score: 60 },   // 18. nadiya Azzahra Sitompul
   { studentId: 'usr-pd-3138838933', score: 67.5 }, // 19. NATASYA MEILITA LUMBAN TOBING
   { studentId: 'usr-pd-0111235049', score: 70 },   // 20. OKTANIA PUTRI FELIA
+  { studentId: 'usr-pd-0137101564', score: 95 },   // 21. Paskah shine Juan Hutabarat
   { studentId: 'usr-pd-regina-viii2-034', score: 85 }, // 22. REGINA ELISABETH SITORUS
   { studentId: 'usr-pd-0134722870', score: 77.5 }, // 24. RIBKA ARTALYA SIMANULLANG
   { studentId: 'usr-pd-3137626562', score: 77.5 }, // 25. Rina Kristina pasaribu
@@ -65,7 +73,9 @@ const RAW_PPKN_VIII_IMPORTED_SCORES: PpknViiiScoreEntry[] = [
   { studentId: 'usr-pd-0132103413', score: 95 },   // 28. SYAHRIANI NAIBAHO
   { studentId: 'usr-pd-3132013283', score: 92.5 }, // 29. THEOPILUS NATANAEL LUMBAN TOBING
   { studentId: 'usr-pd-3139183864', score: 75 },   // 30. WILLIAM EFENDY HUTAJULU
+  { studentId: 'usr-pd-3135138813', score: 92.5 }, // 31. Winner Pasaribu
   { studentId: 'usr-pd-3124072199', score: 87.5 }, // 31. YUSUF ANUGRAH PRATAMA
+  { studentId: 'usr-pd-0137047144', score: 97.5 }, // 32. Zevandro Prasatia Sitepu
 
   // ==================== VIII-3 (32 siswa bernilai, 1 kosong dilewati) ====================
   { studentId: 'usr-pd-0135402280', score: 85 },   // 1. ANGLO HEZRON HABINSARAN TUMANGGOR
@@ -101,29 +111,47 @@ const RAW_PPKN_VIII_IMPORTED_SCORES: PpknViiiScoreEntry[] = [
   { studentId: 'usr-pd-3134073514', score: 92.5 }, // 32. YOSEFINA SIMAMORA
   { studentId: 'usr-pd-0138705360', score: 75 },   // 33. Hanna M
 
-  // ==================== VIII-4 (14 siswa bernilai, baris kosong dilewati) ====================
+  // ==================== VIII-4 (31 entri bernilai -> 30 unik, baris kosong dilewati) ====================
+  { studentId: 'usr-pd-0137552309', score: 70 },   // 1. ABISYAH RAMADHAN
   { studentId: 'usr-pd-3137618845', score: 87.5 }, // 2. AMANDA CHIRISTIAN TAMBUNAN
   { studentId: 'usr-pd-0133551168', score: 92.5 }, // 3. ANGGITA RONAULI TAMPUBOLON
+  { studentId: 'usr-pd-3139091379', score: 77.5 }, // 4. ARNOBEL S.P LUMBAN TOBING
+  { studentId: 'usr-pd-0123492902', score: 70 },   // 6. BELLA SAHARA
   { studentId: 'usr-pd-0139619479', score: 25 },   // 7. CHRISTOPER
+  { studentId: 'usr-pd-0136621184', score: 100 },  // 8. CLARA CRISTINE SIREGAR
   { studentId: 'usr-pd-0137880904', score: 92.5 }, // 9. CLARISA BELFA HUTABARAT
+  { studentId: 'usr-pd-0123675633', score: 100 },  // 10. Dian kasih natalia waruwu
   { studentId: 'usr-pd-3138196882', score: 72.5 }, // 11. DIPTA PRANAJA
   { studentId: 'usr-pd-3136627818', score: 72.5 }, // 12. Dirman mendrofa
   { studentId: 'usr-pd-3125655237', score: 77.5 }, // 13. FANLUSI ZEBUA
+  { studentId: 'usr-pd-0137603538', score: 70 },   // 14. Felix Benedict Hutabarat
+  { studentId: 'usr-pd-3136487170', score: 90 },   // 15. FRIDA ANNYSA RYNTINA LUMBAN TOBING
+  { studentId: 'usr-pd-3137761177', score: 90 },   // 16. IMANUEL SIHALOHO
+  { studentId: 'usr-pd-3139344031', score: 100 },  // 17. JESEN LYONEL SIMANJUNTAK
   { studentId: 'usr-pd-3126693510', score: 92.5 }, // 18. Jessica gracia manora Panggabean
+  { studentId: 'usr-pd-3131829709', score: 100 },  // 19. KEVIN NATHANAEL ZEBUA
+  { studentId: 'usr-pd-3138177529', score: 100 },  // 20. Lyona Elsinta Simamora
   { studentId: 'usr-pd-0131749352', score: 75 },   // 21. MOSES KARIAMA GEA
+  { studentId: 'usr-pd-3139516222', score: 70 },   // 22. Prawira octarizky
+  { studentId: 'usr-pd-0122890460', score: 100 },  // 23. QHEYLA DWI ROLINA MANIK
   { studentId: 'usr-pd-3131182571', score: 95 },   // 24. SERGIO HANS APRILINO SIMANJUNTAK
+  { studentId: 'usr-pd-3131182571', score: 87.5 }, // 25. Sergio Hans aprilino Simanjuntak (ambil terbaik: 95)
+  { studentId: 'usr-pd-3127133292', score: 70 },   // 26. SHIRREN LOYALTI HAREFA
   { studentId: 'usr-pd-3132874985', score: 50 },   // 27. Silva ayu ninggrum situmorang
   { studentId: 'usr-pd-0133860094', score: 92.5 }, // 28. Tabitha Elizabeth Michelle Ompusunggu
+  { studentId: 'usr-pd-0137666361', score: 87.5 }, // 30. TRISTAN ADAM TARIHORAN
   { studentId: 'usr-pd-0132707926', score: 42.5 }, // 33. WAVIN SRI PUTRI HALAWA
+  { studentId: 'usr-pd-0131712022', score: 80 },   // 34. Xavier Aryadito Lumban Tobing
   { studentId: 'usr-pd-3137292570', score: 87.5 }, // 35. Zefanya Evangelista Sihombing
 
-  // ==================== VIII-5 (30 siswa bernilai, 4 kosong dilewati) ====================
+  // ==================== VIII-5 (34 siswa bernilai) ====================
   { studentId: 'usr-pd-3134404341', score: 75 },   // 1. Alfi say rih zil dzian
   { studentId: 'usr-pd-0131082388', score: 67.5 }, // 2. Allvieny Hizkia Sinaga
   { studentId: 'usr-pd-0122870876', score: 85 },   // 3. ANGELLISA NAFKANIA
   { studentId: 'usr-pd-3134298463', score: 87.5 }, // 4. AUWIRA SASKYA LASE
   { studentId: 'usr-pd-3131252306', score: 97.5 }, // 5. Beningadiffazahra
   { studentId: 'usr-pd-0121568484', score: 90 },   // 6. CHRISTIAN SIHOMBING
+  { studentId: 'usr-pd-3117103315', score: 87.5 }, // 7. CRISTIAN ALEX ARDO SIMAMORA
   { studentId: 'usr-pd-3139922093', score: 97.5 }, // 8. FIRDAUS WARUWU
   { studentId: 'usr-pd-0135256184', score: 70 },   // 9. Frael Febrianto pakpahan
   { studentId: 'usr-pd-3139665914', score: 97.5 }, // 10. Gilbert janriano Hutabarat
@@ -133,6 +161,9 @@ const RAW_PPKN_VIII_IMPORTED_SCORES: PpknViiiScoreEntry[] = [
   { studentId: 'usr-pd-0126833147', score: 82.5 }, // 14. Mulak raja nainggolan
   { studentId: 'usr-pd-0126917193', score: 87.5 }, // 15. NAUFAL RAFIF SIAGIAN
   { studentId: 'usr-pd-3131848362', score: 77.5 }, // 16. Nurin Azriyah Tanjung
+  { studentId: 'usr-pd-0136555370', score: 75 },   // 17. Nurul Fatimah Azzahra
+  { studentId: 'usr-pd-0129315233', score: 75 },   // 18. Ofel stefanus Rajagukguk
+  { studentId: 'usr-pd-3136135858', score: 40 },   // 19. PUTRI SYAKHILA
   { studentId: 'usr-pd-0131363723', score: 95 },   // 20. Randy Natanael
   { studentId: 'usr-pd-0137580888', score: 67.5 }, // 21. Roswita lase
   { studentId: 'usr-pd-3131377186', score: 97.5 }, // 22. SALWA GUSTIA SARI S
@@ -160,7 +191,7 @@ const RAW_PPKN_VIII_IMPORTED_SCORES: PpknViiiScoreEntry[] = [
   { studentId: 'usr-pd-0139524906', score: 40 },   // 8. CANTIKA ZAHARA PUTRI
   { studentId: 'usr-pd-3131845839', score: 80 },   // 9. CELSYA FEBRIANTI LASE
   { studentId: 'usr-pd-0112206502', score: 55 },   // 10. CLARISA APRILIA PUTRI ZENDRATO
-  { studentId: 'usr-pd-0139968441', score: 7.5 },  // 11. DENNIS ALVARO SINAMBELA
+  { studentId: 'usr-pd-0139968441', score: 15 },   // 11. DENNIS ALVARO SINAMBELA (terbaru: 15)
   { studentId: 'usr-pd-3138562827', score: 55 },   // 12. EVAN LUKAS ADRIEL SIMANJUNTAK
   { studentId: 'usr-pd-0136158376', score: 80 },   // 13. Fellcia Ivana Bangun
   { studentId: 'usr-pd-3136715482', score: 60 },   // 14. ISMAIDA
@@ -174,7 +205,7 @@ const RAW_PPKN_VIII_IMPORTED_SCORES: PpknViiiScoreEntry[] = [
   { studentId: 'usr-pd-3128037304', score: 37.5 }, // 23. REYHAN ARGANTA
   { studentId: 'usr-pd-3131945395', score: 35 },   // 24. REYHAN EFENDI
   { studentId: 'usr-pd-3135970257', score: 90 },   // 25. RISKANIA ISABEL SIMANGUNSONG
-  { studentId: 'usr-pd-3133357920', score: 7.5 },  // 26. SALSA
+  { studentId: 'usr-pd-3133357920', score: 62.5 }, // 26. SALSA (terbaru: 62,5)
   { studentId: 'usr-pd-3139728818', score: 42.5 }, // 27. SUCI MARITO LASE
   { studentId: 'usr-pd-3130232296', score: 67.5 }, // 28. Viki arya panjaitan
   { studentId: 'usr-pd-3132561359', score: 62.5 }, // 29. ZAHRA AMALIA HASIBUAN
@@ -183,7 +214,7 @@ const RAW_PPKN_VIII_IMPORTED_SCORES: PpknViiiScoreEntry[] = [
   { studentId: 'usr-pd-3122877105', score: 47.5 }, // 32. Rafna Sri Rahayu
   { studentId: 'usr-pd-0137433555', score: 47.5 }, // 33. Chelsi Agustina
 
-  // ==================== VIII-7 (29 siswa bernilai, 3 kosong dilewati) ====================
+  // ==================== VIII-7 (31 siswa bernilai, 1 kosong dilewati) ====================
   { studentId: 'usr-pd-0131405752', score: 27.5 }, // 1. ABDULKALIKPASARIBU
   { studentId: 'usr-pd-0137676544', score: 90 },   // 2. APRIANI RONIKA NABABAN
   { studentId: 'usr-pd-0122759142', score: 77.5 }, // 3. Arini Fitri Siregar
@@ -201,6 +232,7 @@ const RAW_PPKN_VIII_IMPORTED_SCORES: PpknViiiScoreEntry[] = [
   { studentId: 'usr-pd-3139335071', score: 52.5 }, // 15. NAFISATUL ILMI
   { studentId: 'usr-pd-0115342887', score: 95 },   // 17. NOVI ANGGRAINI
   { studentId: 'usr-pd-3138225488', score: 77.5 }, // 18. OLIVIA DAMARA SIMATUPANG
+  { studentId: 'usr-pd-3131916731', score: 77.5 }, // 19. RAFLI JENIUS GEA
   { studentId: 'usr-pd-3139098728', score: 22.5 }, // 20. RAHMANSYAH LAOLI
   { studentId: 'usr-pd-3131976767', score: 92.5 }, // 21. Rihend Leonard tambunan
   { studentId: 'usr-pd-3132028199', score: 80 },   // 22. Rizky Pratama sarumpaet
@@ -208,13 +240,14 @@ const RAW_PPKN_VIII_IMPORTED_SCORES: PpknViiiScoreEntry[] = [
   { studentId: 'usr-pd-3139932283', score: 55 },   // 24. SELVIA WAHYUNI
   { studentId: 'usr-pd-3139788703', score: 72.5 }, // 25. SONYA CRISTINA
   { studentId: 'usr-pd-0134391687', score: 55 },   // 26. SYAKIRA MULYANI SITOMPUL
+  { studentId: 'usr-pd-3134436621', score: 75 },   // 27. WAHYUDI MANIK
   { studentId: 'usr-pd-0134949642', score: 90 },   // 28. WILSER REYER SITOHANG
   { studentId: 'usr-pd-3136188512', score: 87.5 }, // 29. YEHEZKIEL FIDEL SITOMPUL
   { studentId: 'usr-pd-0139217833', score: 45 },   // 30. ZACKY ZEIN PANGGABEAN
   { studentId: 'usr-pd-3132152888', score: 42.5 }, // 31. Nasran
   { studentId: 'usr-pd-3114661585', score: 92.5 }, // 32. Setia Murni (duplikat VIII-5, ambil nilai terbaik)
 
-  // ==================== VIII-8 (29 siswa bernilai, 6 kosong dilewati) ====================
+  // ==================== VIII-8 (30 siswa bernilai, baris kosong dilewati) ====================
   { studentId: 'usr-pd-0139434645', score: 60 },   // 1. Adara Tiffany tambunan
   { studentId: 'usr-pd-0126750766', score: 32.5 }, // 2. ADE SATRIA TEGUH ZAI
   { studentId: 'usr-pd-3123741708', score: 75 },   // 4. ALDY ARDIANSYAH
@@ -289,7 +322,7 @@ export function buildImportedPpknViiiSessions(examDateFallback = '2026-12-07'): 
       remainingSeconds: 0,
       status: 'submitted',
       attendanceStatus: 'cbt',
-      attendanceNotes: 'Nilai resmi PPKn Kelas VIII (Impor Admin)',
+      attendanceNotes: 'Nilai resmi PPKn Kelas VIII (Terbaru)',
       answers: {},
       totalQuestionsCount,
       answeredCount: totalQuestionsCount,
@@ -298,7 +331,7 @@ export function buildImportedPpknViiiSessions(examDateFallback = '2026-12-07'): 
       wrongCount,
       violationsCount: 0,
       isOfflineSynced: true,
-      lastActive: 'Nilai Resmi PPKn VIII (Impor Admin)',
+      lastActive: 'Nilai Resmi PPKn VIII (Terbaru)',
     });
   }
 

@@ -1,10 +1,11 @@
 import { StudentAnswer, ExamSession } from '../types/cbt';
 
 const DB_NAME = 'EduCBT_OfflineDB';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE_ANSWERS = 'exam_answers';
 const STORE_SESSIONS = 'exam_sessions';
 const STORE_QUEUE = 'sync_queue';
+const STORE_STAFF_CACHE = 'staff_cache';
 
 export interface CachedAnswerItem {
   id: string; // `${sessionId}_${questionId}`
@@ -65,6 +66,10 @@ class OfflineStorageManager {
 
           if (!db.objectStoreNames.contains(STORE_QUEUE)) {
             db.createObjectStore(STORE_QUEUE, { keyPath: 'id' });
+          }
+
+          if (!db.objectStoreNames.contains(STORE_STAFF_CACHE)) {
+            db.createObjectStore(STORE_STAFF_CACHE, { keyPath: 'id' });
           }
         };
 
@@ -334,6 +339,46 @@ class OfflineStorageManager {
     return Array.from(sessionMap.values());
   }
 
+  // Persist full staff/admin examSessions snapshot in IndexedDB (avoids 5MB localStorage QuotaExceededError)
+  public async saveStaffSessionsCache(sessions: ExamSession[]): Promise<void> {
+    try {
+      const db = await this.initDB();
+      if (!db || !db.objectStoreNames.contains(STORE_STAFF_CACHE)) return;
+      await new Promise<void>((resolve) => {
+        const tx = db.transaction([STORE_STAFF_CACHE], 'readwrite');
+        tx.objectStore(STORE_STAFF_CACHE).put({
+          id: 'admin_exam_sessions',
+          sessions,
+          updatedAt: Date.now(),
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      });
+    } catch (e) {
+      console.warn('[OfflineStorage] saveStaffSessionsCache warning:', e);
+    }
+  }
+
+  // Load persisted staff/admin examSessions snapshot from IndexedDB
+  public async loadStaffSessionsCache(): Promise<ExamSession[]> {
+    try {
+      const db = await this.initDB();
+      if (!db || !db.objectStoreNames.contains(STORE_STAFF_CACHE)) return [];
+      return await new Promise<ExamSession[]>((resolve) => {
+        const tx = db.transaction([STORE_STAFF_CACHE], 'readonly');
+        const req = tx.objectStore(STORE_STAFF_CACHE).get('admin_exam_sessions');
+        req.onsuccess = () => {
+          const res = req.result as { sessions?: ExamSession[] } | undefined;
+          resolve(Array.isArray(res?.sessions) ? res.sessions : []);
+        };
+        req.onerror = () => resolve([]);
+      });
+    } catch {
+      return [];
+    }
+  }
+
   // Mark all answers for a session as synced
   public async markAnswersSynced(sessionId: string): Promise<void> {
     try {
@@ -434,10 +479,16 @@ class OfflineStorageManager {
       const db = await this.initDB();
       if (db) {
         await new Promise<void>((resolve) => {
-          const tx = db.transaction([STORE_ANSWERS, STORE_SESSIONS, STORE_QUEUE], 'readwrite');
+          const stores = db.objectStoreNames.contains(STORE_STAFF_CACHE)
+            ? [STORE_ANSWERS, STORE_SESSIONS, STORE_QUEUE, STORE_STAFF_CACHE]
+            : [STORE_ANSWERS, STORE_SESSIONS, STORE_QUEUE];
+          const tx = db.transaction(stores, 'readwrite');
           tx.objectStore(STORE_ANSWERS).clear();
           tx.objectStore(STORE_SESSIONS).clear();
           tx.objectStore(STORE_QUEUE).clear();
+          if (db.objectStoreNames.contains(STORE_STAFF_CACHE)) {
+            tx.objectStore(STORE_STAFF_CACHE).clear();
+          }
           tx.oncomplete = () => resolve();
           tx.onerror = () => resolve();
           tx.onabort = () => resolve();

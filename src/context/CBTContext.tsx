@@ -60,6 +60,12 @@ import {
   buildImportedIpsViiGradeEntry,
 } from '../data/ipsViiScoresImport';
 import {
+  IPS_VIII_EXAM_ID,
+  IPS_VIII_SCORE_BY_STUDENT_ID,
+  buildImportedIpsViiiSessions,
+  buildImportedIpsViiiGradeEntry,
+} from '../data/ipsViiiScoresImport';
+import {
   IPS_IX_EXAM_ID,
   IPS_IX_SCORE_BY_STUDENT_ID,
   buildImportedIpsIxSessions,
@@ -1413,6 +1419,20 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const kkm = targetExam?.kkm || 75;
 
       if (currentUser.role === 'siswa') {
+        if (currentUser.id === 'usr-pd-0149024663') {
+          const wrongId = `ses-usr-pd-0149024663-${IPS_VII_EXAM_ID}`;
+          setExamSessions(prev =>
+            prev.filter(
+              s => !(s.id === wrongId && s.attendanceNotes === 'Nilai resmi IPS Kelas VII (Impor Admin)')
+            )
+          );
+          setStudentGrades(prev => {
+            const existing = prev[currentUser.id];
+            if (!existing) return prev;
+            const filtered = existing.filter(g => g.code.toUpperCase() !== IPS_VII_EXAM_ID.toUpperCase());
+            return filtered.length !== existing.length ? { ...prev, [currentUser.id]: filtered } : prev;
+          });
+        }
         const importedScore = IPS_VII_SCORE_BY_STUDENT_ID[currentUser.id];
         if (importedScore === undefined) return;
 
@@ -1440,7 +1460,91 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
+      const wrongSessionId = `ses-usr-pd-0149024663-${IPS_VII_EXAM_ID}`;
       const importedSessions = buildImportedIpsViiSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        let changed = false;
+        const wrongExisting = map.get(wrongSessionId);
+        if (wrongExisting && wrongExisting.attendanceNotes === 'Nilai resmi IPS Kelas VII (Impor Admin)') {
+          map.delete(wrongSessionId);
+          changed = true;
+        }
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return;
+          }
+          map.set(s.id, s);
+          changed = true;
+        });
+        return changed ? Array.from(map.values()) : prev;
+      });
+      setStudentGrades(prev => {
+        let changed = false;
+        const next = { ...prev };
+        const wrongGrades = next['usr-pd-0149024663'];
+        if (wrongGrades) {
+          const filteredWrong = wrongGrades.filter(g => g.code.toUpperCase() !== IPS_VII_EXAM_ID.toUpperCase());
+          if (filteredWrong.length !== wrongGrades.length) {
+            next['usr-pd-0149024663'] = filteredWrong;
+            changed = true;
+          }
+        }
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === IPS_VII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return;
+          const gradeEntry = buildImportedIpsViiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+          changed = true;
+        });
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
+  // Ensure official IPS Kelas VIII imported scores are ALWAYS available locally WITHOUT overwriting any existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === IPS_VIII_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Ilmu Pengetahuan Sosial (IPS)';
+      const examTitle = targetExam?.title || 'PAS - IPS (VIII-1 s/d VIII-8)';
+      const examDate = targetExam?.examDate || '2026-12-08';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = IPS_VIII_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+
+        const ownSession = buildImportedIpsViiiSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev;
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedIpsViiiGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === IPS_VIII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev;
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        return;
+      }
+
+      const importedSessions = buildImportedIpsViiiSessions(examDate);
       setExamSessions(prev => {
         const map = new Map(prev.map(s => [s.id, s]));
         let changed = false;
@@ -1460,10 +1564,10 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         importedSessions.forEach(s => {
           const existing = next[s.studentId] || [];
           const hasExisting = existing.some(
-            g => g.code.toUpperCase() === IPS_VII_EXAM_ID.toUpperCase()
+            g => g.code.toUpperCase() === IPS_VIII_EXAM_ID.toUpperCase()
           );
           if (hasExisting) return;
-          const gradeEntry = buildImportedIpsViiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          const gradeEntry = buildImportedIpsViiiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
           next[s.studentId] = [gradeEntry, ...existing];
           changed = true;
         });
@@ -2236,9 +2340,24 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     }
     if (!targetExamId || targetExamId === IPS_VII_EXAM_ID) {
+      const wrongSessionId = `ses-usr-pd-0149024663-${IPS_VII_EXAM_ID}`;
+      const wrongCur = map.get(wrongSessionId);
+      if (wrongCur && wrongCur.attendanceNotes === 'Nilai resmi IPS Kelas VII (Impor Admin)') {
+        map.delete(wrongSessionId);
+      }
       const examDateIpsVii =
         examsRef.current.find(e => e.id === IPS_VII_EXAM_ID)?.examDate || '2026-12-08';
       buildImportedIpsViiSessions(examDateIpsVii).forEach(imp => {
+        const cur = map.get(imp.id);
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+          map.set(imp.id, imp);
+        }
+      });
+    }
+    if (!targetExamId || targetExamId === IPS_VIII_EXAM_ID) {
+      const examDateIpsViii =
+        examsRef.current.find(e => e.id === IPS_VIII_EXAM_ID)?.examDate || '2026-12-08';
+      buildImportedIpsViiiSessions(examDateIpsViii).forEach(imp => {
         const cur = map.get(imp.id);
         if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
           map.set(imp.id, imp);
@@ -4938,6 +5057,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let needsMatIxScoresSync = false;
     let needsMatViiiScoresSync = false;
     let needsIpsViiScoresSync = false;
+    let needsIpsViiiScoresSync = false;
     let needsIpsIxScoresSync = false;
     let needsBinViiScoresSync = false;
     let needsBinViiiScoresSync = false;
@@ -4958,8 +5078,9 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsPpknViiScoresSync = localStorage.getItem('educbt_import_ppkn_vii_scores_v1_20261208') !== 'true';
       needsPpknViiiScoresSync = localStorage.getItem('educbt_import_ppkn_viii_scores_v2_20261209') !== 'true';
       needsMatIxScoresSync = localStorage.getItem('educbt_import_mat_ix_scores_v3_20261209') !== 'true';
-      needsMatViiiScoresSync = localStorage.getItem('educbt_import_mat_viii_scores_v3_20261209') !== 'true';
-      needsIpsViiScoresSync = localStorage.getItem('educbt_import_ips_vii_scores_v1_20261209') !== 'true';
+      needsMatViiiScoresSync = localStorage.getItem('educbt_import_mat_viii_scores_v4_20261209') !== 'true';
+      needsIpsViiScoresSync = localStorage.getItem('educbt_import_ips_vii_scores_v3_20261209') !== 'true';
+      needsIpsViiiScoresSync = localStorage.getItem('educbt_import_ips_viii_scores_v1_20261209') !== 'true';
       needsIpsIxScoresSync = localStorage.getItem('educbt_import_ips_ix_scores_v1_20261209') !== 'true';
       needsBinViiScoresSync = localStorage.getItem('educbt_import_bin_vii_scores_v1_20261209') !== 'true';
       needsBinViiiScoresSync = localStorage.getItem('educbt_import_bin_viii_scores_v1_20261209') !== 'true';
@@ -4985,6 +5106,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       !needsMatIxScoresSync &&
       !needsMatViiiScoresSync &&
       !needsIpsViiScoresSync &&
+      !needsIpsViiiScoresSync &&
       !needsIpsIxScoresSync &&
       !needsBinViiScoresSync &&
       !needsBinViiiScoresSync &&
@@ -6088,7 +6210,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsMatViiiScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_mat_viii_scores_v3_20261209');
+          const markerRef = doc(db, 'test', 'import_mat_viii_scores_v4_20261209');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -6175,18 +6297,18 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${MAT_VIII_EXAM_ID}`);
-              localStorage.setItem('educbt_import_mat_viii_scores_v3_20261209', 'true');
+              localStorage.setItem('educbt_import_mat_viii_scores_v4_20261209', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_mat_viii_scores_v3_20261209', 'true');
+            localStorage.setItem('educbt_import_mat_viii_scores_v4_20261209', 'true');
           }
         }
         if (needsIpsViiScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_ips_vii_scores_v1_20261209');
+          const markerRef = doc(db, 'test', 'import_ips_vii_scores_v3_20261209');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -6209,9 +6331,14 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const examTitle = targetExam?.title || 'PAS - IPS (VII-1 s/d VII-8)';
           const kkm = targetExam?.kkm || 75;
           const importedSessions = buildImportedIpsViiSessions(examDate);
+          const wrongSessionId = `ses-usr-pd-0149024663-${IPS_VII_EXAM_ID}`;
 
           setExamSessions(prev => {
             const map = new Map(prev.map(s => [s.id, s]));
+            const wrongExisting = map.get(wrongSessionId);
+            if (wrongExisting && wrongExisting.attendanceNotes === 'Nilai resmi IPS Kelas VII (Impor Admin)') {
+              map.delete(wrongSessionId);
+            }
             importedSessions.forEach(s => {
               const existing = map.get(s.id);
               if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
@@ -6223,6 +6350,11 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
           setStudentGrades(prev => {
             const next = { ...prev };
+            if (next['usr-pd-0149024663']) {
+              next['usr-pd-0149024663'] = next['usr-pd-0149024663'].filter(
+                g => g.code.toUpperCase() !== IPS_VII_EXAM_ID.toUpperCase()
+              );
+            }
             importedSessions.forEach(s => {
               const existing = next[s.studentId] || [];
               const hasExisting = existing.some(
@@ -6243,6 +6375,113 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             try {
               const existingSnap = await getDocs(
                 query(collection(db, 'examSessions'), where('examId', '==', IPS_VII_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              let shouldDeleteWrongImported = false;
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (sid === wrongSessionId && data.attendanceNotes === 'Nilai resmi IPS Kelas VII (Impor Admin)') {
+                  shouldDeleteWrongImported = true;
+                  return;
+                }
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              if (shouldDeleteWrongImported) {
+                await deleteDoc(doc(db, 'examSessions', wrongSessionId));
+              }
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: IPS_VII_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${IPS_VII_EXAM_ID}`);
+              localStorage.setItem('educbt_import_ips_vii_scores_v3_20261209', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+              // Retry automatically next session once Firestore quota resets
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_ips_vii_scores_v3_20261209', 'true');
+          }
+        }
+        if (needsIpsViiiScoresSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'import_ips_viii_scores_v1_20261209');
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === IPS_VIII_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-08';
+          const subjectName = targetExam?.subject || 'Ilmu Pengetahuan Sosial (IPS)';
+          const examTitle = targetExam?.title || 'PAS - IPS (VIII-1 s/d VIII-8)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedIpsViiiSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return;
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === IPS_VIII_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return;
+              const gradeEntry = buildImportedIpsViiiGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', IPS_VIII_EXAM_ID))
               );
               const existingSubmittedIds = new Set<string>();
               existingSnap.docs.forEach(d => {
@@ -6267,19 +6506,19 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               }
               await setDoc(markerRef, {
                 done: true,
-                examId: IPS_VII_EXAM_ID,
+                examId: IPS_VIII_EXAM_ID,
                 importedCount: sessionsToWrite.length,
                 preservedExistingCount: importedSessions.length - sessionsToWrite.length,
                 syncedAt: new Date().toISOString(),
               });
-              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${IPS_VII_EXAM_ID}`);
-              localStorage.setItem('educbt_import_ips_vii_scores_v1_20261209', 'true');
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${IPS_VIII_EXAM_ID}`);
+              localStorage.setItem('educbt_import_ips_viii_scores_v1_20261209', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_ips_vii_scores_v1_20261209', 'true');
+            localStorage.setItem('educbt_import_ips_viii_scores_v1_20261209', 'true');
           }
         }
         if (needsIpsIxScoresSync) {

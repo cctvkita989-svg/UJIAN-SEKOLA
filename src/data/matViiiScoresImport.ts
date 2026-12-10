@@ -230,6 +230,19 @@ const RAW_MAT_VIII_IMPORTED_SCORES: MatViiiScoreEntry[] = [
   { studentId: 'usr-pd-3139098728', correctCount: 7, score: 23 }, // VIII-7 - RAHMANSYAH LAOLI (23,33 => 7/30 => 23)
   { studentId: 'usr-pd-3134436621', correctCount: 10, score: 33 }, // VIII-7 - WAHYUDHI MANIK (33,33 => 10/30 => 33)
   { studentId: 'usr-pd-3132152888', correctCount: 14, score: 47 }, // VIII-7 - NASRAN PARGAULAN (46,67 => 14/30 => 47)
+  // Tambahan nilai kertas Matematika Kelas VIII-8 dari guru mapel
+  { studentId: 'usr-pd-0126750766', correctCount: 23, score: 76 }, // VIII-8 - ADE SATRIA TEGUH ZAI (Nilai kertas => 76)
+  { studentId: 'usr-pd-3123741708', correctCount: 23, score: 76 }, // VIII-8 - ALDY ARDIANSYAH (Nilai kertas => 76)
+  { studentId: 'usr-pd-0133817722', correctCount: 22, score: 73 }, // VIII-8 - BAYU ADITIA (Nilai kertas => 73)
+  { studentId: 'usr-pd-3135779583', correctCount: 23, score: 76 }, // VIII-8 - DAMAR ULANSAH TANJUNG (Nilai kertas => 76)
+  { studentId: 'usr-pd-3132821635', correctCount: 24, score: 80 }, // VIII-8 - DIKA NATHAYU BATE'E (Nilai kertas => 80)
+  { studentId: 'usr-pd-3133923609', correctCount: 20, score: 66 }, // VIII-8 - DWI MARWAH RAHMADANI PASARIBU (Nilai kertas => 66)
+  { studentId: 'usr-pd-3136817558', correctCount: 23, score: 76 }, // VIII-8 - FAUZAN AMRI (Nilai kertas => 76)
+  { studentId: 'usr-pd-0136831651', correctCount: 23, score: 76 }, // VIII-8 - JANSEN MELANDO SIMANGUNSONG (Nilai kertas => 76)
+  { studentId: 'usr-pd-3138200923', correctCount: 5, score: 16 }, // VIII-8 - MURYATI OKTAVIA NAIBAHO (Nilai kertas => 16)
+  { studentId: 'usr-pd-0131195483', correctCount: 20, score: 66 }, // VIII-8 - RAFA HAIQAL SUKRIYANTO PANGGABEAN (Nilai kertas => 66)
+  { studentId: 'usr-pd-3124869998', correctCount: 24, score: 80 }, // VIII-8 - RAGIL TRI AFFANDI HULU (Nilai kertas => 80)
+  { studentId: 'usr-pd-3127027676', correctCount: 25, score: 83 }, // VIII-8 - RENDI ADAMSYAH BUGIS (Nilai kertas => 83)
 ];
 
 const BEST_SCORE_MAP = new Map<string, MatViiiScoreEntry>();

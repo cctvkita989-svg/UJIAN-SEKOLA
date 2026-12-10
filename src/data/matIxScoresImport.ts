@@ -423,6 +423,24 @@ const RAW_MAT_IX_IMPORTED_SCORES: MatIxScoreEntry[] = [
   { studentId: 'usr-pd-3133284704', score: 46 }, // IX-8 - SYUKRI SYAFAAT ANUGRAH (9-9)
   { studentId: 'usr-pd-0119722851', score: 25 }, // IX-8 - YONATAN LIARIS SIMAMORA (9-10)
   { studentId: 'usr-pd-3126126277', score: 26 }, // IX-8 - YUSUF RAKHA ATHAYA (9-9)
+  // ==================== Tambahan Nilai MTK IX-6, IX-7, IX-8 yang Belum Ada ====================
+  { studentId: 'usr-pd-0129168475', score: 72 }, // IX-6 - SEMSION SAMI'UN LAOLI (9-7)
+  { studentId: 'usr-pd-3110937104', score: 81 }, // IX-6 - KAMILA RIZQA (9-7)
+  { studentId: 'usr-pd-0121516320', score: 74 }, // IX-6 - DOMINICO SIREGAR (9-7)
+  { studentId: 'usr-pd-3127458087', score: 71 }, // IX-6 - WIDYA SELVIANA MENDROFA (9-7)
+  { studentId: 'usr-pd-0126343429', score: 76 }, // IX-6 - KLARISA KRISTIANI SAMOSIR (9-7)
+  { studentId: 'usr-pd-3127804646', score: 32 }, // IX-6 - DAFFA PRATAMA SIREGAR
+  { studentId: 'usr-pd-0129552321', score: 70 }, // IX-6 - HENDRIAN JOSEPH M MARPAUNG (9-7)
+  { studentId: 'usr-pd-0123173479', score: 20 }, // IX-7 - ARTA MANNA SIREGAR (9-8)
+  { studentId: 'usr-pd-0124393465', score: 32 }, // IX-7 - NATASIAH ANGRAIINI HALIM MARBUN (9-8)
+  { studentId: 'usr-pd-0111592679', score: 37 }, // IX-7 - WILLIAN SIAHAAN (9-8)
+  { studentId: 'usr-pd-0114339801', score: 28 }, // IX-7 - SELFINA LAOLI (9-8)
+  { studentId: 'usr-pd-0124727215', score: 32 }, // IX-8 - RAHEL QUASI MODO GENITI TAMBUNAN (9-9)
+  { studentId: 'usr-pd-0121699343', score: 17 }, // IX-8 - NABILA AZRA TANJUNG (9-9)
+  { studentId: 'usr-pd-0114860982', score: 32 }, // IX-8 - BEATRIX FEDORA MANURUNG (9-10)
+  { studentId: 'usr-pd-3131395582', score: 23 }, // IX-8 - MARMAN (9-9)
+  { studentId: 'usr-pd-0114410483', score: 27 }, // IX-8 - PUTRI SRI AYU NABABAN (9-10)
+  { studentId: 'usr-pd-3121733389', score: 35 }, // IX-8 - GLESIA NAINGGOLAN (9-9)
 ];
 
 // Deduplicate by studentId, always keeping the highest score

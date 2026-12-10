@@ -4958,7 +4958,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsPpknViiScoresSync = localStorage.getItem('educbt_import_ppkn_vii_scores_v1_20261208') !== 'true';
       needsPpknViiiScoresSync = localStorage.getItem('educbt_import_ppkn_viii_scores_v2_20261209') !== 'true';
       needsMatIxScoresSync = localStorage.getItem('educbt_import_mat_ix_scores_v3_20261209') !== 'true';
-      needsMatViiiScoresSync = localStorage.getItem('educbt_import_mat_viii_scores_v2_20261209') !== 'true';
+      needsMatViiiScoresSync = localStorage.getItem('educbt_import_mat_viii_scores_v3_20261209') !== 'true';
       needsIpsViiScoresSync = localStorage.getItem('educbt_import_ips_vii_scores_v1_20261209') !== 'true';
       needsIpsIxScoresSync = localStorage.getItem('educbt_import_ips_ix_scores_v1_20261209') !== 'true';
       needsBinViiScoresSync = localStorage.getItem('educbt_import_bin_vii_scores_v1_20261209') !== 'true';
@@ -6088,7 +6088,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsMatViiiScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_mat_viii_scores_v2_20261209');
+          const markerRef = doc(db, 'test', 'import_mat_viii_scores_v3_20261209');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -6175,13 +6175,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${MAT_VIII_EXAM_ID}`);
-              localStorage.setItem('educbt_import_mat_viii_scores_v2_20261209', 'true');
+              localStorage.setItem('educbt_import_mat_viii_scores_v3_20261209', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_mat_viii_scores_v2_20261209', 'true');
+            localStorage.setItem('educbt_import_mat_viii_scores_v3_20261209', 'true');
           }
         }
         if (needsIpsViiScoresSync) {

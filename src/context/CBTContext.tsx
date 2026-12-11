@@ -56,6 +56,7 @@ import {
 import {
   IPS_VII_EXAM_ID,
   IPS_VII_SCORE_BY_STUDENT_ID,
+  IPS_VII_5_AUTHORITATIVE_STUDENT_IDS,
   buildImportedIpsViiSessions,
   buildImportedIpsViiGradeEntry,
 } from '../data/ipsViiScoresImport';
@@ -102,10 +103,22 @@ import {
   buildImportedSbkViiiGradeEntry,
 } from '../data/sbkViiiScoresImport';
 import {
+  SBK_IX_EXAM_ID,
+  SBK_IX_SCORE_BY_STUDENT_ID,
+  buildImportedSbkIxSessions,
+  buildImportedSbkIxGradeEntry,
+} from '../data/sbkIxScoresImport';
+import {
   IPA_EXAM_IDS,
   IPA_PULLED_SESSIONS,
   buildPulledIpaGradeEntry,
 } from '../data/ipaScoresImport';
+import {
+  IPA_CORRECTION_ENTRIES,
+  IPA_CORRECTION_SESSION_ID_SET,
+  buildIpaCorrectionSessions,
+  buildIpaCorrectionGradeEntry,
+} from '../data/ipaCorrectionsImport';
 import { generate800StudentsData } from '../utils/simulation800';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
@@ -1437,10 +1450,15 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (importedScore === undefined) return;
 
         const ownSession = buildImportedIpsViiSessions(examDate).find(s => s.studentId === currentUser.id);
+        const isAuthoritative = IPS_VII_5_AUTHORITATIVE_STUDENT_IDS.has(currentUser.id);
         if (ownSession) {
           setExamSessions(prev => {
             const existing = prev.find(s => s.id === ownSession.id);
-            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            if (isAuthoritative) {
+              if (existing && existing.status === 'submitted' && existing.score === ownSession.score) {
+                return prev;
+              }
+            } else if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
               return prev;
             }
             const map = new Map(prev.map(s => [s.id, s]));
@@ -1451,10 +1469,17 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const gradeEntry = buildImportedIpsViiGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
         setStudentGrades(prev => {
           const existing = prev[currentUser.id] || [];
-          const hasExisting = existing.some(
+          const idx = existing.findIndex(
             g => g.code.toUpperCase() === IPS_VII_EXAM_ID.toUpperCase()
           );
-          if (hasExisting) return prev;
+          if (idx !== -1) {
+            if (isAuthoritative && existing[idx].score !== gradeEntry.score) {
+              const updated = [...existing];
+              updated[idx] = gradeEntry;
+              return { ...prev, [currentUser.id]: updated };
+            }
+            return prev;
+          }
           return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
         });
         return;
@@ -1472,7 +1497,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         importedSessions.forEach(s => {
           const existing = map.get(s.id);
-          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+          const isAuthoritative = IPS_VII_5_AUTHORITATIVE_STUDENT_IDS.has(s.studentId);
+          if (isAuthoritative) {
+            if (existing && existing.status === 'submitted' && existing.score === s.score) {
+              return;
+            }
+          } else if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
             return;
           }
           map.set(s.id, s);
@@ -1493,11 +1523,19 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         importedSessions.forEach(s => {
           const existing = next[s.studentId] || [];
-          const hasExisting = existing.some(
+          const gradeEntry = buildImportedIpsViiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          const idx = existing.findIndex(
             g => g.code.toUpperCase() === IPS_VII_EXAM_ID.toUpperCase()
           );
-          if (hasExisting) return;
-          const gradeEntry = buildImportedIpsViiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          if (idx !== -1) {
+            if (IPS_VII_5_AUTHORITATIVE_STUDENT_IDS.has(s.studentId) && existing[idx].score !== gradeEntry.score) {
+              const updated = [...existing];
+              updated[idx] = gradeEntry;
+              next[s.studentId] = updated;
+              changed = true;
+            }
+            return;
+          }
           next[s.studentId] = [gradeEntry, ...existing];
           changed = true;
         });
@@ -1996,6 +2034,76 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {}
   }, [isAuthenticated, currentUser.id, currentUser.role]);
 
+  // Ensure official Seni Budaya Kelas IX imported scores are ALWAYS available locally WITHOUT overwriting any existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === SBK_IX_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Seni Budaya';
+      const examTitle = targetExam?.title || 'PAS - Seni Budaya (IX-1 s/d IX-8)';
+      const examDate = targetExam?.examDate || '2026-12-09';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = SBK_IX_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+
+        const ownSession = buildImportedSbkIxSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev;
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedSbkIxGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === SBK_IX_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev;
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        return;
+      }
+
+      const importedSessions = buildImportedSbkIxSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        let changed = false;
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return;
+          }
+          map.set(s.id, s);
+          changed = true;
+        });
+        return changed ? Array.from(map.values()) : prev;
+      });
+      setStudentGrades(prev => {
+        let changed = false;
+        const next = { ...prev };
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === SBK_IX_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return;
+          const gradeEntry = buildImportedSbkIxGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+          changed = true;
+        });
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
   // Ensure pulled IPA VII/VIII/IX sessions & submitted scores stay available locally without overwriting newer scores, answers, MTK, or PPKn
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -2005,10 +2113,21 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .filter(e => (IPA_EXAM_IDS as readonly string[]).includes(e.id))
           .map(e => [e.id, e])
       );
+      const examDateByExamId: Record<string, string> = {
+        'pas-draft-h1-ipa-vii': examMetaMap.get('pas-draft-h1-ipa-vii')?.examDate || '2026-12-07',
+        'pas-draft-h1-ipa-viii': examMetaMap.get('pas-draft-h1-ipa-viii')?.examDate || '2026-12-07',
+      };
+      const correctionSessions = buildIpaCorrectionSessions(examDateByExamId);
 
       if (currentUser.role === 'siswa') {
-        const ownIpaSessions = IPA_PULLED_SESSIONS.filter(s => s.studentId === currentUser.id);
-        if (ownIpaSessions.length === 0) return;
+        const ownIpaSessions = IPA_PULLED_SESSIONS.filter(
+          s => s.studentId === currentUser.id && !IPA_CORRECTION_SESSION_ID_SET.has(s.id)
+        );
+        const ownCorrections = correctionSessions.filter(s => s.studentId === currentUser.id);
+        const ownCorrectionEntries = IPA_CORRECTION_ENTRIES.filter(
+          e => e.studentId === currentUser.id
+        );
+        if (ownIpaSessions.length === 0 && ownCorrections.length === 0) return;
 
         setExamSessions(prev => {
           const map = new Map(prev.map(s => [s.id, s]));
@@ -2026,13 +2145,25 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               changed = true;
             }
           });
+          ownCorrections.forEach(s => {
+            const existing = map.get(s.id);
+            if (
+              !existing ||
+              existing.status !== 'submitted' ||
+              existing.score !== s.score ||
+              existing.correctCount !== s.correctCount
+            ) {
+              map.set(s.id, s);
+              changed = true;
+            }
+          });
           return changed ? Array.from(map.values()) : prev;
         });
 
         const submittedOwn = ownIpaSessions.filter(
           s => s.status === 'submitted' && typeof s.score === 'number'
         );
-        if (submittedOwn.length > 0) {
+        if (submittedOwn.length > 0 || ownCorrectionEntries.length > 0) {
           setStudentGrades(prev => {
             const existing = prev[currentUser.id] || [];
             let nextList = existing;
@@ -2051,6 +2182,26 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               nextList = [gradeEntry, ...nextList];
               changed = true;
             });
+            ownCorrectionEntries.forEach(entry => {
+              const meta = examMetaMap.get(entry.examId);
+              const gradeEntry = buildIpaCorrectionGradeEntry(entry, {
+                subject: meta?.subject || 'Ilmu Pengetahuan Alam (IPA)',
+                examTitle: meta?.title,
+                kkm: meta?.kkm || 75,
+              });
+              const idx = nextList.findIndex(
+                g => g.code.toUpperCase() === entry.examId.toUpperCase()
+              );
+              if (idx === -1) {
+                nextList = [gradeEntry, ...nextList];
+                changed = true;
+              } else if (nextList[idx].score !== gradeEntry.score) {
+                const updated = [...nextList];
+                updated[idx] = gradeEntry;
+                nextList = updated;
+                changed = true;
+              }
+            });
             return changed ? { ...prev, [currentUser.id]: nextList } : prev;
           });
         }
@@ -2061,6 +2212,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const map = new Map(prev.map(s => [s.id, s]));
         let changed = false;
         IPA_PULLED_SESSIONS.forEach(s => {
+          if (IPA_CORRECTION_SESSION_ID_SET.has(s.id)) return;
           const existing = map.get(s.id);
           if (s.status === 'submitted' && typeof s.score === 'number') {
             if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
@@ -2073,12 +2225,25 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             changed = true;
           }
         });
+        correctionSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (
+            !existing ||
+            existing.status !== 'submitted' ||
+            existing.score !== s.score ||
+            existing.correctCount !== s.correctCount
+          ) {
+            map.set(s.id, s);
+            changed = true;
+          }
+        });
         return changed ? Array.from(map.values()) : prev;
       });
       setStudentGrades(prev => {
         let changed = false;
         const next = { ...prev };
         IPA_PULLED_SESSIONS.forEach(s => {
+          if (IPA_CORRECTION_SESSION_ID_SET.has(s.id)) return;
           if (s.status !== 'submitted' || typeof s.score !== 'number') return;
           const existing = next[s.studentId] || [];
           const hasExisting = existing.some(
@@ -2093,6 +2258,27 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
           next[s.studentId] = [gradeEntry, ...existing];
           changed = true;
+        });
+        IPA_CORRECTION_ENTRIES.forEach(entry => {
+          const existing = next[entry.studentId] || [];
+          const meta = examMetaMap.get(entry.examId);
+          const gradeEntry = buildIpaCorrectionGradeEntry(entry, {
+            subject: meta?.subject || 'Ilmu Pengetahuan Alam (IPA)',
+            examTitle: meta?.title,
+            kkm: meta?.kkm || 75,
+          });
+          const idx = existing.findIndex(
+            g => g.code.toUpperCase() === entry.examId.toUpperCase()
+          );
+          if (idx === -1) {
+            next[entry.studentId] = [gradeEntry, ...existing];
+            changed = true;
+          } else if (existing[idx].score !== gradeEntry.score) {
+            const updated = [...existing];
+            updated[idx] = gradeEntry;
+            next[entry.studentId] = updated;
+            changed = true;
+          }
         });
         return changed ? next : prev;
       });
@@ -2349,6 +2535,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         examsRef.current.find(e => e.id === IPS_VII_EXAM_ID)?.examDate || '2026-12-08';
       buildImportedIpsViiSessions(examDateIpsVii).forEach(imp => {
         const cur = map.get(imp.id);
+        if (IPS_VII_5_AUTHORITATIVE_STUDENT_IDS.has(imp.studentId)) {
+          if (!cur || cur.status !== 'submitted' || cur.score !== imp.score) {
+            map.set(imp.id, imp);
+          }
+          return;
+        }
         if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
           map.set(imp.id, imp);
         }
@@ -2424,15 +2616,44 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       });
     }
+    if (!targetExamId || targetExamId === SBK_IX_EXAM_ID) {
+      const examDateSbkIx =
+        examsRef.current.find(e => e.id === SBK_IX_EXAM_ID)?.examDate || '2026-12-09';
+      buildImportedSbkIxSessions(examDateSbkIx).forEach(imp => {
+        const cur = map.get(imp.id);
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+          map.set(imp.id, imp);
+        }
+      });
+    }
     if (!targetExamId || (IPA_EXAM_IDS as readonly string[]).includes(targetExamId)) {
       IPA_PULLED_SESSIONS.forEach(imp => {
         if (targetExamId && imp.examId !== targetExamId) return;
+        if (IPA_CORRECTION_SESSION_ID_SET.has(imp.id)) return;
         const cur = map.get(imp.id);
         if (imp.status === 'submitted' && typeof imp.score === 'number') {
           if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
             map.set(imp.id, imp);
           }
         } else if (!cur) {
+          map.set(imp.id, imp);
+        }
+      });
+      const examDateByExamId: Record<string, string> = {
+        'pas-draft-h1-ipa-vii':
+          examsRef.current.find(e => e.id === 'pas-draft-h1-ipa-vii')?.examDate || '2026-12-07',
+        'pas-draft-h1-ipa-viii':
+          examsRef.current.find(e => e.id === 'pas-draft-h1-ipa-viii')?.examDate || '2026-12-07',
+      };
+      buildIpaCorrectionSessions(examDateByExamId).forEach(imp => {
+        if (targetExamId && imp.examId !== targetExamId) return;
+        const cur = map.get(imp.id);
+        if (
+          !cur ||
+          cur.status !== 'submitted' ||
+          cur.score !== imp.score ||
+          cur.correctCount !== imp.correctCount
+        ) {
           map.set(imp.id, imp);
         }
       });
@@ -5064,6 +5285,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let needsBinIxScoresSync = false;
     let needsSbkViiScoresSync = false;
     let needsSbkViiiScoresSync = false;
+    let needsSbkIxScoresSync = false;
+    let needsIpaFixesSync = false;
     try {
       needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v21') !== 'true';
       needsSimulasiLogReset = localStorage.getItem('educbt_simulasi_log_reset_20261202') !== 'true';
@@ -5078,15 +5301,17 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsPpknViiScoresSync = localStorage.getItem('educbt_import_ppkn_vii_scores_v1_20261208') !== 'true';
       needsPpknViiiScoresSync = localStorage.getItem('educbt_import_ppkn_viii_scores_v2_20261209') !== 'true';
       needsMatIxScoresSync = localStorage.getItem('educbt_import_mat_ix_scores_v3_20261209') !== 'true';
-      needsMatViiiScoresSync = localStorage.getItem('educbt_import_mat_viii_scores_v4_20261209') !== 'true';
-      needsIpsViiScoresSync = localStorage.getItem('educbt_import_ips_vii_scores_v3_20261209') !== 'true';
+      needsMatViiiScoresSync = localStorage.getItem('educbt_import_mat_viii_scores_v5_20261209') !== 'true';
+      needsIpsViiScoresSync = localStorage.getItem('educbt_import_ips_vii_scores_v4_20261209') !== 'true';
       needsIpsViiiScoresSync = localStorage.getItem('educbt_import_ips_viii_scores_v1_20261209') !== 'true';
       needsIpsIxScoresSync = localStorage.getItem('educbt_import_ips_ix_scores_v1_20261209') !== 'true';
       needsBinViiScoresSync = localStorage.getItem('educbt_import_bin_vii_scores_v1_20261209') !== 'true';
-      needsBinViiiScoresSync = localStorage.getItem('educbt_import_bin_viii_scores_v1_20261209') !== 'true';
-      needsBinIxScoresSync = localStorage.getItem('educbt_import_bin_ix_scores_v1_20261209') !== 'true';
+      needsBinViiiScoresSync = localStorage.getItem('educbt_import_bin_viii_scores_v2_20261210') !== 'true';
+      needsBinIxScoresSync = localStorage.getItem('educbt_import_bin_ix_scores_v2_20261210') !== 'true';
       needsSbkViiScoresSync = localStorage.getItem('educbt_import_sbk_vii_scores_v1_20261209') !== 'true';
       needsSbkViiiScoresSync = localStorage.getItem('educbt_import_sbk_viii_scores_v1_20261209') !== 'true';
+      needsSbkIxScoresSync = localStorage.getItem('educbt_import_sbk_ix_scores_v1_20261210') !== 'true';
+      needsIpaFixesSync = localStorage.getItem('educbt_import_ipa_fixes_v1_20261210') !== 'true';
     } catch {
       return;
     }
@@ -5112,7 +5337,9 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       !needsBinViiiScoresSync &&
       !needsBinIxScoresSync &&
       !needsSbkViiScoresSync &&
-      !needsSbkViiiScoresSync
+      !needsSbkViiiScoresSync &&
+      !needsSbkIxScoresSync &&
+      !needsIpaFixesSync
     ) {
       return;
     }
@@ -6210,7 +6437,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsMatViiiScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_mat_viii_scores_v4_20261209');
+          const markerRef = doc(db, 'test', 'import_mat_viii_scores_v5_20261209');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -6297,18 +6524,18 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${MAT_VIII_EXAM_ID}`);
-              localStorage.setItem('educbt_import_mat_viii_scores_v4_20261209', 'true');
+              localStorage.setItem('educbt_import_mat_viii_scores_v5_20261209', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_mat_viii_scores_v4_20261209', 'true');
+            localStorage.setItem('educbt_import_mat_viii_scores_v5_20261209', 'true');
           }
         }
         if (needsIpsViiScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_ips_vii_scores_v3_20261209');
+          const markerRef = doc(db, 'test', 'import_ips_vii_scores_v4_20261209');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -6341,7 +6568,11 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
             importedSessions.forEach(s => {
               const existing = map.get(s.id);
-              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              if (IPS_VII_5_AUTHORITATIVE_STUDENT_IDS.has(s.studentId)) {
+                if (existing && existing.status === 'submitted' && existing.score === s.score) {
+                  return;
+                }
+              } else if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
                 return;
               }
               map.set(s.id, s);
@@ -6357,15 +6588,22 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
             importedSessions.forEach(s => {
               const existing = next[s.studentId] || [];
-              const hasExisting = existing.some(
-                g => g.code.toUpperCase() === IPS_VII_EXAM_ID.toUpperCase()
-              );
-              if (hasExisting) return;
               const gradeEntry = buildImportedIpsViiGradeEntry(s.score ?? 0, {
                 subject: subjectName,
                 examTitle,
                 kkm,
               });
+              const idx = existing.findIndex(
+                g => g.code.toUpperCase() === IPS_VII_EXAM_ID.toUpperCase()
+              );
+              if (idx !== -1) {
+                if (IPS_VII_5_AUTHORITATIVE_STUDENT_IDS.has(s.studentId) && existing[idx].score !== gradeEntry.score) {
+                  const updated = [...existing];
+                  updated[idx] = gradeEntry;
+                  next[s.studentId] = updated;
+                }
+                return;
+              }
               next[s.studentId] = [gradeEntry, ...existing];
             });
             return next;
@@ -6376,7 +6614,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               const existingSnap = await getDocs(
                 query(collection(db, 'examSessions'), where('examId', '==', IPS_VII_EXAM_ID))
               );
-              const existingSubmittedIds = new Set<string>();
+              const existingById = new Map<string, ExamSession>();
               let shouldDeleteWrongImported = false;
               existingSnap.docs.forEach(d => {
                 const data = d.data() as ExamSession;
@@ -6385,16 +6623,20 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   shouldDeleteWrongImported = true;
                   return;
                 }
-                if (data.status === 'submitted' && typeof data.score === 'number') {
-                  existingSubmittedIds.add(sid);
-                }
+                existingById.set(sid, data);
               });
 
               if (shouldDeleteWrongImported) {
                 await deleteDoc(doc(db, 'examSessions', wrongSessionId));
               }
 
-              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              const sessionsToWrite = importedSessions.filter(ses => {
+                const existing = existingById.get(ses.id);
+                if (IPS_VII_5_AUTHORITATIVE_STUDENT_IDS.has(ses.studentId)) {
+                  return !existing || existing.status !== 'submitted' || existing.score !== ses.score;
+                }
+                return !existing || existing.status !== 'submitted' || typeof existing.score !== 'number';
+              });
               for (let i = 0; i < sessionsToWrite.length; i += 400) {
                 const batch = writeBatch(db);
                 sessionsToWrite.slice(i, i + 400).forEach(ses => {
@@ -6414,13 +6656,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${IPS_VII_EXAM_ID}`);
-              localStorage.setItem('educbt_import_ips_vii_scores_v3_20261209', 'true');
+              localStorage.setItem('educbt_import_ips_vii_scores_v4_20261209', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_ips_vii_scores_v3_20261209', 'true');
+            localStorage.setItem('educbt_import_ips_vii_scores_v4_20261209', 'true');
           }
         }
         if (needsIpsViiiScoresSync) {
@@ -6719,7 +6961,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsBinViiiScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_bin_viii_scores_v1_20261209');
+          const markerRef = doc(db, 'test', 'import_bin_viii_scores_v2_20261210');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -6806,18 +7048,18 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${BIN_VIII_EXAM_ID}`);
-              localStorage.setItem('educbt_import_bin_viii_scores_v1_20261209', 'true');
+              localStorage.setItem('educbt_import_bin_viii_scores_v2_20261210', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_bin_viii_scores_v1_20261209', 'true');
+            localStorage.setItem('educbt_import_bin_viii_scores_v2_20261210', 'true');
           }
         }
         if (needsBinIxScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_bin_ix_scores_v1_20261209');
+          const markerRef = doc(db, 'test', 'import_bin_ix_scores_v2_20261210');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -6904,13 +7146,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${BIN_IX_EXAM_ID}`);
-              localStorage.setItem('educbt_import_bin_ix_scores_v1_20261209', 'true');
+              localStorage.setItem('educbt_import_bin_ix_scores_v2_20261210', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_bin_ix_scores_v1_20261209', 'true');
+            localStorage.setItem('educbt_import_bin_ix_scores_v2_20261210', 'true');
           }
         }
         if (needsSbkViiScoresSync) {
@@ -7107,6 +7349,200 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           } else if (alreadyDoneInCloud) {
             localStorage.setItem('educbt_import_sbk_viii_scores_v1_20261209', 'true');
+          }
+        }
+        if (needsSbkIxScoresSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'import_sbk_ix_scores_v1_20261210');
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === SBK_IX_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-09';
+          const subjectName = targetExam?.subject || 'Seni Budaya';
+          const examTitle = targetExam?.title || 'PAS - Seni Budaya (IX-1 s/d IX-8)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedSbkIxSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return;
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === SBK_IX_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return;
+              const gradeEntry = buildImportedSbkIxGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', SBK_IX_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: SBK_IX_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${SBK_IX_EXAM_ID}`);
+              localStorage.setItem('educbt_import_sbk_ix_scores_v1_20261210', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+              // Retry automatically next session once Firestore quota resets
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_sbk_ix_scores_v1_20261210', 'true');
+          }
+        }
+        if (needsIpaFixesSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'import_ipa_fixes_v1_20261210');
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const examMetaMap = new Map(
+            examsRef.current
+              .filter(e => (IPA_EXAM_IDS as readonly string[]).includes(e.id))
+              .map(e => [e.id, e])
+          );
+          const examDateByExamId: Record<string, string> = {
+            'pas-draft-h1-ipa-vii': examMetaMap.get('pas-draft-h1-ipa-vii')?.examDate || '2026-12-07',
+            'pas-draft-h1-ipa-viii': examMetaMap.get('pas-draft-h1-ipa-viii')?.examDate || '2026-12-07',
+          };
+          const correctionSessions = buildIpaCorrectionSessions(examDateByExamId);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            correctionSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (
+                !existing ||
+                existing.status !== 'submitted' ||
+                existing.score !== s.score ||
+                existing.correctCount !== s.correctCount
+              ) {
+                map.set(s.id, s);
+              }
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            IPA_CORRECTION_ENTRIES.forEach(entry => {
+              const existing = next[entry.studentId] || [];
+              const meta = examMetaMap.get(entry.examId);
+              const gradeEntry = buildIpaCorrectionGradeEntry(entry, {
+                subject: meta?.subject || 'Ilmu Pengetahuan Alam (IPA)',
+                examTitle: meta?.title,
+                kkm: meta?.kkm || 75,
+              });
+              const idx = existing.findIndex(
+                g => g.code.toUpperCase() === entry.examId.toUpperCase()
+              );
+              if (idx === -1) {
+                next[entry.studentId] = [gradeEntry, ...existing];
+              } else if (existing[idx].score !== gradeEntry.score) {
+                const updated = [...existing];
+                updated[idx] = gradeEntry;
+                next[entry.studentId] = updated;
+              }
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const batch = writeBatch(db);
+              correctionSessions.forEach(ses => {
+                batch.set(
+                  doc(db, 'examSessions', ses.id),
+                  JSON.parse(JSON.stringify(ses)),
+                  { merge: true }
+                );
+              });
+              await batch.commit();
+              await setDoc(markerRef, {
+                done: true,
+                updatedCount: correctionSessions.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete('snapshot_exam:pas-draft-h1-ipa-vii');
+              fetchedSessionSnapshotsRef.current.delete('snapshot_exam:pas-draft-h1-ipa-viii');
+              localStorage.setItem('educbt_import_ipa_fixes_v1_20261210', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+              // Retry automatically next session once Firestore quota resets
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_ipa_fixes_v1_20261210', 'true');
           }
         }
       } catch {

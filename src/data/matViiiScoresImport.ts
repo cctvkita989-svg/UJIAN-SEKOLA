@@ -243,6 +243,19 @@ const RAW_MAT_VIII_IMPORTED_SCORES: MatViiiScoreEntry[] = [
   { studentId: 'usr-pd-0131195483', correctCount: 20, score: 66 }, // VIII-8 - RAFA HAIQAL SUKRIYANTO PANGGABEAN (Nilai kertas => 66)
   { studentId: 'usr-pd-3124869998', correctCount: 24, score: 80 }, // VIII-8 - RAGIL TRI AFFANDI HULU (Nilai kertas => 80)
   { studentId: 'usr-pd-3127027676', correctCount: 25, score: 83 }, // VIII-8 - RENDI ADAMSYAH BUGIS (Nilai kertas => 83)
+  // Tambahan nilai kertas Matematika Kelas VIII-5 dari guru mapel
+  { studentId: 'usr-pd-0137580888', correctCount: 12, score: 39 }, // VIII-5 - ROSWITA LASE (Nilai kertas => 39)
+  { studentId: 'usr-pd-0126917193', correctCount: 13, score: 43 }, // VIII-5 - NAUFAL RAFIF SIAGIAN (Nilai kertas => 43)
+  { studentId: 'usr-pd-3139665914', correctCount: 10, score: 33 }, // VIII-5 - GILBERT JANRIANO HUTABARAT (Nilai kertas => 33)
+  { studentId: 'usr-pd-3139475855', correctCount: 14, score: 46 }, // VIII-5 - TASYA TANJUNG (Nilai kertas => 46)
+  { studentId: 'usr-pd-3139922093', correctCount: 12, score: 40 }, // VIII-5 - FIRDAUS WARUWU (Nilai kertas => 40)
+  { studentId: 'usr-pd-0135256184', correctCount: 13, score: 42 }, // VIII-5 - FRA EL FEBRIANTO PAKPAHAN (Nilai kertas => 42)
+  { studentId: 'usr-pd-0126833147', correctCount: 13, score: 42 }, // VIII-5 - MULAK RAJA NAINGGOLAN (Nilai kertas => 42)
+  { studentId: 'usr-pd-3134404341', correctCount: 6, score: 20 }, // VIII-5 - ALFI SYAHRI ZILDJIAN (Nilai kertas => 20)
+  { studentId: 'usr-pd-0122870876', correctCount: 10, score: 33 }, // VIII-5 - ANGELLISA NAFKANIA (Nilai kertas => 33)
+  { studentId: 'usr-pd-0132713402', correctCount: 12, score: 40 }, // VIII-5 - SEBASTIAN FRIZT MANALU (Nilai kertas => 40)
+  { studentId: 'usr-pd-0123259484', correctCount: 10, score: 33 }, // VIII-5 - JEHOICHIN JASVER MAXIMUS TARIHORAN (Nilai kertas => 33)
+  { studentId: 'usr-pd-0121568484', correctCount: 11, score: 36 }, // VIII-5 - CHRISTIAN SIHOMBING (Nilai kertas => 36)
 ];
 
 const BEST_SCORE_MAP = new Map<string, MatViiiScoreEntry>();

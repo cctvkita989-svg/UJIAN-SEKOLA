@@ -149,26 +149,41 @@ const RAW_IPS_VII_IMPORTED_SCORES: IpsViiScoreEntry[] = [
   { studentId: 'usr-pd-0142945626', correctCount: 32, score: 80 }, // VII-4 - SEANDY ROBERT S.M.SIANIPAR (32/40 => 80)
   { studentId: 'usr-pd-3142425721', correctCount: 25, score: 62.5 }, // VII-4 - SYAHRINI SIMATUPANG (25/40 => 62.5)
   { studentId: 'usr-pd-3138449889', correctCount: 18, score: 45 }, // VII-4 - YASMIN NASUTION (18/40 => 45)
-  { studentId: 'usr-pd-3148317917', correctCount: 15, score: 37.5 }, // VII-5 - ALVIN JOE MARBUN (15/40 => 37.5)
-  { studentId: 'usr-pd-3140123724', correctCount: 15, score: 37.5 }, // VII-5 - AMAR FANDU TANJUNG (15/40 => 37.5)
-  { studentId: 'usr-pd-0147302410', correctCount: 32, score: 80 }, // VII-5 - ANGGUN SAH PUTRI LASE (32/40 => 80)
-  { studentId: 'usr-pd-0148374553', correctCount: 24, score: 60 }, // VII-5 - ARGA TIFANI HUTABARAT (24/40 => 60)
-  { studentId: 'usr-pd-0144247928', correctCount: 29, score: 72.5 }, // VII-5 - ARLAND NADIAU SIHITE (29/40 => 72.5)
-  { studentId: 'usr-pd-3145891146', correctCount: 18, score: 45 }, // VII-5 - ARYA ARDANTA PAKPAHAN (18/40 => 45)
-  { studentId: 'usr-pd-3139788339', correctCount: 26, score: 65 }, // VII-5 - DAMAR RIZKY APRILIYO (26/40 => 65)
-  { studentId: 'usr-pd-0131348704', correctCount: 24, score: 60 }, // VII-5 - DERYS MAWARNI TAMPUBOLON (24/40 => 60)
-  { studentId: 'usr-pd-3147104539', correctCount: 26, score: 65 }, // VII-5 - DWI NATASYA BR SIAGIAN (26/40 => 65)
-  { studentId: 'usr-pd-3134273548', correctCount: 24, score: 60 }, // VII-5 - ENJELIKA MENDROFA (24/40 => 60)
-  { studentId: 'usr-pd-3144674768', correctCount: 33, score: 82.5 }, // VII-5 - HAFIZ ADITYA SIMATUPANG (33/40 => 82.5)
-  { studentId: 'usr-pd-3148319856', correctCount: 30, score: 75 }, // VII-5 - KARIN OKTAPIA ZEBUA (30/40 => 75)
-  { studentId: 'usr-pd-0133560137', correctCount: 31, score: 77.5 }, // VII-5 - M. GELBRIN AL-BAQI HASIBUAN (31/40 => 77.5)
-  { studentId: 'usr-pd-3131212800', correctCount: 20, score: 50 }, // VII-5 - REPANSAH HUTAPEA (20/40 => 50)
-  { studentId: 'usr-pd-3138700852', correctCount: 26, score: 65 }, // VII-5 - RINDU AFTRI BATUBARA (26/40 => 65)
-  { studentId: 'usr-pd-3142714186', correctCount: 29, score: 72.5 }, // VII-5 - SENO PRASETYO WIYOKO (29/40 => 72.5)
-  { studentId: 'usr-pd-0141071999', correctCount: 14, score: 35 }, // VII-5 - SRI MASTIAN MY MARTINTUS ZALUKHU (14/40 => 35)
-  { studentId: 'usr-pd-3143928537', correctCount: 25, score: 62.5 }, // VII-5 - SYARIFAH HASANAH (25/40 => 62.5)
-  { studentId: 'usr-pd-0145407679', correctCount: 29, score: 72.5 }, // VII-5 - WENDA YANI CANTIKA SIMATUPANG (29/40 => 72.5)
-  { studentId: 'usr-pd-0142618948', correctCount: 28, score: 70 }, // VII-5 - WINNER JOY Y. SIPAHUTAR (28/40 => 70)
+  { studentId: 'usr-pd-3148317917', correctCount: 31, score: 77.5 }, // VII-5 - ALVIN JOE MARBUN (77.5)
+  { studentId: 'usr-pd-3140123724', correctCount: 18, score: 45 }, // VII-5 - AMAR FANDU TANJUNG (45)
+  { studentId: 'usr-pd-0147302410', correctCount: 37, score: 92.5 }, // VII-5 - ANGGUN SAH PUTRI LASE (92.5)
+  { studentId: 'usr-pd-0148374553', correctCount: 26, score: 65 }, // VII-5 - ARGA TIFANI HUTABARAT (65)
+  { studentId: 'usr-pd-0144247928', correctCount: 29, score: 72.5 }, // VII-5 - ARLAND NADIAU SIHITE (29/40 => 72.5; kosong di daftar terbaru, dipertahankan)
+  { studentId: 'usr-pd-3145891146', correctCount: 36, score: 90 }, // VII-5 - ARYA ARDANTA PAKPAHAN (90)
+  { studentId: 'usr-pd-0145848733', correctCount: 40, score: 100 }, // VII-5 - AXELLA DAMETTA MANALU (100)
+  { studentId: 'usr-pd-0137538634', correctCount: 34, score: 85 }, // VII-5 - BELLA ASTRIVO BATUBARA (85)
+  { studentId: 'usr-pd-3148814628', correctCount: 34, score: 85 }, // VII-5 - CHRISTOFEL KYRIE ELEISON SIAHAAN (85)
+  { studentId: 'usr-pd-3139788339', correctCount: 38, score: 95 }, // VII-5 - DAMAR RIZKY APRILIYO (95)
+  { studentId: 'usr-pd-0131348704', correctCount: 35, score: 87.5 }, // VII-5 - DERYS MAWARNI TAMPUBOLON (87.5)
+  { studentId: 'usr-pd-3147104539', correctCount: 36, score: 90 }, // VII-5 - DWI NATASYA BR SIAGIAN (90)
+  { studentId: 'usr-pd-3145972164', correctCount: 37, score: 92.5 }, // VII-5 - ELISABETH CHRISTINE HUTAGALUNG (92.5)
+  { studentId: 'usr-pd-3134273548', correctCount: 26, score: 65.5 }, // VII-5 - ENJELIKA MENDROFA (65.5)
+  { studentId: 'usr-pd-3140608125', correctCount: 29, score: 72.5 }, // VII-5 - FARHAN PRASISTA CANIAGO (72.5)
+  { studentId: 'usr-pd-0132780170', correctCount: 32, score: 80 }, // VII-5 - FEBIOLA ANGELICA BR SILABAN (80)
+  { studentId: 'usr-pd-0146505265', correctCount: 31, score: 77.5 }, // VII-5 - FELIX RAFAEL MANGIRING PURBA (77.5)
+  { studentId: 'usr-pd-3144674768', correctCount: 29, score: 72.5 }, // VII-5 - HAFIZ ADITYA SIMATUPANG (72.5)
+  { studentId: 'usr-pd-3148319856', correctCount: 34, score: 85 }, // VII-5 - KARIN OKTAPIA ZEBUA (85)
+  { studentId: 'usr-pd-0145945552', correctCount: 34, score: 85 }, // VII-5 - KAYLA CALISTA (85)
+  { studentId: 'usr-pd-3140961270', correctCount: 29, score: 72.5 }, // VII-5 - MUHAMMAD HAFIZ F. SIMANUNGKALIT (72.5)
+  { studentId: 'usr-pd-3131587764', correctCount: 32, score: 80 }, // VII-5 - NEYZAFI YUNA (80)
+  { studentId: 'usr-pd-3130532530', correctCount: 32, score: 80 }, // VII-5 - NUNUNG RESTIANA DAMANIK (80)
+  { studentId: 'usr-pd-3131212800', correctCount: 32, score: 80 }, // VII-5 - REPANSAH HUTAPEA (80)
+  { studentId: 'usr-pd-3138700852', correctCount: 37, score: 92.5 }, // VII-5 - RINDU AFTRI BATUBARA (92.5)
+  { studentId: 'usr-pd-3134605722', correctCount: 32, score: 80 }, // VII-5 - SASKIA AMELIA SINAGA (80)
+  { studentId: 'usr-pd-3142714186', correctCount: 37, score: 92.5 }, // VII-5 - SENO PRASETYO WIYOKO (92.5)
+  { studentId: 'usr-pd-0141071999', correctCount: 8, score: 20 }, // VII-5 - SRI MASTIAN MY MARTINTUS ZALUKHU (20)
+  { studentId: 'usr-pd-3136990013', correctCount: 35, score: 87.5 }, // VII-5 - SYAHWA RUKAYYAH (87.5)
+  { studentId: 'usr-pd-3143928537', correctCount: 25, score: 62.5 }, // VII-5 - SYARIFAH HASANAH (25/40 => 62.5; kosong di daftar terbaru, dipertahankan)
+  { studentId: 'usr-pd-3148442219', correctCount: 31, score: 77.5 }, // VII-5 - WAHYU ABADI PERKASA LUBIS (77.5)
+  { studentId: 'usr-pd-0145407679', correctCount: 33, score: 82.5 }, // VII-5 - WENDA YANI CANTIKA SIMATUPANG (82.5)
+  { studentId: 'usr-pd-0142618948', correctCount: 36, score: 90 }, // VII-5 - WINNER JOY Y. SIPAHUTAR (90)
+  { studentId: 'usr-pd-0133560137', correctCount: 28, score: 70 }, // VII-5 - M. GELBRIN AL-BAQI HASIBUAN [MUHAMMAD GEBRIN] (70)
+  { studentId: 'usr-pd-3142812607', correctCount: 37, score: 92.5 }, // VII-5 - MUHAMMAD IQBAL TANJUNG (92.5)
   { studentId: 'usr-pd-3147115984', correctCount: 18, score: 45 }, // VII-6 - ABDUL SAHLAN PASARIBU (18/40 => 45)
   { studentId: 'usr-pd-3139537319', correctCount: 23, score: 57.5 }, // VII-6 - ALWI ANSYAH HUTASUHUT (23/40 => 57.5)
   { studentId: 'usr-pd-0134520536', correctCount: 20, score: 50 }, // VII-6 - AMELIA ELISABET SIMAMORA (20/40 => 50)
@@ -293,6 +308,42 @@ export const IPS_VII_IMPORTED_SCORES: IpsViiScoreEntry[] = Array.from(BEST_SCORE
 export const IPS_VII_SCORE_BY_STUDENT_ID: Record<string, number> = Object.fromEntries(
   IPS_VII_IMPORTED_SCORES.map(item => [item.studentId, item.score])
 );
+
+export const IPS_VII_5_AUTHORITATIVE_STUDENT_IDS = new Set<string>([
+  'usr-pd-3148317917',
+  'usr-pd-3140123724',
+  'usr-pd-0147302410',
+  'usr-pd-0148374553',
+  'usr-pd-3145891146',
+  'usr-pd-0145848733',
+  'usr-pd-0137538634',
+  'usr-pd-3148814628',
+  'usr-pd-3139788339',
+  'usr-pd-0131348704',
+  'usr-pd-3147104539',
+  'usr-pd-3145972164',
+  'usr-pd-3134273548',
+  'usr-pd-3140608125',
+  'usr-pd-0132780170',
+  'usr-pd-0146505265',
+  'usr-pd-3144674768',
+  'usr-pd-3148319856',
+  'usr-pd-0145945552',
+  'usr-pd-3140961270',
+  'usr-pd-3131587764',
+  'usr-pd-3130532530',
+  'usr-pd-3131212800',
+  'usr-pd-3138700852',
+  'usr-pd-3142714186',
+  'usr-pd-0141071999',
+  'usr-pd-3136990013',
+  'usr-pd-3148442219',
+  'usr-pd-0145407679',
+  'usr-pd-0142618948',
+  'usr-pd-0133560137',
+  'usr-pd-3142812607',
+  'usr-pd-3134605722',
+]);
 
 export function buildImportedIpsViiSessions(examDateFallback = '2026-12-08'): ExamSession[] {
   const studentMap = new Map(OFFICIAL_STUDENTS_LIST.map(s => [s.id, s]));

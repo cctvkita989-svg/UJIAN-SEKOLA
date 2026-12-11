@@ -78,6 +78,10 @@ import { User, Exam, ExamSession, Question, AttendanceStatus } from '../../types
 import { AttendanceStatusModal } from '../common/AttendanceStatusModal';
 import { PaginationBar } from '../common/PaginationBar';
 import { downloadLegerNilaiPdf } from '../../utils/pdfGenerator';
+import {
+  buildScoreCompletenessReport,
+  downloadScoreCompletenessPdf,
+} from '../../utils/scoreCompletenessReport';
 import { formatExamDateId, getExamInactiveLabel, getTodayIsoDate, isExamLiveNow } from '../../utils/examSchedule';
 
 export type AdminTab =
@@ -252,6 +256,8 @@ export const AdminDashboard: React.FC = () => {
   const [selectedExamResultId, setSelectedExamResultId] = useState(exams[0]?.id || '');
   const [selectedAnalisisSubject, setSelectedAnalisisSubject] = useState<string>('ALL');
   const [selectedLegerClass, setSelectedLegerClass] = useState<string>('VII-1');
+  const [selectedCompletenessExamId, setSelectedCompletenessExamId] = useState<string>('');
+  const [showEmptyCompletenessMapels, setShowEmptyCompletenessMapels] = useState<boolean>(false);
 
   const buildProctorTabUrl = (examId?: string) => {
     if (typeof window === 'undefined') {
@@ -5736,6 +5742,239 @@ export const AdminDashboard: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {/* SECTION BARU: REKAP KELENGKAPAN NILAI PER MAPEL & DAFTAR SISWA BELUM ADA NILAI */}
+            {(() => {
+              const completenessReport = buildScoreCompletenessReport({
+                exams,
+                students,
+                examSessions,
+              });
+              const displayedRows = showEmptyCompletenessMapels
+                ? completenessReport.allExams
+                : completenessReport.examsWithScores;
+              const activeMissingExam =
+                completenessReport.examsPartial.find(e => e.examId === selectedCompletenessExamId) ||
+                null;
+
+              return (
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-emerald-50 text-emerald-700 rounded-xl">
+                        <CheckCircle2 className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-slate-900 text-base">
+                          Rekap Kelengkapan Nilai per Mapel &amp; Siswa Belum Ada Nilai
+                        </h4>
+                        <p className="text-xs text-slate-500">
+                          Status kelengkapan nilai PAS semua jenjang, tanda ceklis mapel lengkap, dan daftar siswa yang belum memiliki nilai
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                      <button
+                        type="button"
+                        onClick={() => setShowEmptyCompletenessMapels(prev => !prev)}
+                        className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        {showEmptyCompletenessMapels
+                          ? `Sembunyikan Mapel Kosong (${completenessReport.examsEmpty.length})`
+                          : `Tampilkan Semua (${completenessReport.totalExams} Paket)`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          try {
+                            const fileName = downloadScoreCompletenessPdf({
+                              report: completenessReport,
+                              schoolProfile,
+                            });
+                            showScheduleToast(`PDF "${fileName}" berhasil dibuat dan langsung diunduh!`);
+                          } catch (err) {
+                            console.error('Gagal membuat PDF Rekap Kelengkapan Nilai:', err);
+                            showScheduleToast('Gagal mengunduh PDF Rekap Kelengkapan Nilai.');
+                          }
+                        }}
+                        className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer active:scale-95"
+                      >
+                        <Download className="w-4 h-4" /> Download PDF Rekap &amp; List Siswa
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Ringkasan KPI */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                        Total Paket PAS
+                      </span>
+                      <span className="text-xl font-bold font-mono text-slate-900">
+                        {completenessReport.totalExams}
+                      </span>
+                      <span className="text-[11px] text-slate-500 block">12 Mapel × 3 Jenjang</span>
+                    </div>
+                    <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 block">
+                        Sudah Ada Nilai
+                      </span>
+                      <span className="text-xl font-bold font-mono text-indigo-900">
+                        {completenessReport.examsWithScores.length}
+                      </span>
+                      <span className="text-[11px] text-indigo-700 block">Paket mapel terisi</span>
+                    </div>
+                    <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
+                        Lengkap 100%
+                      </span>
+                      <span className="text-xl font-bold font-mono text-emerald-900">
+                        {completenessReport.examsComplete.length}
+                      </span>
+                      <span className="text-[11px] text-emerald-700 block">Semua siswa ada nilai</span>
+                    </div>
+                    <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 block">
+                        Belum Lengkap / Kosong
+                      </span>
+                      <span className="text-xl font-bold font-mono text-amber-900">
+                        {completenessReport.examsPartial.length} / {completenessReport.examsEmpty.length}
+                      </span>
+                      <span className="text-[11px] text-amber-700 block">Sebagian / Belum ada nilai</span>
+                    </div>
+                  </div>
+
+                  {/* Tabel Status Mapel */}
+                  <div className="border border-slate-200 rounded-xl overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs min-w-[780px]">
+                        <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                          <tr>
+                            <th className="py-2.5 px-3 text-center w-10">No</th>
+                            <th className="py-2.5 px-3 text-center w-24">Jenjang</th>
+                            <th className="py-2.5 px-3">Mata Pelajaran</th>
+                            <th className="py-2.5 px-3 text-center w-16">Siswa</th>
+                            <th className="py-2.5 px-3 text-center w-20">Ada Nilai</th>
+                            <th className="py-2.5 px-3 text-center w-16">Belum</th>
+                            <th className="py-2.5 px-3 text-center w-16">%</th>
+                            <th className="py-2.5 px-3 text-center w-32">Status</th>
+                            <th className="py-2.5 px-3 text-center w-36">Daftar Belum Ada</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {displayedRows.map((item, idx) => (
+                            <tr key={item.examId} className="hover:bg-slate-50/70">
+                              <td className="py-2.5 px-3 text-center font-mono text-slate-400">{idx + 1}</td>
+                              <td className="py-2.5 px-3 text-center font-bold text-slate-700">{item.gradeLabel}</td>
+                              <td className="py-2.5 px-3 font-semibold text-slate-900">
+                                <div>{item.shortSubject}</div>
+                                <div className="text-[10px] font-normal text-slate-500">
+                                  {item.classStats
+                                    .map(cs => (cs.isComplete ? `${cs.className} ✓` : `${cs.className} (${cs.scoredCount}/${cs.totalStudents})`))
+                                    .join(' · ')}
+                                </div>
+                              </td>
+                              <td className="py-2.5 px-3 text-center font-mono">{item.totalStudents}</td>
+                              <td className="py-2.5 px-3 text-center font-mono font-bold text-indigo-700">
+                                {item.scoredCount}
+                              </td>
+                              <td className="py-2.5 px-3 text-center font-mono font-bold text-rose-600">
+                                {item.missingCount}
+                              </td>
+                              <td className="py-2.5 px-3 text-center font-mono font-bold">{item.percentage}%</td>
+                              <td className="py-2.5 px-3 text-center">
+                                {item.isComplete ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                    <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Lengkap
+                                  </span>
+                                ) : item.hasAnyScore ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                                    Sebagian
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
+                                    Belum Ada
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-3 text-center">
+                                {item.hasAnyScore && item.missingCount > 0 ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSelectedCompletenessExamId(prev =>
+                                        prev === item.examId ? '' : item.examId
+                                      )
+                                    }
+                                    className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer transition-colors"
+                                  >
+                                    {selectedCompletenessExamId === item.examId
+                                      ? 'Tutup List'
+                                      : `Lihat ${item.missingCount} Siswa`}
+                                  </button>
+                                ) : item.isComplete ? (
+                                  <span className="text-[11px] font-semibold text-emerald-600">Lengkap ✓</span>
+                                ) : (
+                                  <span className="text-[11px] text-slate-400">Semua kosong</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Detail Daftar Siswa Belum Ada Nilai (jika dipilih) */}
+                  {activeMissingExam && (
+                    <div className="border border-rose-200 bg-rose-50/40 rounded-xl p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h5 className="font-bold text-slate-900 text-sm">
+                            Daftar Siswa Belum Ada Nilai: {activeMissingExam.shortSubject} — {activeMissingExam.gradeLabel}
+                          </h5>
+                          <p className="text-xs text-slate-600">
+                            {activeMissingExam.scoredCount} sudah ada nilai · {activeMissingExam.missingCount} siswa belum memiliki nilai
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCompletenessExamId('')}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        >
+                          Tutup
+                        </button>
+                      </div>
+                      <div className="max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-lg">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-50 text-slate-600 font-semibold sticky top-0 border-b border-slate-200">
+                            <tr>
+                              <th className="py-2 px-3 text-center w-10">No</th>
+                              <th className="py-2 px-3 text-center w-20">Kelas</th>
+                              <th className="py-2 px-3 w-28">NISN</th>
+                              <th className="py-2 px-3">Nama Lengkap Siswa</th>
+                              <th className="py-2 px-3 text-center w-32">Keterangan</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {activeMissingExam.missingStudents.map((st, sIdx) => (
+                              <tr key={st.id} className="hover:bg-slate-50">
+                                <td className="py-1.5 px-3 text-center font-mono text-slate-400">{sIdx + 1}</td>
+                                <td className="py-1.5 px-3 text-center font-bold text-slate-700">{st.kelas}</td>
+                                <td className="py-1.5 px-3 font-mono text-slate-600">{st.nisn}</td>
+                                <td className="py-1.5 px-3 font-semibold text-slate-900">{st.name}</td>
+                                <td className="py-1.5 px-3 text-center font-semibold text-rose-600">Belum ada nilai</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* SECTION KHUSUS: LEGER NILAI 1 KELAS SEMUA MAPEL */}
             <div className="bg-white border-2 border-indigo-200 rounded-2xl p-6 shadow-sm space-y-5">

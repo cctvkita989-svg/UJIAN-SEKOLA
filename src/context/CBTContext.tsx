@@ -1912,7 +1912,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (ownSession) {
           setExamSessions(prev => {
             const existing = prev.find(s => s.id === ownSession.id);
-            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            if (
+              existing &&
+              existing.status === 'submitted' &&
+              typeof existing.score === 'number' &&
+              existing.score >= (ownSession.score ?? 0)
+            ) {
               return prev;
             }
             const map = new Map(prev.map(s => [s.id, s]));
@@ -1923,10 +1928,19 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const gradeEntry = buildImportedSbkViiGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
         setStudentGrades(prev => {
           const existing = prev[currentUser.id] || [];
-          const hasExisting = existing.some(
+          const existingIdx = existing.findIndex(
             g => g.code.toUpperCase() === SBK_VII_EXAM_ID.toUpperCase()
           );
-          if (hasExisting) return prev;
+          if (existingIdx >= 0) {
+            if (existing[existingIdx].score >= importedScore) return prev;
+            const updated = [...existing];
+            updated[existingIdx] = {
+              ...updated[existingIdx],
+              score: importedScore,
+              status: importedScore >= kkm ? 'Tuntas' : 'Remedial',
+            };
+            return { ...prev, [currentUser.id]: updated };
+          }
           return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
         });
         return;
@@ -1938,7 +1952,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         let changed = false;
         importedSessions.forEach(s => {
           const existing = map.get(s.id);
-          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+          if (
+            existing &&
+            existing.status === 'submitted' &&
+            typeof existing.score === 'number' &&
+            existing.score >= (s.score ?? 0)
+          ) {
             return;
           }
           map.set(s.id, s);
@@ -1951,11 +1970,23 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const next = { ...prev };
         importedSessions.forEach(s => {
           const existing = next[s.studentId] || [];
-          const hasExisting = existing.some(
+          const targetScore = s.score ?? 0;
+          const existingIdx = existing.findIndex(
             g => g.code.toUpperCase() === SBK_VII_EXAM_ID.toUpperCase()
           );
-          if (hasExisting) return;
-          const gradeEntry = buildImportedSbkViiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          if (existingIdx >= 0) {
+            if (existing[existingIdx].score >= targetScore) return;
+            const updated = [...existing];
+            updated[existingIdx] = {
+              ...updated[existingIdx],
+              score: targetScore,
+              status: targetScore >= kkm ? 'Tuntas' : 'Remedial',
+            };
+            next[s.studentId] = updated;
+            changed = true;
+            return;
+          }
+          const gradeEntry = buildImportedSbkViiGradeEntry(targetScore, { subject: subjectName, examTitle, kkm });
           next[s.studentId] = [gradeEntry, ...existing];
           changed = true;
         });
@@ -2601,7 +2632,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         examsRef.current.find(e => e.id === SBK_VII_EXAM_ID)?.examDate || '2026-12-09';
       buildImportedSbkViiSessions(examDateSbkVii).forEach(imp => {
         const cur = map.get(imp.id);
-        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number' || cur.score < (imp.score ?? 0)) {
           map.set(imp.id, imp);
         }
       });
@@ -5308,7 +5339,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsBinViiScoresSync = localStorage.getItem('educbt_import_bin_vii_scores_v1_20261209') !== 'true';
       needsBinViiiScoresSync = localStorage.getItem('educbt_import_bin_viii_scores_v2_20261210') !== 'true';
       needsBinIxScoresSync = localStorage.getItem('educbt_import_bin_ix_scores_v2_20261210') !== 'true';
-      needsSbkViiScoresSync = localStorage.getItem('educbt_import_sbk_vii_scores_v1_20261209') !== 'true';
+      needsSbkViiScoresSync = localStorage.getItem('educbt_import_sbk_vii_scores_v2_20261211') !== 'true';
       needsSbkViiiScoresSync = localStorage.getItem('educbt_import_sbk_viii_scores_v1_20261209') !== 'true';
       needsSbkIxScoresSync = localStorage.getItem('educbt_import_sbk_ix_scores_v1_20261210') !== 'true';
       needsIpaFixesSync = localStorage.getItem('educbt_import_ipa_fixes_v1_20261210') !== 'true';
@@ -7157,7 +7188,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsSbkViiScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_sbk_vii_scores_v1_20261209');
+          const markerRef = doc(db, 'test', 'import_sbk_vii_scores_v2_20261211');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -7185,7 +7216,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const map = new Map(prev.map(s => [s.id, s]));
             importedSessions.forEach(s => {
               const existing = map.get(s.id);
-              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              if (
+                existing &&
+                existing.status === 'submitted' &&
+                typeof existing.score === 'number' &&
+                existing.score >= (s.score ?? 0)
+              ) {
                 return;
               }
               map.set(s.id, s);
@@ -7196,11 +7232,22 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const next = { ...prev };
             importedSessions.forEach(s => {
               const existing = next[s.studentId] || [];
-              const hasExisting = existing.some(
+              const targetScore = s.score ?? 0;
+              const existingIdx = existing.findIndex(
                 g => g.code.toUpperCase() === SBK_VII_EXAM_ID.toUpperCase()
               );
-              if (hasExisting) return;
-              const gradeEntry = buildImportedSbkViiGradeEntry(s.score ?? 0, {
+              if (existingIdx >= 0) {
+                if (existing[existingIdx].score >= targetScore) return;
+                const updated = [...existing];
+                updated[existingIdx] = {
+                  ...updated[existingIdx],
+                  score: targetScore,
+                  status: targetScore >= kkm ? 'Tuntas' : 'Remedial',
+                };
+                next[s.studentId] = updated;
+                return;
+              }
+              const gradeEntry = buildImportedSbkViiGradeEntry(targetScore, {
                 subject: subjectName,
                 examTitle,
                 kkm,
@@ -7215,16 +7262,19 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               const existingSnap = await getDocs(
                 query(collection(db, 'examSessions'), where('examId', '==', SBK_VII_EXAM_ID))
               );
-              const existingSubmittedIds = new Set<string>();
+              const existingScoreById = new Map<string, number>();
               existingSnap.docs.forEach(d => {
                 const data = d.data() as ExamSession;
                 const sid = data.id || d.id;
                 if (data.status === 'submitted' && typeof data.score === 'number') {
-                  existingSubmittedIds.add(sid);
+                  existingScoreById.set(sid, data.score);
                 }
               });
 
-              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              const sessionsToWrite = importedSessions.filter(ses => {
+                const existingScore = existingScoreById.get(ses.id);
+                return existingScore === undefined || existingScore < (ses.score ?? 0);
+              });
               for (let i = 0; i < sessionsToWrite.length; i += 400) {
                 const batch = writeBatch(db);
                 sessionsToWrite.slice(i, i + 400).forEach(ses => {
@@ -7244,13 +7294,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${SBK_VII_EXAM_ID}`);
-              localStorage.setItem('educbt_import_sbk_vii_scores_v1_20261209', 'true');
+              localStorage.setItem('educbt_import_sbk_vii_scores_v2_20261211', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_sbk_vii_scores_v1_20261209', 'true');
+            localStorage.setItem('educbt_import_sbk_vii_scores_v2_20261211', 'true');
           }
         }
         if (needsSbkViiiScoresSync) {

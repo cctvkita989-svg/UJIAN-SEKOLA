@@ -283,6 +283,23 @@ const RAW_SBK_IX_IMPORTED_SCORES: SbkIxScoreEntry[] = [
   { studentId: 'usr-pd-3133284704', correctCount: 27, score: 67.5 }, // IX-8 - SYUKRI SYAFAAT ANUGRAH (9-9) (27/40 => 67.5)
   { studentId: 'usr-pd-0119722851', correctCount: 21, score: 52.5 }, // IX-8 - YONATAN LIARIS SIMAMORA (9-10) (21/40 => 52.5)
   { studentId: 'usr-pd-3126126277', correctCount: 29, score: 72.5 }, // IX-8 - YUSUF RAKHA ATHAYA (9-9) (29/40 => 72.5)
+  { studentId: 'usr-pd-0122875835', correctCount: 27, score: 67.5 }, // IX-1 - FARHAN HUTABARAT (susulan => 67.5)
+  { studentId: 'usr-pd-0123463253', correctCount: 30, score: 75 }, // IX-1 - NABILA ZAQIRA SARAGIH (susulan => 75)
+  { studentId: 'usr-pd-0122176304', correctCount: 40, score: 100 }, // IX-1 - ELISABETH LOUISA SILALAHI (susulan => 100)
+  { studentId: 'usr-pd-3127764242', correctCount: 40, score: 100 }, // IX-1 - ANDO BONTOR LUMBAN GAOL (susulan => 100)
+  { studentId: 'usr-pd-0113749811', correctCount: 37, score: 92.5 }, // IX-1 - ABRAHAM PASARIBU (susulan => 92.5)
+  { studentId: 'usr-pd-0117345510', correctCount: 36, score: 90 }, // IX-4 - DEA INNOSENSYA MENDROFA (8-8) (susulan => 90)
+  { studentId: 'usr-pd-3127458087', correctCount: 37, score: 92.5 }, // IX-6 - WIDYA SELVIANA MENDROFA (9-7) (susulan => 92.5)
+  { studentId: 'usr-pd-0129168475', correctCount: 29, score: 72.5 }, // IX-6 - SEMSION SAMI'UN LAOLI (9-7) (susulan => 72.5)
+  { studentId: 'usr-pd-0126343429', correctCount: 20, score: 50 }, // IX-6 - KLARISA KRISTIANI SAMOSIR (9-7) (susulan => 50)
+  { studentId: 'usr-pd-0121516320', correctCount: 25, score: 62.5 }, // IX-6 - DOMINICO SIREGAR (9-7) (susulan => 62.5)
+  { studentId: 'usr-pd-0129552321', correctCount: 24, score: 60 }, // IX-6 - HENDRIAN JOSEPH M MARPAUNG (9-7) (susulan => 60)
+  { studentId: 'usr-pd-0114339801', correctCount: 30, score: 75 }, // IX-7 - SELFINA LAOLI (9-8) (susulan => 75)
+  { studentId: 'usr-pd-0124393465', correctCount: 14, score: 35 }, // IX-7 - NATASIAH ANGRAIINI HALIM MARBUN (9-8) (susulan => 35)
+  { studentId: 'usr-pd-0111592679', correctCount: 34, score: 85 }, // IX-7 - WILLIAN SIAHAAN (9-8) (susulan => 85)
+  { studentId: 'usr-pd-0121699343', correctCount: 30, score: 75 }, // IX-8 - NABILA AZRA TANJUNG (9-9) (susulan => 75)
+  { studentId: 'usr-pd-3131395582', correctCount: 21, score: 52.5 }, // IX-8 - MARMAN (9-9) (susulan => 52.5)
+  { studentId: 'usr-pd-0114860982', correctCount: 26, score: 65 }, // IX-8 - BEATRIX FEDORA MANURUNG (9-10) (susulan => 65)
 ];
 
 // Deduplicate by studentId, always keeping the highest score

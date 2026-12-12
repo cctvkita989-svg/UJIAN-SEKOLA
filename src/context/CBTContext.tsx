@@ -139,6 +139,66 @@ import {
   buildImportedIngViiiGradeEntry,
 } from '../data/ingViiiScoresImport';
 import {
+  TIK_VII_EXAM_ID,
+  TIK_VII_SCORE_BY_STUDENT_ID,
+  buildImportedTikViiSessions,
+  buildImportedTikViiGradeEntry,
+} from '../data/tikViiScoresImport';
+import {
+  TIK_VIII_EXAM_ID,
+  TIK_VIII_SCORE_BY_STUDENT_ID,
+  buildImportedTikViiiSessions,
+  buildImportedTikViiiGradeEntry,
+} from '../data/tikViiiScoresImport';
+import {
+  TIK_IX_EXAM_ID,
+  TIK_IX_SCORE_BY_STUDENT_ID,
+  buildImportedTikIxSessions,
+  buildImportedTikIxGradeEntry,
+} from '../data/tikIxScoresImport';
+import {
+  PAI_VIII_EXAM_ID,
+  PAI_VIII_SCORE_BY_STUDENT_ID,
+  buildImportedPaiViiiSessions,
+  buildImportedPaiViiiGradeEntry,
+} from '../data/paiViiiScoresImport';
+import {
+  PAK_VII_EXAM_ID,
+  PAK_VII_SCORE_BY_STUDENT_ID,
+  buildImportedPakViiSessions,
+  buildImportedPakViiGradeEntry,
+} from '../data/pakViiScoresImport';
+import {
+  PAK_VIII_EXAM_ID,
+  PAK_VIII_SCORE_BY_STUDENT_ID,
+  buildImportedPakViiiSessions,
+  buildImportedPakViiiGradeEntry,
+} from '../data/pakViiiScoresImport';
+import {
+  PAK_IX_EXAM_ID,
+  PAK_IX_SCORE_BY_STUDENT_ID,
+  buildImportedPakIxSessions,
+  buildImportedPakIxGradeEntry,
+} from '../data/pakIxScoresImport';
+import {
+  PKT_VII_EXAM_ID,
+  PKT_VII_SCORE_BY_STUDENT_ID,
+  buildImportedPktViiSessions,
+  buildImportedPktViiGradeEntry,
+} from '../data/pktViiScoresImport';
+import {
+  PKT_VIII_EXAM_ID,
+  PKT_VIII_SCORE_BY_STUDENT_ID,
+  buildImportedPktViiiSessions,
+  buildImportedPktViiiGradeEntry,
+} from '../data/pktViiiScoresImport';
+import {
+  PKT_IX_EXAM_ID,
+  PKT_IX_SCORE_BY_STUDENT_ID,
+  buildImportedPktIxSessions,
+  buildImportedPktIxGradeEntry,
+} from '../data/pktIxScoresImport';
+import {
   IPA_EXAM_IDS,
   IPA_PULLED_SESSIONS,
   buildPulledIpaGradeEntry,
@@ -2515,6 +2575,706 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {}
   }, [isAuthenticated, currentUser.id, currentUser.role]);
 
+  // Ensure imported official Informatika VII scores stay available locally without overwriting existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === TIK_VII_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Informatika';
+      const examTitle = targetExam?.title || 'PAS - TIK / Informatika (VII-1 s/d VII-8)';
+      const examDate = targetExam?.examDate || '2026-12-11';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = TIK_VII_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+
+        const ownSession = buildImportedTikViiSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev;
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedTikViiGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === TIK_VII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev;
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        return;
+      }
+
+      const importedSessions = buildImportedTikViiSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        let changed = false;
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return;
+          }
+          map.set(s.id, s);
+          changed = true;
+        });
+        return changed ? Array.from(map.values()) : prev;
+      });
+      setStudentGrades(prev => {
+        let changed = false;
+        const next = { ...prev };
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === TIK_VII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return;
+          const gradeEntry = buildImportedTikViiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+          changed = true;
+        });
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
+  // Ensure imported official Informatika VIII scores stay available locally without overwriting existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === TIK_VIII_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Informatika';
+      const examTitle = targetExam?.title || 'PAS - TIK / Informatika (VIII-1 s/d VIII-8)';
+      const examDate = targetExam?.examDate || '2026-12-11';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = TIK_VIII_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+
+        const ownSession = buildImportedTikViiiSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev;
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedTikViiiGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === TIK_VIII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev;
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        return;
+      }
+
+      const importedSessions = buildImportedTikViiiSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        let changed = false;
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return;
+          }
+          map.set(s.id, s);
+          changed = true;
+        });
+        return changed ? Array.from(map.values()) : prev;
+      });
+      setStudentGrades(prev => {
+        let changed = false;
+        const next = { ...prev };
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === TIK_VIII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return;
+          const gradeEntry = buildImportedTikViiiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+          changed = true;
+        });
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
+  // Ensure imported official Informatika IX scores stay available locally without overwriting existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === TIK_IX_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Informatika';
+      const examTitle = targetExam?.title || 'PAS - TIK / Informatika (IX-1 s/d IX-8)';
+      const examDate = targetExam?.examDate || '2026-12-11';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = TIK_IX_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+
+        const ownSession = buildImportedTikIxSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev;
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedTikIxGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === TIK_IX_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev;
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        return;
+      }
+
+      const importedSessions = buildImportedTikIxSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        let changed = false;
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return;
+          }
+          map.set(s.id, s);
+          changed = true;
+        });
+        return changed ? Array.from(map.values()) : prev;
+      });
+      setStudentGrades(prev => {
+        let changed = false;
+        const next = { ...prev };
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === TIK_IX_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return;
+          const gradeEntry = buildImportedTikIxGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+          changed = true;
+        });
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
+  // Ensure imported official PAI VIII scores stay available locally without overwriting existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === PAI_VIII_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Pendidikan Agama Islam & Budi Pekerti';
+      const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Islam & Budi Pekerti (VIII-1 s/d VIII-8)';
+      const examDate = targetExam?.examDate || '2026-12-11';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = PAI_VIII_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+
+        const ownSession = buildImportedPaiViiiSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev;
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedPaiViiiGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PAI_VIII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev;
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        return;
+      }
+
+      const importedSessions = buildImportedPaiViiiSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        let changed = false;
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return;
+          }
+          map.set(s.id, s);
+          changed = true;
+        });
+        return changed ? Array.from(map.values()) : prev;
+      });
+      setStudentGrades(prev => {
+        let changed = false;
+        const next = { ...prev };
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PAI_VIII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return;
+          const gradeEntry = buildImportedPaiViiiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+          changed = true;
+        });
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
+  // Ensure imported official PAK VII scores stay available locally without overwriting existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === PAK_VII_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Pendidikan Agama Kristen Protestan & Budi Pekerti';
+      const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Kristen Protestan & Budi Pekerti (VII-1 s/d VII-8)';
+      const examDate = targetExam?.examDate || '2026-12-11';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = PAK_VII_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+
+        const ownSession = buildImportedPakViiSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev;
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedPakViiGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PAK_VII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev;
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        return;
+      }
+
+      const importedSessions = buildImportedPakViiSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        let changed = false;
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return;
+          }
+          map.set(s.id, s);
+          changed = true;
+        });
+        return changed ? Array.from(map.values()) : prev;
+      });
+      setStudentGrades(prev => {
+        let changed = false;
+        const next = { ...prev };
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PAK_VII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return;
+          const gradeEntry = buildImportedPakViiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+          changed = true;
+        });
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
+  // Ensure imported official PAK VIII scores stay available locally without overwriting existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === PAK_VIII_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Pendidikan Agama Kristen Protestan & Budi Pekerti';
+      const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Kristen Protestan & Budi Pekerti (VIII-1 s/d VIII-8)';
+      const examDate = targetExam?.examDate || '2026-12-11';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = PAK_VIII_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+
+        const ownSession = buildImportedPakViiiSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev;
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedPakViiiGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PAK_VIII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev;
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        return;
+      }
+
+      const importedSessions = buildImportedPakViiiSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        let changed = false;
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return;
+          }
+          map.set(s.id, s);
+          changed = true;
+        });
+        return changed ? Array.from(map.values()) : prev;
+      });
+      setStudentGrades(prev => {
+        let changed = false;
+        const next = { ...prev };
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PAK_VIII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return;
+          const gradeEntry = buildImportedPakViiiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+          changed = true;
+        });
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
+  // Ensure imported official PAK IX scores stay available locally without overwriting existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === PAK_IX_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Pendidikan Agama Kristen Protestan & Budi Pekerti';
+      const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Kristen Protestan & Budi Pekerti (IX-1 s/d IX-8)';
+      const examDate = targetExam?.examDate || '2026-12-11';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = PAK_IX_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+
+        const ownSession = buildImportedPakIxSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev;
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedPakIxGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PAK_IX_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev;
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        return;
+      }
+
+      const importedSessions = buildImportedPakIxSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        let changed = false;
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return;
+          }
+          map.set(s.id, s);
+          changed = true;
+        });
+        return changed ? Array.from(map.values()) : prev;
+      });
+      setStudentGrades(prev => {
+        let changed = false;
+        const next = { ...prev };
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PAK_IX_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return;
+          const gradeEntry = buildImportedPakIxGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+          changed = true;
+        });
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
+  // Ensure imported official PKT VII scores stay available locally without overwriting existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === PKT_VII_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Pendidikan Agama Katolik & Budi Pekerti';
+      const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Katolik & Budi Pekerti (VII-1 s/d VII-8)';
+      const examDate = targetExam?.examDate || '2026-12-11';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = PKT_VII_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+
+        const ownSession = buildImportedPktViiSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev;
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedPktViiGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PKT_VII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev;
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        return;
+      }
+
+      const importedSessions = buildImportedPktViiSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        let changed = false;
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return;
+          }
+          map.set(s.id, s);
+          changed = true;
+        });
+        return changed ? Array.from(map.values()) : prev;
+      });
+      setStudentGrades(prev => {
+        let changed = false;
+        const next = { ...prev };
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PKT_VII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return;
+          const gradeEntry = buildImportedPktViiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+          changed = true;
+        });
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
+  // Ensure imported official PKT VIII scores stay available locally without overwriting existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === PKT_VIII_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Pendidikan Agama Katolik & Budi Pekerti';
+      const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Katolik & Budi Pekerti (VIII-1 s/d VIII-8)';
+      const examDate = targetExam?.examDate || '2026-12-11';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = PKT_VIII_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+
+        const ownSession = buildImportedPktViiiSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev;
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedPktViiiGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PKT_VIII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev;
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        return;
+      }
+
+      const importedSessions = buildImportedPktViiiSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        let changed = false;
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return;
+          }
+          map.set(s.id, s);
+          changed = true;
+        });
+        return changed ? Array.from(map.values()) : prev;
+      });
+      setStudentGrades(prev => {
+        let changed = false;
+        const next = { ...prev };
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PKT_VIII_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return;
+          const gradeEntry = buildImportedPktViiiGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+          changed = true;
+        });
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
+  // Ensure imported official PKT IX scores stay available locally without overwriting existing submitted scores
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const targetExam = examsRef.current.find(e => e.id === PKT_IX_EXAM_ID);
+      const subjectName = targetExam?.subject || 'Pendidikan Agama Katolik & Budi Pekerti';
+      const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Katolik & Budi Pekerti (IX-1 s/d IX-8)';
+      const examDate = targetExam?.examDate || '2026-12-11';
+      const kkm = targetExam?.kkm || 75;
+
+      if (currentUser.role === 'siswa') {
+        const importedScore = PKT_IX_SCORE_BY_STUDENT_ID[currentUser.id];
+        if (importedScore === undefined) return;
+
+        const ownSession = buildImportedPktIxSessions(examDate).find(s => s.studentId === currentUser.id);
+        if (ownSession) {
+          setExamSessions(prev => {
+            const existing = prev.find(s => s.id === ownSession.id);
+            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              return prev;
+            }
+            const map = new Map(prev.map(s => [s.id, s]));
+            map.set(ownSession.id, ownSession);
+            return Array.from(map.values());
+          });
+        }
+        const gradeEntry = buildImportedPktIxGradeEntry(importedScore, { subject: subjectName, examTitle, kkm });
+        setStudentGrades(prev => {
+          const existing = prev[currentUser.id] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PKT_IX_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return prev;
+          return { ...prev, [currentUser.id]: [gradeEntry, ...existing] };
+        });
+        return;
+      }
+
+      const importedSessions = buildImportedPktIxSessions(examDate);
+      setExamSessions(prev => {
+        const map = new Map(prev.map(s => [s.id, s]));
+        let changed = false;
+        importedSessions.forEach(s => {
+          const existing = map.get(s.id);
+          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            return;
+          }
+          map.set(s.id, s);
+          changed = true;
+        });
+        return changed ? Array.from(map.values()) : prev;
+      });
+      setStudentGrades(prev => {
+        let changed = false;
+        const next = { ...prev };
+        importedSessions.forEach(s => {
+          const existing = next[s.studentId] || [];
+          const hasExisting = existing.some(
+            g => g.code.toUpperCase() === PKT_IX_EXAM_ID.toUpperCase()
+          );
+          if (hasExisting) return;
+          const gradeEntry = buildImportedPktIxGradeEntry(s.score ?? 0, { subject: subjectName, examTitle, kkm });
+          next[s.studentId] = [gradeEntry, ...existing];
+          changed = true;
+        });
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [isAuthenticated, currentUser.id, currentUser.role]);
+
   // Ensure pulled IPA VII/VIII/IX sessions & submitted scores stay available locally without overwriting newer scores, answers, MTK, or PPKn
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -3081,6 +3841,106 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const examDateIngViii =
         examsRef.current.find(e => e.id === ING_VIII_EXAM_ID)?.examDate || '2026-12-10';
       buildImportedIngViiiSessions(examDateIngViii).forEach(imp => {
+        const cur = map.get(imp.id);
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+          map.set(imp.id, imp);
+        }
+      });
+    }
+    if (!targetExamId || targetExamId === TIK_VII_EXAM_ID) {
+      const examDateTikVii =
+        examsRef.current.find(e => e.id === TIK_VII_EXAM_ID)?.examDate || '2026-12-11';
+      buildImportedTikViiSessions(examDateTikVii).forEach(imp => {
+        const cur = map.get(imp.id);
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+          map.set(imp.id, imp);
+        }
+      });
+    }
+    if (!targetExamId || targetExamId === TIK_VIII_EXAM_ID) {
+      const examDateTikViii =
+        examsRef.current.find(e => e.id === TIK_VIII_EXAM_ID)?.examDate || '2026-12-11';
+      buildImportedTikViiiSessions(examDateTikViii).forEach(imp => {
+        const cur = map.get(imp.id);
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+          map.set(imp.id, imp);
+        }
+      });
+    }
+    if (!targetExamId || targetExamId === TIK_IX_EXAM_ID) {
+      const examDateTikIx =
+        examsRef.current.find(e => e.id === TIK_IX_EXAM_ID)?.examDate || '2026-12-11';
+      buildImportedTikIxSessions(examDateTikIx).forEach(imp => {
+        const cur = map.get(imp.id);
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+          map.set(imp.id, imp);
+        }
+      });
+    }
+    if (!targetExamId || targetExamId === PAI_VIII_EXAM_ID) {
+      const examDatePaiViii =
+        examsRef.current.find(e => e.id === PAI_VIII_EXAM_ID)?.examDate || '2026-12-11';
+      buildImportedPaiViiiSessions(examDatePaiViii).forEach(imp => {
+        const cur = map.get(imp.id);
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+          map.set(imp.id, imp);
+        }
+      });
+    }
+    if (!targetExamId || targetExamId === PAK_VII_EXAM_ID) {
+      const examDatePakVii =
+        examsRef.current.find(e => e.id === PAK_VII_EXAM_ID)?.examDate || '2026-12-11';
+      buildImportedPakViiSessions(examDatePakVii).forEach(imp => {
+        const cur = map.get(imp.id);
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+          map.set(imp.id, imp);
+        }
+      });
+    }
+    if (!targetExamId || targetExamId === PAK_VIII_EXAM_ID) {
+      const examDatePakViii =
+        examsRef.current.find(e => e.id === PAK_VIII_EXAM_ID)?.examDate || '2026-12-11';
+      buildImportedPakViiiSessions(examDatePakViii).forEach(imp => {
+        const cur = map.get(imp.id);
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+          map.set(imp.id, imp);
+        }
+      });
+    }
+    if (!targetExamId || targetExamId === PAK_IX_EXAM_ID) {
+      const examDatePakIx =
+        examsRef.current.find(e => e.id === PAK_IX_EXAM_ID)?.examDate || '2026-12-11';
+      buildImportedPakIxSessions(examDatePakIx).forEach(imp => {
+        const cur = map.get(imp.id);
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+          map.set(imp.id, imp);
+        }
+      });
+    }
+    if (!targetExamId || targetExamId === PKT_VII_EXAM_ID) {
+      const examDatePktVii =
+        examsRef.current.find(e => e.id === PKT_VII_EXAM_ID)?.examDate || '2026-12-11';
+      buildImportedPktViiSessions(examDatePktVii).forEach(imp => {
+        const cur = map.get(imp.id);
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+          map.set(imp.id, imp);
+        }
+      });
+    }
+    if (!targetExamId || targetExamId === PKT_VIII_EXAM_ID) {
+      const examDatePktViii =
+        examsRef.current.find(e => e.id === PKT_VIII_EXAM_ID)?.examDate || '2026-12-11';
+      buildImportedPktViiiSessions(examDatePktViii).forEach(imp => {
+        const cur = map.get(imp.id);
+        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+          map.set(imp.id, imp);
+        }
+      });
+    }
+    if (!targetExamId || targetExamId === PKT_IX_EXAM_ID) {
+      const examDatePktIx =
+        examsRef.current.find(e => e.id === PKT_IX_EXAM_ID)?.examDate || '2026-12-11';
+      buildImportedPktIxSessions(examDatePktIx).forEach(imp => {
         const cur = map.get(imp.id);
         if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
           map.set(imp.id, imp);
@@ -5752,6 +6612,16 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let needsIngIxScoresSync = false;
     let needsPjokIxScoresSync = false;
     let needsIngViiiScoresSync = false;
+    let needsTikViiScoresSync = false;
+    let needsTikViiiScoresSync = false;
+    let needsTikIxScoresSync = false;
+    let needsPaiViiiScoresSync = false;
+    let needsPakViiScoresSync = false;
+    let needsPakViiiScoresSync = false;
+    let needsPakIxScoresSync = false;
+    let needsPktViiScoresSync = false;
+    let needsPktViiiScoresSync = false;
+    let needsPktIxScoresSync = false;
     let needsIpaFixesSync = false;
     try {
       needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v21') !== 'true';
@@ -5782,6 +6652,16 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsIngIxScoresSync = localStorage.getItem('educbt_import_ing_ix_scores_v1_20261211') !== 'true';
       needsPjokIxScoresSync = localStorage.getItem('educbt_import_pjok_ix_scores_v2_20261211') !== 'true';
       needsIngViiiScoresSync = localStorage.getItem('educbt_import_ing_viii_scores_v1_20261211') !== 'true';
+      needsTikViiScoresSync = localStorage.getItem('educbt_import_tik_vii_scores_v1_20261212') !== 'true';
+      needsTikViiiScoresSync = localStorage.getItem('educbt_import_tik_viii_scores_v1_20261212') !== 'true';
+      needsTikIxScoresSync = localStorage.getItem('educbt_import_tik_ix_scores_v1_20261212') !== 'true';
+      needsPaiViiiScoresSync = localStorage.getItem('educbt_import_pai_viii_scores_v1_20261212') !== 'true';
+      needsPakViiScoresSync = localStorage.getItem('educbt_import_pak_vii_scores_v1_20261212') !== 'true';
+      needsPakViiiScoresSync = localStorage.getItem('educbt_import_pak_viii_scores_v1_20261212') !== 'true';
+      needsPakIxScoresSync = localStorage.getItem('educbt_import_pak_ix_scores_v1_20261212') !== 'true';
+      needsPktViiScoresSync = localStorage.getItem('educbt_import_pkt_vii_scores_v1_20261212') !== 'true';
+      needsPktViiiScoresSync = localStorage.getItem('educbt_import_pkt_viii_scores_v1_20261212') !== 'true';
+      needsPktIxScoresSync = localStorage.getItem('educbt_import_pkt_ix_scores_v1_20261212') !== 'true';
       needsIpaFixesSync = localStorage.getItem('educbt_import_ipa_fixes_v1_20261210') !== 'true';
     } catch {
       return;
@@ -5815,6 +6695,16 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       !needsIngIxScoresSync &&
       !needsPjokIxScoresSync &&
       !needsIngViiiScoresSync &&
+      !needsTikViiScoresSync &&
+      !needsTikViiiScoresSync &&
+      !needsTikIxScoresSync &&
+      !needsPaiViiiScoresSync &&
+      !needsPakViiScoresSync &&
+      !needsPakViiiScoresSync &&
+      !needsPakIxScoresSync &&
+      !needsPktViiScoresSync &&
+      !needsPktViiiScoresSync &&
+      !needsPktIxScoresSync &&
       !needsIpaFixesSync
     ) {
       return;
@@ -8523,6 +9413,976 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           } else if (alreadyDoneInCloud) {
             localStorage.setItem('educbt_import_ing_viii_scores_v1_20261211', 'true');
+          }
+        }
+        if (needsTikViiScoresSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'import_tik_vii_scores_v1_20261212');
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === TIK_VII_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-11';
+          const subjectName = targetExam?.subject || 'Informatika';
+          const examTitle = targetExam?.title || 'PAS - TIK / Informatika (VII-1 s/d VII-8)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedTikViiSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return;
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === TIK_VII_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return;
+              const gradeEntry = buildImportedTikViiGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', TIK_VII_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: TIK_VII_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${TIK_VII_EXAM_ID}`);
+              localStorage.setItem('educbt_import_tik_vii_scores_v1_20261212', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_tik_vii_scores_v1_20261212', 'true');
+          }
+        }
+        if (needsTikViiiScoresSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'import_tik_viii_scores_v1_20261212');
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === TIK_VIII_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-11';
+          const subjectName = targetExam?.subject || 'Informatika';
+          const examTitle = targetExam?.title || 'PAS - TIK / Informatika (VIII-1 s/d VIII-8)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedTikViiiSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return;
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === TIK_VIII_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return;
+              const gradeEntry = buildImportedTikViiiGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', TIK_VIII_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: TIK_VIII_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${TIK_VIII_EXAM_ID}`);
+              localStorage.setItem('educbt_import_tik_viii_scores_v1_20261212', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_tik_viii_scores_v1_20261212', 'true');
+          }
+        }
+        if (needsTikIxScoresSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'import_tik_ix_scores_v1_20261212');
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === TIK_IX_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-11';
+          const subjectName = targetExam?.subject || 'Informatika';
+          const examTitle = targetExam?.title || 'PAS - TIK / Informatika (IX-1 s/d IX-8)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedTikIxSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return;
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === TIK_IX_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return;
+              const gradeEntry = buildImportedTikIxGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', TIK_IX_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: TIK_IX_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${TIK_IX_EXAM_ID}`);
+              localStorage.setItem('educbt_import_tik_ix_scores_v1_20261212', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_tik_ix_scores_v1_20261212', 'true');
+          }
+        }
+        if (needsPaiViiiScoresSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'import_pai_viii_scores_v1_20261212');
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === PAI_VIII_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-11';
+          const subjectName = targetExam?.subject || 'Pendidikan Agama Islam & Budi Pekerti';
+          const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Islam & Budi Pekerti (VIII-1 s/d VIII-8)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedPaiViiiSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return;
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === PAI_VIII_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return;
+              const gradeEntry = buildImportedPaiViiiGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', PAI_VIII_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: PAI_VIII_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${PAI_VIII_EXAM_ID}`);
+              localStorage.setItem('educbt_import_pai_viii_scores_v1_20261212', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_pai_viii_scores_v1_20261212', 'true');
+          }
+        }
+        if (needsPakViiScoresSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'import_pak_vii_scores_v1_20261212');
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === PAK_VII_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-11';
+          const subjectName = targetExam?.subject || 'Pendidikan Agama Kristen Protestan & Budi Pekerti';
+          const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Kristen Protestan & Budi Pekerti (VII-1 s/d VII-8)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedPakViiSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return;
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === PAK_VII_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return;
+              const gradeEntry = buildImportedPakViiGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', PAK_VII_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: PAK_VII_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${PAK_VII_EXAM_ID}`);
+              localStorage.setItem('educbt_import_pak_vii_scores_v1_20261212', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_pak_vii_scores_v1_20261212', 'true');
+          }
+        }
+        if (needsPakViiiScoresSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'import_pak_viii_scores_v1_20261212');
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === PAK_VIII_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-11';
+          const subjectName = targetExam?.subject || 'Pendidikan Agama Kristen Protestan & Budi Pekerti';
+          const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Kristen Protestan & Budi Pekerti (VIII-1 s/d VIII-8)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedPakViiiSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return;
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === PAK_VIII_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return;
+              const gradeEntry = buildImportedPakViiiGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', PAK_VIII_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: PAK_VIII_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${PAK_VIII_EXAM_ID}`);
+              localStorage.setItem('educbt_import_pak_viii_scores_v1_20261212', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_pak_viii_scores_v1_20261212', 'true');
+          }
+        }
+        if (needsPakIxScoresSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'import_pak_ix_scores_v1_20261212');
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === PAK_IX_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-11';
+          const subjectName = targetExam?.subject || 'Pendidikan Agama Kristen Protestan & Budi Pekerti';
+          const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Kristen Protestan & Budi Pekerti (IX-1 s/d IX-8)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedPakIxSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return;
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === PAK_IX_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return;
+              const gradeEntry = buildImportedPakIxGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', PAK_IX_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: PAK_IX_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${PAK_IX_EXAM_ID}`);
+              localStorage.setItem('educbt_import_pak_ix_scores_v1_20261212', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_pak_ix_scores_v1_20261212', 'true');
+          }
+        }
+        if (needsPktViiScoresSync) {
+          const markerRef = doc(db, 'test', 'import_pkt_vii_scores_v1_20261212');
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists() && markerSnap.data()?.done === true) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === PKT_VII_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-11';
+          const subjectName = targetExam?.subject || 'Pendidikan Agama Katolik & Budi Pekerti';
+          const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Katolik & Budi Pekerti (VII-1 s/d VII-8)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedPktViiSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return;
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === PKT_VII_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return;
+              const gradeEntry = buildImportedPktViiGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', PKT_VII_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: PKT_VII_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${PKT_VII_EXAM_ID}`);
+              localStorage.setItem('educbt_import_pkt_vii_scores_v1_20261212', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_pkt_vii_scores_v1_20261212', 'true');
+          }
+        }
+        if (needsPktViiiScoresSync) {
+          const markerRef = doc(db, 'test', 'import_pkt_viii_scores_v1_20261212');
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists() && markerSnap.data()?.done === true) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === PKT_VIII_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-11';
+          const subjectName = targetExam?.subject || 'Pendidikan Agama Katolik & Budi Pekerti';
+          const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Katolik & Budi Pekerti (VIII-1 s/d VIII-8)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedPktViiiSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return;
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === PKT_VIII_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return;
+              const gradeEntry = buildImportedPktViiiGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', PKT_VIII_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: PKT_VIII_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${PKT_VIII_EXAM_ID}`);
+              localStorage.setItem('educbt_import_pkt_viii_scores_v1_20261212', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_pkt_viii_scores_v1_20261212', 'true');
+          }
+        }
+        if (needsPktIxScoresSync) {
+          const markerRef = doc(db, 'test', 'import_pkt_ix_scores_v1_20261212');
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists() && markerSnap.data()?.done === true) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const targetExam = examsRef.current.find(e => e.id === PKT_IX_EXAM_ID);
+          const examDate = targetExam?.examDate || '2026-12-11';
+          const subjectName = targetExam?.subject || 'Pendidikan Agama Katolik & Budi Pekerti';
+          const examTitle = targetExam?.title || 'PAS - Pendidikan Agama Katolik & Budi Pekerti (IX-1 s/d IX-8)';
+          const kkm = targetExam?.kkm || 75;
+          const importedSessions = buildImportedPktIxSessions(examDate);
+
+          setExamSessions(prev => {
+            const map = new Map(prev.map(s => [s.id, s]));
+            importedSessions.forEach(s => {
+              const existing = map.get(s.id);
+              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+                return;
+              }
+              map.set(s.id, s);
+            });
+            return Array.from(map.values());
+          });
+          setStudentGrades(prev => {
+            const next = { ...prev };
+            importedSessions.forEach(s => {
+              const existing = next[s.studentId] || [];
+              const hasExisting = existing.some(
+                g => g.code.toUpperCase() === PKT_IX_EXAM_ID.toUpperCase()
+              );
+              if (hasExisting) return;
+              const gradeEntry = buildImportedPktIxGradeEntry(s.score ?? 0, {
+                subject: subjectName,
+                examTitle,
+                kkm,
+              });
+              next[s.studentId] = [gradeEntry, ...existing];
+            });
+            return next;
+          });
+
+          if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+            try {
+              const existingSnap = await getDocs(
+                query(collection(db, 'examSessions'), where('examId', '==', PKT_IX_EXAM_ID))
+              );
+              const existingSubmittedIds = new Set<string>();
+              existingSnap.docs.forEach(d => {
+                const data = d.data() as ExamSession;
+                const sid = data.id || d.id;
+                if (data.status === 'submitted' && typeof data.score === 'number') {
+                  existingSubmittedIds.add(sid);
+                }
+              });
+
+              const sessionsToWrite = importedSessions.filter(ses => !existingSubmittedIds.has(ses.id));
+              for (let i = 0; i < sessionsToWrite.length; i += 400) {
+                const batch = writeBatch(db);
+                sessionsToWrite.slice(i, i + 400).forEach(ses => {
+                  batch.set(
+                    doc(db, 'examSessions', ses.id),
+                    JSON.parse(JSON.stringify(ses)),
+                    { merge: true }
+                  );
+                });
+                await batch.commit();
+              }
+              await setDoc(markerRef, {
+                done: true,
+                examId: PKT_IX_EXAM_ID,
+                importedCount: sessionsToWrite.length,
+                preservedExistingCount: importedSessions.length - sessionsToWrite.length,
+                syncedAt: new Date().toISOString(),
+              });
+              fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${PKT_IX_EXAM_ID}`);
+              localStorage.setItem('educbt_import_pkt_ix_scores_v1_20261212', 'true');
+            } catch (err) {
+              flagQuotaWarningIfNeeded(err);
+            }
+          } else if (alreadyDoneInCloud) {
+            localStorage.setItem('educbt_import_pkt_ix_scores_v1_20261212', 'true');
           }
         }
       } catch {

@@ -5693,7 +5693,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsPjokViiScoresSync = localStorage.getItem('educbt_import_pjok_vii_scores_v1_20261211') !== 'true';
       needsPjokViiiScoresSync = localStorage.getItem('educbt_import_pjok_viii_scores_v1_20261211') !== 'true';
       needsIngIxScoresSync = localStorage.getItem('educbt_import_ing_ix_scores_v1_20261211') !== 'true';
-      needsPjokIxScoresSync = localStorage.getItem('educbt_import_pjok_ix_scores_v1_20261211') !== 'true';
+      needsPjokIxScoresSync = localStorage.getItem('educbt_import_pjok_ix_scores_v2_20261211') !== 'true';
       needsIpaFixesSync = localStorage.getItem('educbt_import_ipa_fixes_v1_20261210') !== 'true';
     } catch {
       return;
@@ -8244,7 +8244,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsPjokIxScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_pjok_ix_scores_v1_20261211');
+          const markerRef = doc(db, 'test', 'import_pjok_ix_scores_v2_20261211');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -8331,12 +8331,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${PJOK_IX_EXAM_ID}`);
-              localStorage.setItem('educbt_import_pjok_ix_scores_v1_20261211', 'true');
+              localStorage.setItem('educbt_import_pjok_ix_scores_v2_20261211', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_pjok_ix_scores_v1_20261211', 'true');
+            localStorage.setItem('educbt_import_pjok_ix_scores_v2_20261211', 'true');
           }
         }
       } catch {

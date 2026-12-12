@@ -1,6 +1,10 @@
 import React from 'react';
 import { X, CheckCircle2, XCircle, ShieldAlert, Edit2 } from 'lucide-react';
 import { ExamSession, Question, Exam } from '../../types/cbt';
+import {
+  getUnscoredStatusLabel,
+  getValidSessionScore,
+} from '../../utils/scoreUtils';
 
 interface StudentAnswerDetailModalProps {
   session: ExamSession | null;
@@ -20,7 +24,9 @@ export const StudentAnswerDetailModal: React.FC<StudentAnswerDetailModalProps> =
   if (!session || !exam) return null;
 
   const kkm = exam.kkm || 75;
-  const isPassed = (session.score ?? 0) >= kkm;
+  const validScore = getValidSessionScore(session);
+  const isScored = validScore !== null;
+  const isPassed = isScored && validScore >= kkm;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
@@ -34,10 +40,14 @@ export const StudentAnswerDetailModal: React.FC<StudentAnswerDetailModalProps> =
               </span>
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                  isPassed ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                  !isScored
+                    ? 'bg-slate-700/80 text-slate-200 border border-slate-600'
+                    : isPassed
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                    : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
                 }`}
               >
-                {isPassed ? 'Tuntas KKM' : 'Perlu Remedial'}
+                {!isScored ? getUnscoredStatusLabel(session) : isPassed ? 'Tuntas KKM' : 'Perlu Remedial'}
               </span>
             </div>
             <h3 className="text-lg font-bold text-white mt-1">{session.studentName}</h3>
@@ -69,15 +79,21 @@ export const StudentAnswerDetailModal: React.FC<StudentAnswerDetailModalProps> =
                 </button>
               )}
             </div>
-            <span className="text-2xl font-bold font-mono text-indigo-600">{session.score ?? 0}</span>
+            <span className="text-2xl font-bold font-mono text-indigo-600">{isScored ? validScore : '-'}</span>
             <span className="text-[10px] text-slate-400 block">Standar KKM: {kkm}</span>
           </div>
 
           <div className="p-3 bg-white rounded-xl border border-slate-200">
             <span className="text-slate-400 font-medium block text-[10px] uppercase">Jawaban Benar / Salah</span>
             <span className="text-2xl font-bold font-mono text-slate-800">
-              <span className="text-emerald-600">{session.correctCount ?? 0}</span> /{' '}
-              <span className="text-rose-600">{session.wrongCount ?? 0}</span>
+              {isScored ? (
+                <>
+                  <span className="text-emerald-600">{session.correctCount ?? 0}</span> /{' '}
+                  <span className="text-rose-600">{session.wrongCount ?? 0}</span>
+                </>
+              ) : (
+                <span className="text-slate-400">-</span>
+              )}
             </span>
             <span className="text-[10px] text-slate-400 block">Total {questions.length} Butir Soal</span>
           </div>

@@ -7,6 +7,7 @@ import {
   SubjectItem,
   User,
 } from '../types/cbt';
+import { hasValidSessionScore } from './scoreUtils';
 
 const HEADMASTER_NAME = 'Anwar Said, S.Pd., M.M';
 const HEADMASTER_NIP = 'NIP. 19711205 199603 1 002';
@@ -854,10 +855,10 @@ export function downloadLegerNilaiPdf(params: {
     const orderedCandidates = classMatched.length > 0 ? [...classMatched, ...candidates] : candidates;
     for (const ex of orderedCandidates) {
       const ses = params.examSessions.find(
-        s => s.examId === ex.id && s.studentId === st.id && s.status === 'submitted'
+        s => s.examId === ex.id && s.studentId === st.id && hasValidSessionScore(s)
       );
-      if (ses && ses.score !== undefined && ses.score !== null) {
-        return ses.score;
+      if (ses) {
+        return ses.score as number;
       }
     }
     return null;

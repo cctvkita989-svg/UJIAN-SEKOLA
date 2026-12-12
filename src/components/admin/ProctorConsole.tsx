@@ -38,6 +38,7 @@ import { ExamSession, User, AttendanceStatus } from '../../types/cbt';
 import { AttendanceStatusModal } from '../common/AttendanceStatusModal';
 import { PaginationBar } from '../common/PaginationBar';
 import { getExamInactiveLabel, getTodayIsoDate, isExamLiveNow } from '../../utils/examSchedule';
+import { formatSessionScore, hasValidSessionScore } from '../../utils/scoreUtils';
 
 export interface ProctorConsoleProps {
   initialExamId?: string;
@@ -776,7 +777,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
               } else if (session?.attendanceStatus === 'tertulis') {
                 statusBorder = 'border-purple-300 bg-purple-50/40 hover:border-purple-400';
                 statusTag = 'bg-purple-600 text-white';
-                statusLabel = `Tertulis (${session?.score ?? 0})`;
+                statusLabel = `Tertulis (${formatSessionScore(session)})`;
               } else if (session?.attendanceStatus === 'sakit') {
                 statusBorder = 'border-amber-300 bg-amber-50/40 hover:border-amber-400';
                 statusTag = 'bg-amber-600 text-white';
@@ -796,7 +797,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
               } else if (isSubmitted) {
                 statusBorder = 'border-blue-200 bg-blue-50/30 hover:border-blue-300';
                 statusTag = 'bg-blue-600 text-white';
-                statusLabel = `Nilai: ${session?.score ?? 0}`;
+                statusLabel = hasValidSessionScore(session) ? `Nilai: ${session!.score}` : 'Selesai';
               }
 
               const seatNo = `Meja-${String(globalIdx + 1).padStart(2, '0')}`;
@@ -1107,7 +1108,7 @@ export const ProctorConsole: React.FC<ProctorConsoleProps> = ({ initialExamId, o
                           </span>
                         ) : isSubmitted ? (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-200">
-                            Selesai (Skor: {session?.score})
+                            {hasValidSessionScore(session) ? `Selesai (Skor: ${session!.score})` : 'Selesai (-)'}
                           </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600">

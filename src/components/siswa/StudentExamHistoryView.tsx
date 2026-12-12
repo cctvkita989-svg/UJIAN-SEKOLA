@@ -29,6 +29,7 @@ import {
   downloadStudentHistoryPdf,
   downloadStudentReceiptPdf,
 } from '../../utils/pdfGenerator';
+import { hasValidSessionScore } from '../../utils/scoreUtils';
 
 export interface MergedExamHistoryItem {
   id: string;
@@ -80,7 +81,7 @@ export const StudentExamHistoryView: React.FC = () => {
     const studentId = currentUser.id || 'usr-siswa-1';
     const myGrades: StudentSubjectGrade[] = studentGrades[studentId] || [];
     const mySessions = examSessions.filter(
-      s => s.studentId === studentId && s.status === 'submitted'
+      s => s.studentId === studentId && hasValidSessionScore(s)
     );
 
     const items: MergedExamHistoryItem[] = [];

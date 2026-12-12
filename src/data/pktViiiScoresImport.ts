@@ -1,4 +1,4 @@
-// Imported official Pendidikan Agama Katolik & Budi Pekerti Kelas VIII scores (9 entries across VIII-3 and VIII-5)
+// Imported official Pendidikan Agama Katolik & Budi Pekerti Kelas VIII scores (21 entries: 12 from PAS PDF + 9 kertas across VIII-1, VIII-3, VIII-5)
 // Scores are on 0-100 scale with 40 questions: correctCount = Math.round((score / 100) * 40).
 // Never overwrites existing submitted scores.
 import { ExamSession, StudentSubjectGrade } from '../types/cbt';
@@ -13,15 +13,29 @@ export interface PktViiiScoreEntry {
 export const PKT_VIII_EXAM_ID = 'pas-draft-h5-pkt-viii';
 
 const RAW_PKT_VIII_IMPORTED_SCORES: PktViiiScoreEntry[] = [
+  // From PAS PDF (UJIAN SEMESTER GANJIL AGAMA KATOLIK KELAS VIII - 12 rows, scale / 40)
+  { studentId: 'usr-pd-0126009222', correctCount: 38, score: 95 },   // VIII-1 - DEA ANGGREINI HAREFA (38/40)
+  { studentId: 'usr-pd-0139799975', correctCount: 37, score: 92.5 }, // VIII-1 - FELICIA PRITALIA TELAUMBANUA (37/40)
+  { studentId: 'usr-pd-3136040236', correctCount: 34, score: 85 },   // VIII-1 - MATTHEW FAZIO TARIGAN (34/40)
+  { studentId: 'usr-pd-0126676079', correctCount: 37, score: 92.5 }, // VIII-1 - MELANIA GRACE WARUWU (37/40)
+  { studentId: 'usr-pd-0135402280', correctCount: 32, score: 80 },   // VIII-3 - ANGLO HEZRON H. TUMANGGOR (32/40)
+  { studentId: 'usr-pd-3132556451', correctCount: 37, score: 92.5 }, // VIII-3 - CATERINA AGAVE SITUMORANG (37/40)
+  { studentId: 'usr-pd-0138392608', correctCount: 36, score: 90 },   // VIII-3 - HELEN JOVITA HALOHO (36/40)
+  { studentId: 'usr-pd-0138772575', correctCount: 36, score: 90 },   // VIII-3 - ISWARA BAZATOGU NDAHA (36/40)
+  { studentId: 'usr-pd-0137517376', correctCount: 36, score: 90 },   // VIII-3 - TIOMIRNA PASARIBU (36/40)
+  { studentId: 'usr-pd-3117103315', correctCount: 26, score: 65 },   // VIII-5 - CRISTIAN ALEXARDO SIMAMORA (26/40)
+  { studentId: 'usr-pd-0137695194', correctCount: 28, score: 70 },   // VIII-5 - SEPTIAN SAMUEL HUTABARAT (28/40)
+  { studentId: 'usr-pd-0134421359', correctCount: 32, score: 80 },   // VIII-5 - VALENTINA ANAYA BEATRIX PANGGABEAN (32/40)
+  // From input kertas (9 entries)
   { studentId: 'usr-pd-0135413170', correctCount: 37, score: 92.5 }, // VIII-3 - MIKAEL TARIHORAN (92.5/100)
   { studentId: 'usr-pd-3139474155', correctCount: 35, score: 87.5 }, // VIII-5 - MICHAEL FABRIZIO SARAGI (87.5/100)
   { studentId: 'usr-pd-3139922093', correctCount: 33, score: 82.5 }, // VIII-5 - FIRDAUS WARUWU (82.5/100)
   { studentId: 'usr-pd-0132713402', correctCount: 37, score: 92.5 }, // VIII-5 - SEBASTIAN FRIZT MANALU (92.5/100)
   { studentId: 'usr-pd-0135256184', correctCount: 31, score: 77.5 }, // VIII-5 - FRA EL FEBRIANTO PAKPAHAN (77.5/100)
   { studentId: 'usr-pd-0126833147', correctCount: 37, score: 92.5 }, // VIII-5 - MULAK RAJA NAINGGOLAN (92.5/100)
-  { studentId: 'usr-pd-0122870876', correctCount: 38, score: 95 }, // VIII-5 - ANGELLISA NAFKANIA (95/100)
+  { studentId: 'usr-pd-0122870876', correctCount: 38, score: 95 },   // VIII-5 - ANGELLISA NAFKANIA (95/100)
   { studentId: 'usr-pd-0137580888', correctCount: 29, score: 72.5 }, // VIII-5 - ROSWITA LASE (72.5/100)
-  { studentId: 'usr-pd-0123259484', correctCount: 34, score: 85 }, // VIII-5 - JEHOICHIN JASVER MAXIMUS TARIHORAN (85/100)
+  { studentId: 'usr-pd-0123259484', correctCount: 34, score: 85 },   // VIII-5 - JEHOICHIN JASVER MAXIMUS TARIHORAN (85/100)
 ];
 
 const BEST_SCORE_MAP = new Map<string, { correctCount: number; score: number }>();

@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Exam, ExamSession, SchoolProfile, User } from '../types/cbt';
+import { hasValidSessionScore } from './scoreUtils';
 
 const HEADMASTER_NAME = 'Anwar Said, S.Pd., M.M';
 const HEADMASTER_NIP = 'NIP. 19711205 199603 1 002';
@@ -112,7 +113,7 @@ export function buildScoreCompletenessReport(params: {
   // Index submitted scores by examId -> Set<studentId>
   const scoredByExam = new Map<string, Set<string>>();
   params.examSessions.forEach(ses => {
-    if (ses.status === 'submitted' && ses.score !== undefined && ses.score !== null) {
+    if (hasValidSessionScore(ses)) {
       if (!scoredByExam.has(ses.examId)) scoredByExam.set(ses.examId, new Set());
       scoredByExam.get(ses.examId)!.add(ses.studentId);
     }

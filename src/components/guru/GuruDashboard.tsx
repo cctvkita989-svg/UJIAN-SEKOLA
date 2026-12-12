@@ -20,6 +20,11 @@ import { QuestionEditorModal } from './QuestionEditorModal';
 import { CreateExamModal } from './CreateExamModal';
 import { EditScoreModal } from '../admin/EditScoreModal';
 import { Exam, Question } from '../../types/cbt';
+import {
+  getUnscoredStatusLabel,
+  getValidSessionScore,
+  hasValidSessionScore,
+} from '../../utils/scoreUtils';
 
 export const GuruDashboard: React.FC = () => {
   const {
@@ -661,43 +666,42 @@ export const GuruDashboard: React.FC = () => {
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-xs text-slate-500">Nilai Tertinggi</span>
-                <div className="text-2xl font-bold font-mono text-emerald-700 mt-1">
-                  {Math.max(
-                    ...sessionsForCurrentExam
-                      .filter(s => s.score !== undefined)
-                      .map(s => s.score as number),
-                    0
-                  )}
+            {(() => {
+              const scoredSessions = sessionsForCurrentExam.filter(hasValidSessionScore);
+              const scoredValues = scoredSessions.map(s => s.score as number);
+              const maxScore = scoredValues.length > 0 ? Math.max(...scoredValues) : '-';
+              const minScore = scoredValues.length > 0 ? Math.min(...scoredValues) : '-';
+              const passPct =
+                scoredValues.length > 0
+                  ? `${Math.round(
+                      (scoredValues.filter(sc => sc >= currentExam.kkm).length /
+                        scoredValues.length) *
+                        100
+                    )}%`
+                  : '-';
+              return (
+                <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                    <span className="text-xs text-slate-500">Nilai Tertinggi</span>
+                    <div className="text-2xl font-bold font-mono text-emerald-700 mt-1">
+                      {maxScore}
+                    </div>
+                  </div>
+                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                    <span className="text-xs text-slate-500">Nilai Terendah</span>
+                    <div className="text-2xl font-bold font-mono text-rose-600 mt-1">
+                      {minScore}
+                    </div>
+                  </div>
+                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                    <span className="text-xs text-slate-500">Ketuntasan Klasikal</span>
+                    <div className="text-2xl font-bold font-mono text-indigo-700 mt-1">
+                      {passPct}
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-xs text-slate-500">Nilai Terendah</span>
-                <div className="text-2xl font-bold font-mono text-rose-600 mt-1">
-                  {Math.min(
-                    ...sessionsForCurrentExam
-                      .filter(s => s.score !== undefined)
-                      .map(s => s.score as number),
-                    0
-                  )}
-                </div>
-              </div>
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-xs text-slate-500">Ketuntasan Klasikal</span>
-                <div className="text-2xl font-bold font-mono text-indigo-700 mt-1">
-                  {sessionsForCurrentExam.length > 0
-                    ? Math.round(
-                        (sessionsForCurrentExam.filter(s => (s.score || 0) >= currentExam.kkm).length /
-                          sessionsForCurrentExam.length) *
-                          100
-                      )
-                    : 0}
-                  %
-                </div>
-              </div>
-            </div>
+              );
+            })()}
 
             {/* List of Student Scores */}
             <div className="mt-6 border border-slate-200 rounded-lg overflow-hidden">
@@ -714,19 +718,21 @@ export const GuruDashboard: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {sessionsForCurrentExam.map(s => {
-                    const isPassed = (s.score ?? 0) >= currentExam.kkm;
+                    const validScore = getValidSessionScore(s);
+                    const isScored = validScore !== null;
+                    const isPassed = isScored && validScore >= currentExam.kkm;
                     return (
                       <tr key={s.id} className="hover:bg-slate-50">
                         <td className="py-2.5 px-4 font-semibold text-slate-900">{s.studentName}</td>
                         <td className="py-2.5 px-4">{s.studentClass}</td>
                         <td className="py-2.5 px-4 font-mono">
-                          {s.correctCount !== undefined ? `${s.correctCount} benar · ${s.wrongCount} salah` : '-'}
+                          {isScored && s.correctCount !== undefined ? `${s.correctCount} benar · ${s.wrongCount ?? 0} salah` : '-'}
                         </td>
                         <td className="py-2.5 px-4 font-mono font-bold text-sm">
-                          {s.score !== undefined ? s.score : '-'}
+                          {isScored ? validScore : '-'}
                         </td>
                         <td className="py-2.5 px-4">
-                          {s.score !== undefined ? (
+                          {isScored ? (
                             <span
                               className={`font-semibold ${
                                 isPassed ? 'text-emerald-700' : 'text-rose-600'
@@ -735,7 +741,7 @@ export const GuruDashboard: React.FC = () => {
                               {isPassed ? 'TUNTAS' : 'REMEDIAL'}
                             </span>
                           ) : (
-                            <span className="text-slate-400">Belum Selesai</span>
+                            <span className="text-slate-500">{getUnscoredStatusLabel(s)}</span>
                           )}
                         </td>
                         <td className="py-2.5 px-4 text-right">

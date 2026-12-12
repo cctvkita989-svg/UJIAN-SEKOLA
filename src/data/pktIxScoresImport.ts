@@ -1,4 +1,4 @@
-// Imported official Pendidikan Agama Katolik & Budi Pekerti Kelas IX scores (1 entry in IX-4)
+// Imported official Pendidikan Agama Katolik & Budi Pekerti Kelas IX scores (16 entries: 15 from PAS PDF + 1 kertas across IX-1 s/d IX-4)
 // Scores are on 0-100 scale with 40 questions: correctCount = Math.round((score / 100) * 40).
 // Never overwrites existing submitted scores.
 import { ExamSession, StudentSubjectGrade } from '../types/cbt';
@@ -13,6 +13,23 @@ export interface PktIxScoreEntry {
 export const PKT_IX_EXAM_ID = 'pas-draft-h5-pkt-ix';
 
 const RAW_PKT_IX_IMPORTED_SCORES: PktIxScoreEntry[] = [
+  // From PAS PDF (UJIAN SEMESTER GANJIL AGAMA KATOLIK KELAS IX - 15 rows, scale / 40)
+  { studentId: 'usr-pd-0123898914', correctCount: 36, score: 90 },   // IX-1 - DINI HELENA SIGALINGGING (36/40)
+  { studentId: 'usr-pd-0121086664', correctCount: 35, score: 87.5 }, // IX-1 - FEBRIAN VALENTINO SIMATUPANG (35/40)
+  { studentId: 'usr-pd-0129365005', correctCount: 29, score: 72.5 }, // IX-1 - MEIMAN MORTA NDRAHA (29/40)
+  { studentId: 'usr-pd-0126405430', correctCount: 30, score: 75 },   // IX-2 - MICCELIN OKTIFANI SIMANULLANG (30/40)
+  { studentId: 'usr-pd-0114442187', correctCount: 35, score: 87.5 }, // IX-3 - ATALYA CHRISTINE D. SINAGA (35/40)
+  { studentId: 'usr-pd-0121829989', correctCount: 30, score: 75 },   // IX-3 - CALVIN M. R. SIMANJUNTAK (30/40)
+  { studentId: 'usr-pd-0111616635', correctCount: 32, score: 80 },   // IX-3 - DON ARONSIUS HAPOSAN (32/40)
+  { studentId: 'usr-pd-0111475903', correctCount: 34, score: 85 },   // IX-3 - PASKA JULIANA BERUTU (9-4) (34/40)
+  { studentId: 'usr-pd-0126389452', correctCount: 29, score: 72.5 }, // IX-4 - EPIFANIA MANURUNG (8-9) (29/40)
+  { studentId: 'usr-pd-0118841400', correctCount: 35, score: 87.5 }, // IX-4 - FLORA ANNALIN SIHOMBING (8-8) (35/40)
+  { studentId: 'usr-pd-0128529665', correctCount: 33, score: 82.5 }, // IX-4 - FRISTIAN MUKTY DAELY (33/40)
+  { studentId: 'usr-pd-3120428198', correctCount: 36, score: 90 },   // IX-4 - HELENA PRATIWI HUTABARAT (36/40)
+  { studentId: 'usr-pd-0122715553', correctCount: 35, score: 87.5 }, // IX-4 - KARLOS NDRAHA (35/40)
+  { studentId: 'usr-pd-0125971082', correctCount: 35, score: 87.5 }, // IX-4 - R.A. BENEDIKTUS SAMSON RIVAI (9-5) (35/40)
+  { studentId: 'usr-pd-0123289660', correctCount: 36, score: 90 },   // IX-4 - STEVANIE MELSA A. HUTAGALUNG (9-5) (36/40)
+  // From input kertas (1 entry)
   { studentId: 'usr-pd-0117345510', correctCount: 25, score: 62.5 }, // IX-4 - DEA INNOSENSYA MENDROFA (8-8) (62.5/100)
 ];
 

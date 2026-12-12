@@ -83,6 +83,11 @@ import {
   downloadScoreCompletenessPdf,
 } from '../../utils/scoreCompletenessReport';
 import { formatExamDateId, getExamInactiveLabel, getTodayIsoDate, isExamLiveNow } from '../../utils/examSchedule';
+import {
+  getUnscoredStatusLabel,
+  getValidSessionScore,
+  hasValidSessionScore,
+} from '../../utils/scoreUtils';
 
 export type AdminTab =
   // MENU UTAMA
@@ -635,7 +640,7 @@ export const AdminDashboard: React.FC = () => {
   const [hasilSearchQuery, setHasilSearchQuery] = useState('');
   const [hasilClassFilter, setHasilClassFilter] = useState('ALL');
   const [hasilRoomFilter, setHasilRoomFilter] = useState('ALL');
-  const [hasilStatusFilter, setHasilStatusFilter] = useState<'ALL' | 'passed' | 'remedial' | 'violation' | 'blocked'>('ALL');
+  const [hasilStatusFilter, setHasilStatusFilter] = useState<'ALL' | 'passed' | 'remedial' | 'unscored' | 'violation' | 'blocked'>('ALL');
   const [hasilSortBy, setHasilSortBy] = useState<'score_desc' | 'score_asc' | 'name_asc' | 'violations_desc'>('score_desc');
   const [hasilCurrentPage, setHasilCurrentPage] = useState(1);
   const [hasilPerPage, setHasilPerPage] = useState(50);
@@ -710,7 +715,8 @@ export const AdminDashboard: React.FC = () => {
       } else if (isSpecial) {
         statusKey = 'special';
         if (ses?.attendanceStatus === 'tertulis') {
-          statusLabel = `Tertulis (${ses.score ?? 0})`;
+          const validSc = getValidSessionScore(ses);
+          statusLabel = validSc !== null ? `Tertulis (${validSc})` : 'Tertulis (-)';
           statusBadge = 'bg-purple-100 text-purple-800 border-purple-300';
         } else if (ses?.attendanceStatus === 'sakit') {
           statusLabel = 'Sakit';
@@ -728,7 +734,8 @@ export const AdminDashboard: React.FC = () => {
         statusBadge = 'bg-emerald-100 text-emerald-800 border-emerald-300';
       } else if (isSubmitted) {
         statusKey = 'submitted';
-        statusLabel = `Selesai (${ses?.score ?? 0})`;
+        const validSc = getValidSessionScore(ses);
+        statusLabel = validSc !== null ? `Selesai (${validSc})` : 'Selesai (-)';
         statusBadge = 'bg-blue-100 text-blue-800 border-blue-300';
       }
 
@@ -905,10 +912,12 @@ export const AdminDashboard: React.FC = () => {
     }
     const headers = 'NISN,Nama Siswa,Kelas,Ruang,Status,Skor Akhir,Pelanggaran\n';
     const rows = sessionsForExam
-      .map(
-        s =>
-          `"${s.studentNisn}","${s.studentName}","${s.studentClass}","${s.studentRoom}","${s.status}","${s.score ?? 0}","${s.violationsCount}"`
-      )
+      .map(s => {
+        const validScore = getValidSessionScore(s);
+        const scoreCell = validScore !== null ? String(validScore) : '-';
+        const statusCell = validScore !== null ? s.status : getUnscoredStatusLabel(s);
+        return `"${s.studentNisn}","${s.studentName}","${s.studentClass}","${s.studentRoom}","${statusCell}","${scoreCell}","${s.violationsCount}"`;
+      })
       .join('\n');
 
     const blob = new Blob([headers + rows], { type: 'text/csv;charset=utf-8;' });
@@ -1964,7 +1973,7 @@ export const AdminDashboard: React.FC = () => {
                                       ? 'Selesai (Sync Tertunda)'
                                       : 'Selesai'}
                                   </span>
-                                  {session.status === 'submitted' && session.score !== undefined && (
+                                  {hasValidSessionScore(session) && (
                                     <span className="text-[10px] font-mono text-slate-600 font-semibold">
                                       Skor: <strong className="text-emerald-700">{session.score}</strong>
                                     </span>
@@ -4731,20 +4740,35 @@ export const AdminDashboard: React.FC = () => {
             const matchClass = hasilClassFilter === 'ALL' || s.studentClass === hasilClassFilter;
             const matchRoom = hasilRoomFilter === 'ALL' || s.studentRoom === hasilRoomFilter;
             
-            const isPassed = (s.score ?? 0) >= kkm;
+            const validScore = getValidSessionScore(s);
+            const isScored = validScore !== null;
+            const isPassed = isScored && validScore >= kkm;
             let matchStatus = true;
             if (hasilStatusFilter === 'passed') matchStatus = isPassed;
-            else if (hasilStatusFilter === 'remedial') matchStatus = !isPassed;
+            else if (hasilStatusFilter === 'remedial') matchStatus = isScored && validScore < kkm;
+            else if (hasilStatusFilter === 'unscored') matchStatus = !isScored;
             else if (hasilStatusFilter === 'violation') matchStatus = s.violationsCount > 0;
             else if (hasilStatusFilter === 'blocked') matchStatus = s.status === 'blocked';
 
             return matchSearch && matchClass && matchRoom && matchStatus;
           });
 
-          // Sort sessions
+          // Sort sessions (always keep unscored sessions below scored sessions when sorting by score)
           const sortedSessions = [...filteredSessions].sort((a, b) => {
-            if (hasilSortBy === 'score_desc') return (b.score ?? 0) - (a.score ?? 0);
-            if (hasilSortBy === 'score_asc') return (a.score ?? 0) - (b.score ?? 0);
+            const scA = getValidSessionScore(a);
+            const scB = getValidSessionScore(b);
+            if (hasilSortBy === 'score_desc') {
+              if (scA === null && scB === null) return a.studentName.localeCompare(b.studentName);
+              if (scA === null) return 1;
+              if (scB === null) return -1;
+              return scB - scA;
+            }
+            if (hasilSortBy === 'score_asc') {
+              if (scA === null && scB === null) return a.studentName.localeCompare(b.studentName);
+              if (scA === null) return 1;
+              if (scB === null) return -1;
+              return scA - scB;
+            }
             if (hasilSortBy === 'name_asc') return a.studentName.localeCompare(b.studentName);
             if (hasilSortBy === 'violations_desc') return (b.violationsCount || 0) - (a.violationsCount || 0);
             return 0;
@@ -4757,14 +4781,17 @@ export const AdminDashboard: React.FC = () => {
           const startIndex = (currentPage - 1) * hasilPerPage;
           const paginatedSessions = sortedSessions.slice(startIndex, startIndex + hasilPerPage);
 
-          // Summary metrics
-          const allScores = allExamSessions.map(s => s.score ?? 0);
+          // Summary metrics (only from genuinely scored sessions; never count unscored as 0)
           const totalCount = allExamSessions.length;
+          const scoredSessions = allExamSessions.filter(hasValidSessionScore);
+          const allScores = scoredSessions.map(s => s.score as number);
+          const scoredCount = scoredSessions.length;
+          const unscoredCount = totalCount - scoredCount;
           const passedCount = allScores.filter(sc => sc >= kkm).length;
-          const remedialCount = totalCount - passedCount;
-          const avgScore = totalCount > 0 ? (allScores.reduce((a, b) => a + b, 0) / totalCount).toFixed(1) : '0';
-          const maxScore = totalCount > 0 ? Math.max(...allScores) : 0;
-          const minScore = totalCount > 0 ? Math.min(...allScores) : 0;
+          const remedialCount = scoredCount - passedCount;
+          const avgScore = scoredCount > 0 ? (allScores.reduce((a, b) => a + b, 0) / scoredCount).toFixed(1) : '-';
+          const maxScore = scoredCount > 0 ? Math.max(...allScores) : '-';
+          const minScore = scoredCount > 0 ? Math.min(...allScores) : '-';
 
           return (
             <div className="space-y-5">
@@ -4927,7 +4954,9 @@ export const AdminDashboard: React.FC = () => {
                 <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Peserta</span>
                   <span className="text-2xl font-bold font-mono text-slate-900">{totalCount}</span>
-                  <span className="text-[10px] text-slate-500 block">Siswa Mengikuti</span>
+                  <span className="text-[10px] text-slate-500 block">
+                    {scoredCount} Bernilai{unscoredCount > 0 ? ` · ${unscoredCount} Belum Ujian` : ''}
+                  </span>
                 </div>
 
                 <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs">
@@ -4939,7 +4968,10 @@ export const AdminDashboard: React.FC = () => {
                 <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Tuntas KKM (≥ {kkm})</span>
                   <span className="text-2xl font-bold font-mono text-emerald-600">
-                    {passedCount} <span className="text-xs font-normal text-slate-400">({totalCount > 0 ? ((passedCount / totalCount) * 100).toFixed(0) : 0}%)</span>
+                    {passedCount}{' '}
+                    <span className="text-xs font-normal text-slate-400">
+                      ({scoredCount > 0 ? `${((passedCount / scoredCount) * 100).toFixed(0)}%` : '-'})
+                    </span>
                   </span>
                   <span className="text-[10px] text-emerald-600 font-medium block">Tercapai Kriteria</span>
                 </div>
@@ -4947,7 +4979,10 @@ export const AdminDashboard: React.FC = () => {
                 <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Remedial (&lt; {kkm})</span>
                   <span className="text-2xl font-bold font-mono text-rose-600">
-                    {remedialCount} <span className="text-xs font-normal text-slate-400">({totalCount > 0 ? ((remedialCount / totalCount) * 100).toFixed(0) : 0}%)</span>
+                    {remedialCount}{' '}
+                    <span className="text-xs font-normal text-slate-400">
+                      ({scoredCount > 0 ? `${((remedialCount / scoredCount) * 100).toFixed(0)}%` : '-'})
+                    </span>
                   </span>
                   <span className="text-[10px] text-rose-500 font-medium block">Perlu Pengayaan</span>
                 </div>
@@ -5022,6 +5057,7 @@ export const AdminDashboard: React.FC = () => {
                     <option value="ALL">Semua Status KKM</option>
                     <option value="passed">Tuntas (≥ {kkm})</option>
                     <option value="remedial">Remedial (&lt; {kkm})</option>
+                    <option value="unscored">Belum Melakukan Ujian (-)</option>
                     <option value="violation">Ada Catatan Pelanggaran</option>
                     <option value="blocked">Akun Terkunci</option>
                   </select>
@@ -5083,14 +5119,17 @@ export const AdminDashboard: React.FC = () => {
                       ) : (
                         paginatedSessions.map((session, idx) => {
                           const rank = startIndex + idx + 1;
-                          const score = session.score ?? 0;
-                          const isPassed = score >= kkm;
+                          const validScore = getValidSessionScore(session);
+                          const isScored = validScore !== null;
+                          const isPassed = isScored && validScore >= kkm;
 
                           return (
                             <tr key={session.id} className="hover:bg-slate-50/80 transition-colors">
                               {/* Rank */}
                               <td className="py-3 px-3 text-center font-mono font-bold">
-                                {rank === 1 ? (
+                                {!isScored ? (
+                                  <span className="text-slate-400">-</span>
+                                ) : rank === 1 ? (
                                   <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-[11px] shadow-2xs">
                                     🥇 1
                                   </span>
@@ -5130,47 +5169,68 @@ export const AdminDashboard: React.FC = () => {
 
                               {/* Correct / Wrong */}
                               <td className="py-3 px-4 text-center font-mono">
-                                <span className="text-emerald-600 font-bold">{session.correctCount ?? 0}</span>
-                                <span className="text-slate-300 mx-1">/</span>
-                                <span className="text-rose-600 font-bold">{session.wrongCount ?? 0}</span>
+                                {isScored ? (
+                                  <>
+                                    <span className="text-emerald-600 font-bold">{session.correctCount ?? 0}</span>
+                                    <span className="text-slate-300 mx-1">/</span>
+                                    <span className="text-rose-600 font-bold">{session.wrongCount ?? 0}</span>
+                                  </>
+                                ) : (
+                                  <span className="text-slate-400">-</span>
+                                )}
                               </td>
 
                               {/* Score */}
                               <td className="py-3 px-4 text-center font-mono">
-                                <span
-                                  className={`inline-block px-2.5 py-1 rounded-lg font-bold text-sm ${
-                                    score >= 90
-                                      ? 'bg-purple-100 text-purple-800 border border-purple-200'
-                                      : score >= kkm
-                                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                      : score >= 60
-                                      ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                      : 'bg-rose-100 text-rose-800 border border-rose-200'
-                                  }`}
-                                >
-                                  {score}
-                                </span>
+                                {!isScored ? (
+                                  <span
+                                    className="inline-block px-2.5 py-1 rounded-lg font-bold text-sm bg-slate-100 text-slate-500 border border-slate-200"
+                                    title="Belum ada nilai"
+                                  >
+                                    -
+                                  </span>
+                                ) : (
+                                  <span
+                                    className={`inline-block px-2.5 py-1 rounded-lg font-bold text-sm ${
+                                      validScore >= 90
+                                        ? 'bg-purple-100 text-purple-800 border border-purple-200'
+                                        : validScore >= kkm
+                                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                        : validScore >= 60
+                                        ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                        : 'bg-rose-100 text-rose-800 border border-rose-200'
+                                    }`}
+                                  >
+                                    {validScore}
+                                  </span>
+                                )}
                               </td>
 
                               {/* KKM Status */}
                               <td className="py-3 px-4 text-center">
-                                <span
-                                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${
-                                    isPassed
-                                      ? 'bg-emerald-100 text-emerald-800'
-                                      : 'bg-rose-100 text-rose-800'
-                                  }`}
-                                >
-                                  {isPassed ? (
-                                    <>
-                                      <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Tuntas
-                                    </>
-                                  ) : (
-                                    <>
-                                      <XCircle className="w-3 h-3 text-rose-600" /> Remedial
-                                    </>
-                                  )}
-                                </span>
+                                {!isScored ? (
+                                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1 bg-slate-100 text-slate-600 border border-slate-200">
+                                    {getUnscoredStatusLabel(session)}
+                                  </span>
+                                ) : (
+                                  <span
+                                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${
+                                      isPassed
+                                        ? 'bg-emerald-100 text-emerald-800'
+                                        : 'bg-rose-100 text-rose-800'
+                                    }`}
+                                  >
+                                    {isPassed ? (
+                                      <>
+                                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Tuntas
+                                      </>
+                                    ) : (
+                                      <>
+                                        <XCircle className="w-3 h-3 text-rose-600" /> Remedial
+                                      </>
+                                    )}
+                                  </span>
+                                )}
                               </td>
 
                               {/* Integrity / Violations */}
@@ -5276,15 +5336,16 @@ export const AdminDashboard: React.FC = () => {
             {(() => {
               const currentExam = exams.find(e => selectedAnalisisSubject === 'ALL' ? true : e.subject.toLowerCase() === selectedAnalisisSubject.toLowerCase()) || exams[0];
               const sessions = examSessions.filter(s => s.examId === currentExam?.id);
-              const scores = sessions.map(s => s.score ?? 0);
+              const scoredSessions = sessions.filter(hasValidSessionScore);
+              const scores = scoredSessions.map(s => s.score as number);
               const subjectKkm = currentExam?.kkm || 75;
-              const totalCount = sessions.length;
-              const avgScore = totalCount > 0 ? (scores.reduce((a, b) => a + b, 0) / totalCount).toFixed(1) : '0.0';
-              const highestScore = totalCount > 0 ? Math.max(...scores) : 0;
-              const lowestScore = totalCount > 0 ? Math.min(...scores) : 0;
+              const totalCount = scoredSessions.length;
+              const avgScore = totalCount > 0 ? (scores.reduce((a, b) => a + b, 0) / totalCount).toFixed(1) : '-';
+              const highestScore = totalCount > 0 ? Math.max(...scores) : '-';
+              const lowestScore = totalCount > 0 ? Math.min(...scores) : '-';
               const passedCount = scores.filter(sc => sc >= subjectKkm).length;
               const remedialCount = totalCount - passedCount;
-              const passPercentage = totalCount > 0 ? ((passedCount / totalCount) * 100).toFixed(1) : '0.0';
+              const passPercentage = totalCount > 0 ? ((passedCount / totalCount) * 100).toFixed(1) : '-';
 
               // Score distribution groups
               const distA = scores.filter(s => s >= 90).length;
@@ -5293,19 +5354,22 @@ export const AdminDashboard: React.FC = () => {
               const distD = scores.filter(s => s >= 60 && s < 70).length;
               const distE = scores.filter(s => s < 60).length;
 
-              // Top 10 Rankers
-              const topRankers = [...sessions].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 10);
-              // Bottom 10 Remedials
-              const bottomRemedials = [...sessions].sort((a, b) => (a.score ?? 0) - (b.score ?? 0)).slice(0, 10);
+              // Top 10 Rankers (scored students only)
+              const topRankers = [...scoredSessions].sort((a, b) => (b.score as number) - (a.score as number)).slice(0, 10);
+              // Bottom 10 Remedials (scored students below KKM only)
+              const bottomRemedials = [...scoredSessions]
+                .filter(s => (s.score as number) < subjectKkm)
+                .sort((a, b) => (a.score as number) - (b.score as number))
+                .slice(0, 10);
 
-              // Per-class aggregation (24 classes)
+              // Per-class aggregation (scored students only)
               const classStatsMap: Record<string, { total: number; sumScore: number; passed: number }> = {};
-              sessions.forEach(s => {
+              scoredSessions.forEach(s => {
                 const cls = s.studentClass || 'Umum';
                 if (!classStatsMap[cls]) classStatsMap[cls] = { total: 0, sumScore: 0, passed: 0 };
                 classStatsMap[cls].total++;
-                classStatsMap[cls].sumScore += (s.score ?? 0);
-                if ((s.score ?? 0) >= subjectKkm) classStatsMap[cls].passed++;
+                classStatsMap[cls].sumScore += s.score as number;
+                if ((s.score as number) >= subjectKkm) classStatsMap[cls].passed++;
               });
 
               // Item Analysis
@@ -5370,7 +5434,7 @@ export const AdminDashboard: React.FC = () => {
 
                     <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-xs space-y-1">
                       <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Ketuntasan KKM (≥ {subjectKkm})</div>
-                      <div className="text-3xl font-bold font-mono text-emerald-600">{passPercentage}%</div>
+                      <div className="text-3xl font-bold font-mono text-emerald-600">{passPercentage === '-' ? '-' : `${passPercentage}%`}</div>
                       <div className="text-xs text-slate-500">{passedCount} Tuntas • {remedialCount} Remedial</div>
                     </div>
 
@@ -5602,9 +5666,9 @@ export const AdminDashboard: React.FC = () => {
                           <>
                             <div className="p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
                               {pagedClassEntries.map(([className, st]) => {
-                                const classAvg = st.total > 0 ? (st.sumScore / st.total).toFixed(1) : '0';
-                                const passPct = st.total > 0 ? ((st.passed / st.total) * 100).toFixed(0) : '0';
-                                const isGood = Number(classAvg) >= subjectKkm;
+                                const classAvg = st.total > 0 ? (st.sumScore / st.total).toFixed(1) : '-';
+                                const passPct = st.total > 0 ? ((st.passed / st.total) * 100).toFixed(0) : '-';
+                                const isGood = st.total > 0 && Number(classAvg) >= subjectKkm;
                                 return (
                                   <div key={className} className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                                     <div className="text-xs font-bold text-slate-800">Kelas {className}</div>
@@ -6097,10 +6161,24 @@ export const AdminDashboard: React.FC = () => {
                   const ordered = classMatched.length > 0 ? [...classMatched, ...candidates] : candidates;
                   for (const ex of ordered) {
                     const ses = examSessions.find(
-                      s => s.examId === ex.id && s.studentId === st.id && s.status === 'submitted'
+                      s => s.examId === ex.id && s.studentId === st.id && hasValidSessionScore(s)
                     );
-                    if (ses && ses.score !== undefined && ses.score !== null) {
-                      return { exam: ex, score: ses.score };
+                    if (ses) {
+                      return { exam: ex, score: ses.score as number };
+                    }
+                  }
+                  if (col.isAgama) {
+                    const allAgamaExams = exams.filter(e => e.subject.toLowerCase().includes('agama'));
+                    const classAgamaExams = allAgamaExams.filter(
+                      e => Array.isArray(e.targetClasses) && e.targetClasses.includes(className)
+                    );
+                    for (const ex of [...classAgamaExams, ...allAgamaExams]) {
+                      const ses = examSessions.find(
+                        s => s.examId === ex.id && s.studentId === st.id && hasValidSessionScore(s)
+                      );
+                      if (ses) {
+                        return { exam: ex, score: ses.score as number };
+                      }
                     }
                   }
                   return { exam: ordered[0], score: null };
@@ -7664,8 +7742,8 @@ export const AdminDashboard: React.FC = () => {
                             <td className="py-2.5 px-3 font-mono">
                               {isInProgress ? (
                                 <span className="text-emerald-700 font-bold">Sisa {minsLeft}m</span>
-                              ) : isSubmitted || session?.attendanceStatus === 'tertulis' ? (
-                                <span className="text-indigo-700 font-bold">Skor: {session?.score ?? 0}</span>
+                              ) : hasValidSessionScore(session) ? (
+                                <span className="text-indigo-700 font-bold">Skor: {session!.score}</span>
                               ) : (
                                 <span className="text-slate-400">-</span>
                               )}

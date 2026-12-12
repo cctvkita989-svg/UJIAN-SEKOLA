@@ -25,6 +25,7 @@ import {
 import { formatExamDateId } from '../../utils/examSchedule';
 import { SCHOOL_PRINCIPAL } from '../../data/officialTeachersRoster';
 import { OFFICIAL_STUDENTS_LIST } from '../../data/officialStudentsData';
+import { formatSessionScore, hasValidSessionScore } from '../../utils/scoreUtils';
 
 export interface ExamAdministrationDocsProps {
   initialDocType?: 'kartu_peserta' | 'daftar_hadir' | 'berita_acara' | 'nomor_meja' | 'daftar_nilai';
@@ -299,22 +300,19 @@ export const ExamAdministrationDocs: React.FC<ExamAdministrationDocsProps> = ({
     }
 
     const baseStatus = session.attendanceStatus || 'cbt';
-    const isSubmitted = session.status === 'submitted' || baseStatus === 'tertulis';
+    const isScored = hasValidSessionScore(session);
     const effectiveStatus =
-      baseStatus === 'cbt' && session.status === 'in_progress' ? 'sedang' : baseStatus;
-    const isMissingScore =
-      effectiveStatus === 'sakit' ||
-      effectiveStatus === 'izin' ||
-      effectiveStatus === 'absen' ||
-      effectiveStatus === 'sedang';
+      baseStatus === 'cbt' && (session.status === 'in_progress' || session.status === 'blocked')
+        ? 'sedang'
+        : baseStatus;
 
     return {
       student,
       session,
       attendanceStatus: effectiveStatus,
-      score: session.score ?? 0,
-      scoreDisplay: isMissingScore || !isSubmitted ? '-' : String(session.score ?? 0),
-      isSubmitted,
+      score: isScored ? (session.score as number) : 0,
+      scoreDisplay: formatSessionScore(session),
+      isSubmitted: isScored,
     };
   });
 

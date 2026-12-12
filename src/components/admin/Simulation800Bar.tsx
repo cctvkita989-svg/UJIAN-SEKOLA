@@ -14,6 +14,7 @@ import {
   ArrowRight,
   TrendingUp
 } from 'lucide-react';
+import { hasValidSessionScore } from '../../utils/scoreUtils';
 
 interface Simulation800BarProps {
   onNavigateTab: (tab: any) => void;
@@ -36,16 +37,18 @@ export const Simulation800Bar: React.FC<Simulation800BarProps> = ({ onNavigateTa
   const matExam = exams.find(e => e.id === 'exam-mat-01') || exams[0];
   const matSessions = examSessions.filter(s => s.examId === (matExam?.id || 'exam-mat-01'));
 
-  // Calculate live statistics
+  // Calculate live statistics (only from genuinely scored sessions)
   const totalCount = matSessions.length;
-  const scores = matSessions.map(s => s.score ?? 0);
-  const avgScore = totalCount > 0 ? (scores.reduce((a, b) => a + b, 0) / totalCount).toFixed(1) : '0';
-  const highestScore = totalCount > 0 ? Math.max(...scores) : 0;
-  const lowestScore = totalCount > 0 ? Math.min(...scores) : 0;
+  const scoredMatSessions = matSessions.filter(hasValidSessionScore);
+  const scoredCount = scoredMatSessions.length;
+  const scores = scoredMatSessions.map(s => s.score as number);
+  const avgScore = scoredCount > 0 ? (scores.reduce((a, b) => a + b, 0) / scoredCount).toFixed(1) : '-';
+  const highestScore = scoredCount > 0 ? Math.max(...scores) : '-';
+  const lowestScore = scoredCount > 0 ? Math.min(...scores) : '-';
   const kkm = matExam?.kkm || 75;
   const passedCount = scores.filter(sc => sc >= kkm).length;
-  const remedialCount = totalCount - passedCount;
-  const passRate = totalCount > 0 ? ((passedCount / totalCount) * 100).toFixed(1) : '0';
+  const remedialCount = scoredCount - passedCount;
+  const passRate = scoredCount > 0 ? `${((passedCount / scoredCount) * 100).toFixed(1)}%` : '-';
   const violationCount = matSessions.filter(s => s.violationsCount > 0).length;
   const lockedCount = matSessions.filter(s => s.status === 'blocked').length;
 
@@ -108,7 +111,7 @@ export const Simulation800Bar: React.FC<Simulation800BarProps> = ({ onNavigateTa
 
             <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-2.5">
               <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Ketuntasan KKM</div>
-              <div className="text-lg font-bold font-mono text-emerald-400">{passRate}%</div>
+              <div className="text-lg font-bold font-mono text-emerald-400">{passRate}</div>
               <div className="text-[10px] text-emerald-300/80">{passedCount} Tuntas / {remedialCount} Remedial</div>
             </div>
 

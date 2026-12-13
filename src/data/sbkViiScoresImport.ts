@@ -295,6 +295,7 @@ const RAW_SBK_VII_IMPORTED_SCORES: SbkViiScoreEntry[] = [
   { studentId: 'usr-pd-3148728887', correctCount: 29, score: 72.5 }, // VII-8 - CUT MUTIA (susulan => 72.5)
   { studentId: 'usr-pd-3149091980', correctCount: 32, score: 80 }, // VII-8 - ALIFA RISKI UMAYROH (susulan => 80)
   { studentId: 'usr-pd-0142249613', correctCount: 32, score: 80 }, // VII-8 - MAYSHIN ADE CLAUDIA SITOMPUL (susulan => 80)
+  { studentId: 'usr-pd-3134265609', correctCount: 18, score: 45 }, // VII-8 - HABIBI EL-FATTAH (susulan => 45)
 ];
 
 const BEST_SCORE_MAP = new Map<string, { correctCount: number; score: number }>();

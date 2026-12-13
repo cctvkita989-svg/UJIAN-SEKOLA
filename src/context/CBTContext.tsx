@@ -6683,9 +6683,9 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsBinViiScoresSync = localStorage.getItem('educbt_import_bin_vii_scores_v1_20261209') !== 'true';
       needsBinViiiScoresSync = localStorage.getItem('educbt_import_bin_viii_scores_v3_20261211') !== 'true';
       needsBinIxScoresSync = localStorage.getItem('educbt_import_bin_ix_scores_v2_20261210') !== 'true';
-      needsSbkViiScoresSync = localStorage.getItem('educbt_import_sbk_vii_scores_v3_20261213') !== 'true';
+      needsSbkViiScoresSync = localStorage.getItem('educbt_import_sbk_vii_scores_v4_20261213') !== 'true';
       needsSbkViiiScoresSync = localStorage.getItem('educbt_import_sbk_viii_scores_v1_20261209') !== 'true';
-      needsSbkIxScoresSync = localStorage.getItem('educbt_import_sbk_ix_scores_v3_20261213') !== 'true';
+      needsSbkIxScoresSync = localStorage.getItem('educbt_import_sbk_ix_scores_v4_20261213') !== 'true';
       needsPjokViiScoresSync = localStorage.getItem('educbt_import_pjok_vii_scores_v1_20261211') !== 'true';
       needsPjokViiiScoresSync = localStorage.getItem('educbt_import_pjok_viii_scores_v1_20261211') !== 'true';
       needsIngIxScoresSync = localStorage.getItem('educbt_import_ing_ix_scores_v1_20261211') !== 'true';
@@ -8562,7 +8562,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsSbkViiScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_sbk_vii_scores_v3_20261213');
+          const markerRef = doc(db, 'test', 'import_sbk_vii_scores_v4_20261213');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -8672,13 +8672,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${SBK_VII_EXAM_ID}`);
-              localStorage.setItem('educbt_import_sbk_vii_scores_v3_20261213', 'true');
+              localStorage.setItem('educbt_import_sbk_vii_scores_v4_20261213', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_sbk_vii_scores_v3_20261213', 'true');
+            localStorage.setItem('educbt_import_sbk_vii_scores_v4_20261213', 'true');
           }
         }
         if (needsSbkViiiScoresSync) {
@@ -8781,7 +8781,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsSbkIxScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_sbk_ix_scores_v3_20261213');
+          const markerRef = doc(db, 'test', 'import_sbk_ix_scores_v4_20261213');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -8868,13 +8868,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${SBK_IX_EXAM_ID}`);
-              localStorage.setItem('educbt_import_sbk_ix_scores_v3_20261213', 'true');
+              localStorage.setItem('educbt_import_sbk_ix_scores_v4_20261213', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_sbk_ix_scores_v3_20261213', 'true');
+            localStorage.setItem('educbt_import_sbk_ix_scores_v4_20261213', 'true');
           }
         }
         if (needsIpaFixesSync) {

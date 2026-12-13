@@ -300,6 +300,13 @@ const RAW_SBK_IX_IMPORTED_SCORES: SbkIxScoreEntry[] = [
   { studentId: 'usr-pd-0121699343', correctCount: 30, score: 75 }, // IX-8 - NABILA AZRA TANJUNG (9-9) (susulan => 75)
   { studentId: 'usr-pd-3131395582', correctCount: 21, score: 52.5 }, // IX-8 - MARMAN (9-9) (susulan => 52.5)
   { studentId: 'usr-pd-0114860982', correctCount: 26, score: 65 }, // IX-8 - BEATRIX FEDORA MANURUNG (9-10) (susulan => 65)
+  { studentId: 'usr-pd-0124216787', correctCount: 29, score: 72.5 }, // IX-1 - YEHEZKIEL JOYAKHIN PURBA (9-2) (susulan => 72.5)
+  { studentId: 'usr-pd-0113909253', correctCount: 24, score: 60 }, // IX-2 - RIA KRISTINA SIMANGUNSONG (9-3) (susulan => 60)
+  { studentId: 'usr-pd-3123470988', correctCount: 28, score: 70 }, // IX-2 - JHESEN M.P. SIMANJUNTAK (susulan => 70)
+  { studentId: 'usr-pd-0113404073', correctCount: 33, score: 82.5 }, // IX-3 - KENZIO SIPAHUTAR (9-4) (susulan => 82.5; PDF CBT 92.5 dipertahankan)
+  { studentId: 'usr-pd-3124296679', correctCount: 28, score: 70 }, // IX-3 - ANDIKA GEA (susulan => 70)
+  { studentId: 'usr-pd-0126714783', correctCount: 34, score: 85 }, // IX-3 - HERDIANSYAH PANGGABEAN (susulan => 85; PDF CBT 92.5 dipertahankan)
+  { studentId: 'usr-pd-0124630029', correctCount: 28, score: 70 }, // IX-3 - NOVAL MAULANA WIJAYANTO (9-4) (susulan => 70)
 ];
 
 // Deduplicate by studentId, always keeping the highest score

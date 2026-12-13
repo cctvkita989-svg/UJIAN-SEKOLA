@@ -1,4 +1,4 @@
-// Imported official Bahasa Inggris Kelas VIII scores from PAS PDF (183 entries) + 48 paper/susulan entries (VIII-1 s/d VIII-8)
+// Imported official Bahasa Inggris Kelas VIII scores from PAS PDF (183 entries) + 57 paper/susulan entries (VIII-1 s/d VIII-8)
 // Scores are on 0-100 scale with 40 questions: correctCount = Math.round((score / 100) * 40).
 // Duplicate student entries automatically pick the highest score; never overwrites existing submitted scores.
 import { ExamSession, StudentSubjectGrade } from '../types/cbt';
@@ -197,7 +197,7 @@ const RAW_ING_VIII_IMPORTED_SCORES: IngViiiScoreEntry[] = [
   { studentId: 'usr-pd-0133752360', correctCount: 17, score: 43 }, // VIII-8 - SAHWA NINDIA LUCIA (43/100)
   { studentId: 'usr-pd-0136594549', correctCount: 26, score: 65 }, // VIII-8 - SATRIA ERLANGGA SINAGA (65/100)
   { studentId: 'usr-pd-3134517215', correctCount: 8, score: 20 }, // VIII-8 - SAYDINA UMAR LUBIS (20/100)
-  // Nilai susulan / lembar kertas Bahasa Inggris Kelas VIII (48 entri, skala 0-100)
+  // Nilai susulan / lembar kertas Bahasa Inggris Kelas VIII (57 entri, skala 0-100)
   { studentId: 'usr-pd-3136876992', correctCount: 14, score: 36 }, // VIII-2 - MARIA VALENTICIA M. SIPAHUTAR (Susulan 36/100)
   { studentId: 'usr-pd-3139183864', correctCount: 16, score: 40 }, // VIII-2 - WILLIAM EFENDY HUTAJULU (Susulan 40/100)
   { studentId: 'usr-pd-3135171525', correctCount: 10, score: 26 }, // VIII-2 - CAHAYA PERTIWI SITORUS (Susulan 26/100)
@@ -246,6 +246,15 @@ const RAW_ING_VIII_IMPORTED_SCORES: IngViiiScoreEntry[] = [
   { studentId: 'usr-pd-3128410978', correctCount: 13, score: 33 }, // VIII-6 - ANGGRIA MARANATHA SIMATUPANG (Susulan 33/100)
   { studentId: 'usr-pd-3134165041', correctCount: 11, score: 27 }, // VIII-6 - ASRAF ALWI SIMBOLON (Susulan 27/100)
   { studentId: 'usr-pd-3122877105', correctCount: 10, score: 24 }, // VIII-6 - RAFNA SRI RAHAYU (Susulan 24/100)
+  { studentId: 'usr-pd-3132028199', correctCount: 17, score: 42.5 }, // VIII-7 - RIZKY PRATAMA SARUMPAET (Susulan 42.5/100)
+  { studentId: 'usr-pd-3139335071', correctCount: 15, score: 37.5 }, // VIII-7 - NAFISATUL ILMI (Susulan 37.5/100)
+  { studentId: 'usr-pd-0131405752', correctCount: 15, score: 37.5 }, // VIII-7 - ABDUL QHALIQ PASARIBU (Susulan 37.5/100)
+  { studentId: 'usr-pd-3132152888', correctCount: 15, score: 37.5 }, // VIII-7 - NASRAN PARGAULAN (Susulan 37.5/100)
+  { studentId: 'usr-pd-3135779583', correctCount: 17, score: 42.5 }, // VIII-8 - DAMAR ULANSAH TANJUNG (Susulan 42.5/100)
+  { studentId: 'usr-pd-3127027676', correctCount: 17, score: 42.5 }, // VIII-8 - RENDI ADAMSYAH BUGIS (Susulan 42.5/100)
+  { studentId: 'usr-pd-3132821635', correctCount: 17, score: 42.5 }, // VIII-8 - DIKA NATHAYU BATE'E (Susulan 42.5/100)
+  { studentId: 'usr-pd-3124869998', correctCount: 17, score: 42.5 }, // VIII-8 - RAGIL TRI AFFANDI HULU (Susulan 42.5/100)
+  { studentId: 'usr-pd-3138200923', correctCount: 15, score: 37.5 }, // VIII-8 - MURYATI OKTAVIA NAIBAHO (Susulan 37.5/100)
 ];
 
 // Deduplicate by studentId, always keeping the highest score

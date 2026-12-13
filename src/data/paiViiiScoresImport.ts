@@ -1,4 +1,4 @@
-// Imported official PAI Kelas VIII scores from PAS Google Form PDF (76 entries, 0-100 scale)
+// Imported official PAI Kelas VIII scores from PAS Google Form PDF (76 entries) + 18 susulan/kertas entries (total 94 entries, 0-100 scale)
 // Scores are on 0-100 scale with 40 questions.
 // Duplicate student entries automatically pick the highest score; never overwrites existing submitted scores.
 import { ExamSession, StudentSubjectGrade } from '../types/cbt';
@@ -89,6 +89,25 @@ const RAW_PAI_VIII_IMPORTED_SCORES: PaiViiiScoreEntry[] = [
   { studentId: 'usr-pd-0131195483', correctCount: 23, score: 57.5 }, // VIII-8 - RAFA HAIQAL SUKRIYANTO PANGGABEAN (PDF PAI 57.5/100)
   { studentId: 'usr-pd-3127027676', correctCount: 10, score: 25 }, // VIII-8 - RENDI ADAMSYAH BUGIS (PDF PAI 25/100)
   { studentId: 'usr-pd-0133752360', correctCount: 29, score: 72.5 }, // VIII-8 - SAHWA NINDIA LUCIA (PDF PAI 72.5/100)
+  // Nilai susulan / lembar kertas PAI Kelas VIII (18 entri, skala 0-100)
+  { studentId: 'usr-pd-3132469001', correctCount: 31, score: 77.5 }, // VIII-3 - DICKY PRANATHA SIMATUPANG (Susulan 77.5/100)
+  { studentId: 'usr-pd-0142165191', correctCount: 35, score: 87.5 }, // VIII-3 - FAISAL PANGGABEAN (Susulan 87.5/100)
+  { studentId: 'usr-pd-3134404341', correctCount: 22, score: 55 }, // VIII-5 - ALFI SYAHRI ZILDJIAN (Susulan 55/100)
+  { studentId: 'usr-pd-0126917193', correctCount: 11, score: 27.5 }, // VIII-5 - NAUFAL RAFIF SIAGIAN (Susulan 27.5/100)
+  { studentId: 'usr-pd-3139475855', correctCount: 17, score: 42.5 }, // VIII-5 - TASYA TANJUNG (Susulan 42.5/100)
+  { studentId: 'usr-pd-3122877105', correctCount: 28, score: 70 }, // VIII-6 - RAFNA SRI RAHAYU (Susulan 70/100)
+  { studentId: 'usr-pd-3121180912', correctCount: 28, score: 70 }, // VIII-6 - AYU NATZARI SIRINGORINGO (Susulan 70/100)
+  { studentId: 'usr-pd-3124512409', correctCount: 15, score: 37.5 }, // VIII-6 - ADLYANSYAH (Susulan 37.5/100)
+  { studentId: 'usr-pd-0139524906', correctCount: 19, score: 47.5 }, // VIII-6 - CANTIKA ZAHARA PUTRI (Susulan 47.5/100)
+  { studentId: 'usr-pd-3134165041', correctCount: 18, score: 45 }, // VIII-6 - ASRAF ALWI SIMBOLON (Susulan 45/100)
+  { studentId: 'usr-pd-3133357920', correctCount: 21, score: 52.5 }, // VIII-6 - SALSA ALENSYAH (Susulan 52.5/100)
+  { studentId: 'usr-pd-3120556508', correctCount: 28, score: 70 }, // VIII-6 - ZASKIYANDY (Susulan 70/100)
+  { studentId: 'usr-pd-0131405752', correctCount: 11, score: 27.5 }, // VIII-7 - ABDUL QHALIQ PASARIBU (Susulan 27.5/100)
+  { studentId: 'usr-pd-3135026368', correctCount: 21, score: 52.5 }, // VIII-7 - SYAFITRI RAMADANI HUTABARAT (Susulan 52.5/100)
+  { studentId: 'usr-pd-3135779583', correctCount: 4, score: 10 }, // VIII-8 - DAMAR ULANSAH TANJUNG (Susulan 10/100)
+  { studentId: 'usr-pd-3134517215', correctCount: 14, score: 35 }, // VIII-8 - SAYDINA UMAR LUBIS (Susulan 35/100)
+  { studentId: 'usr-pd-3138200923', correctCount: 19, score: 47.5 }, // VIII-8 - MURYATI OKTAVIA NAIBAHO (Susulan 47.5/100)
+  { studentId: 'usr-pd-3124869998', correctCount: 21, score: 52.5 }, // VIII-8 - RAGIL TRI AFFANDI HULU (Susulan 52.5/100)
 ];
 
 // Deduplicate by studentId, always keeping the highest score

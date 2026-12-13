@@ -7712,7 +7712,7 @@ export const OFFICIAL_STUDENTS_LIST: User[] = [
     "nisn": "3121180912",
     "kelas": "VIII-6",
     "jurusan": "Reguler",
-    "agama": "Kristen",
+    "agama": "Islam",
     "gender": "P",
     "ruangUjian": "Ruang Kelas VIII-6",
     "nomorPeserta": "U-26-VIII-6-006",

@@ -492,8 +492,10 @@ const ensureAllOfficialStudentsPresent = (userList: User[]): { list: User[]; cha
     } else {
       const existing = nextList[existingIdx];
       const needsAgamaSync =
-        official.id === 'usr-pd-0126009222' &&
-        (existing.agama || '').toLowerCase() !== 'katolik';
+        (official.id === 'usr-pd-0126009222' &&
+          (existing.agama || '').toLowerCase() !== 'katolik') ||
+        (official.id === 'usr-pd-3121180912' &&
+          (existing.agama || '').toLowerCase() !== 'islam');
       if (!existing.name?.trim() || !existing.kelas?.trim() || needsAgamaSync) {
         nextList[existingIdx] = {
           ...official,
@@ -2815,7 +2817,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (ownSession) {
           setExamSessions(prev => {
             const existing = prev.find(s => s.id === ownSession.id);
-            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            if (hasValidSessionScore(existing)) {
               return prev;
             }
             const map = new Map(prev.map(s => [s.id, s]));
@@ -2841,7 +2843,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         let changed = false;
         importedSessions.forEach(s => {
           const existing = map.get(s.id);
-          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+          if (hasValidSessionScore(existing)) {
             return;
           }
           map.set(s.id, s);
@@ -3899,7 +3901,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         examsRef.current.find(e => e.id === PAI_VIII_EXAM_ID)?.examDate || '2026-12-11';
       buildImportedPaiViiiSessions(examDatePaiViii).forEach(imp => {
         const cur = map.get(imp.id);
-        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+        if (!hasValidSessionScore(cur)) {
           map.set(imp.id, imp);
         }
       });
@@ -6694,7 +6696,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsTikViiScoresSync = localStorage.getItem('educbt_import_tik_vii_scores_v1_20261212') !== 'true';
       needsTikViiiScoresSync = localStorage.getItem('educbt_import_tik_viii_scores_v1_20261212') !== 'true';
       needsTikIxScoresSync = localStorage.getItem('educbt_import_tik_ix_scores_v1_20261212') !== 'true';
-      needsPaiViiiScoresSync = localStorage.getItem('educbt_import_pai_viii_scores_v1_20261212') !== 'true';
+      needsPaiViiiScoresSync = localStorage.getItem('educbt_import_pai_viii_scores_v2_20261213') !== 'true';
       needsPakViiScoresSync = localStorage.getItem('educbt_import_pak_vii_scores_v1_20261212') !== 'true';
       needsPakViiiScoresSync = localStorage.getItem('educbt_import_pak_viii_scores_v1_20261212') !== 'true';
       needsPakIxScoresSync = localStorage.getItem('educbt_import_pak_ix_scores_v1_20261212') !== 'true';
@@ -9751,7 +9753,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsPaiViiiScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_pai_viii_scores_v1_20261212');
+          const markerRef = doc(db, 'test', 'import_pai_viii_scores_v2_20261213');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -9779,7 +9781,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const map = new Map(prev.map(s => [s.id, s]));
             importedSessions.forEach(s => {
               const existing = map.get(s.id);
-              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              if (hasValidSessionScore(existing)) {
                 return;
               }
               map.set(s.id, s);
@@ -9813,7 +9815,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               existingSnap.docs.forEach(d => {
                 const data = d.data() as ExamSession;
                 const sid = data.id || d.id;
-                if (data.status === 'submitted' && typeof data.score === 'number') {
+                if (hasValidSessionScore(data)) {
                   existingSubmittedIds.add(sid);
                 }
               });
@@ -9838,12 +9840,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${PAI_VIII_EXAM_ID}`);
-              localStorage.setItem('educbt_import_pai_viii_scores_v1_20261212', 'true');
+              localStorage.setItem('educbt_import_pai_viii_scores_v2_20261213', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_pai_viii_scores_v1_20261212', 'true');
+            localStorage.setItem('educbt_import_pai_viii_scores_v2_20261213', 'true');
           }
         }
         if (needsPakViiScoresSync) {

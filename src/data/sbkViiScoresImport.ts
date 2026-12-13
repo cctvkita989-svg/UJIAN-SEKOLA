@@ -292,7 +292,7 @@ const RAW_SBK_VII_IMPORTED_SCORES: SbkViiScoreEntry[] = [
   { studentId: 'usr-pd-0142991194', correctCount: 27, score: 67.5 }, // VII-8 - BILQIS ASHARI ZEGA (susulan => 67.5)
   { studentId: 'usr-pd-0149536786', correctCount: 25, score: 62.5 }, // VII-8 - THEOFILUS GULO (susulan => 62.5)
   { studentId: 'usr-pd-0145505343', correctCount: 21, score: 52.5 }, // VII-8 - GHIDEON PRATAMA LUBIS (susulan => 52.5)
-  { studentId: 'usr-pd-3148728887', correctCount: 30, score: 75 }, // VII-8 - CUT MUTIA (susulan => 75)
+  { studentId: 'usr-pd-3148728887', correctCount: 29, score: 72.5 }, // VII-8 - CUT MUTIA (susulan => 72.5)
   { studentId: 'usr-pd-3149091980', correctCount: 32, score: 80 }, // VII-8 - ALIFA RISKI UMAYROH (susulan => 80)
   { studentId: 'usr-pd-0142249613', correctCount: 32, score: 80 }, // VII-8 - MAYSHIN ADE CLAUDIA SITOMPUL (susulan => 80)
 ];

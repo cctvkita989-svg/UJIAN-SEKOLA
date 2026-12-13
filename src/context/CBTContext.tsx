@@ -2008,11 +2008,11 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (ownSession) {
           setExamSessions(prev => {
             const existing = prev.find(s => s.id === ownSession.id);
+            const forceCutMutiaFix = ownSession.studentId === 'usr-pd-3148728887' && existing?.score !== ownSession.score;
             if (
-              existing &&
-              existing.status === 'submitted' &&
-              typeof existing.score === 'number' &&
-              existing.score >= (ownSession.score ?? 0)
+              !forceCutMutiaFix &&
+              hasValidSessionScore(existing) &&
+              (existing!.score as number) >= (ownSession.score ?? 0)
             ) {
               return prev;
             }
@@ -2027,8 +2027,11 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const existingIdx = existing.findIndex(
             g => g.code.toUpperCase() === SBK_VII_EXAM_ID.toUpperCase()
           );
+          const forceCutMutiaFix = currentUser.id === 'usr-pd-3148728887';
           if (existingIdx >= 0) {
-            if (existing[existingIdx].score >= importedScore) return prev;
+            if (existing[existingIdx].score >= importedScore && !(forceCutMutiaFix && existing[existingIdx].score !== importedScore)) {
+              return prev;
+            }
             const updated = [...existing];
             updated[existingIdx] = {
               ...updated[existingIdx],
@@ -2048,11 +2051,11 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         let changed = false;
         importedSessions.forEach(s => {
           const existing = map.get(s.id);
+          const forceCutMutiaFix = s.studentId === 'usr-pd-3148728887' && existing?.score !== s.score;
           if (
-            existing &&
-            existing.status === 'submitted' &&
-            typeof existing.score === 'number' &&
-            existing.score >= (s.score ?? 0)
+            !forceCutMutiaFix &&
+            hasValidSessionScore(existing) &&
+            (existing!.score as number) >= (s.score ?? 0)
           ) {
             return;
           }
@@ -2070,8 +2073,11 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const existingIdx = existing.findIndex(
             g => g.code.toUpperCase() === SBK_VII_EXAM_ID.toUpperCase()
           );
+          const forceCutMutiaFix = s.studentId === 'usr-pd-3148728887';
           if (existingIdx >= 0) {
-            if (existing[existingIdx].score >= targetScore) return;
+            if (existing[existingIdx].score >= targetScore && !(forceCutMutiaFix && existing[existingIdx].score !== targetScore)) {
+              return;
+            }
             const updated = [...existing];
             updated[existingIdx] = {
               ...updated[existingIdx],
@@ -2179,7 +2185,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (ownSession) {
           setExamSessions(prev => {
             const existing = prev.find(s => s.id === ownSession.id);
-            if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+            if (hasValidSessionScore(existing)) {
               return prev;
             }
             const map = new Map(prev.map(s => [s.id, s]));
@@ -2205,7 +2211,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         let changed = false;
         importedSessions.forEach(s => {
           const existing = map.get(s.id);
-          if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+          if (hasValidSessionScore(existing)) {
             return;
           }
           map.set(s.id, s);
@@ -3778,7 +3784,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         examsRef.current.find(e => e.id === SBK_VII_EXAM_ID)?.examDate || '2026-12-09';
       buildImportedSbkViiSessions(examDateSbkVii).forEach(imp => {
         const cur = map.get(imp.id);
-        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number' || cur.score < (imp.score ?? 0)) {
+        const forceCutMutiaFix = imp.studentId === 'usr-pd-3148728887' && cur?.score !== imp.score;
+        if (
+          forceCutMutiaFix ||
+          !hasValidSessionScore(cur) ||
+          (cur!.score as number) < (imp.score ?? 0)
+        ) {
           map.set(imp.id, imp);
         }
       });
@@ -3798,7 +3809,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         examsRef.current.find(e => e.id === SBK_IX_EXAM_ID)?.examDate || '2026-12-09';
       buildImportedSbkIxSessions(examDateSbkIx).forEach(imp => {
         const cur = map.get(imp.id);
-        if (!cur || cur.status !== 'submitted' || typeof cur.score !== 'number') {
+        if (!hasValidSessionScore(cur)) {
           map.set(imp.id, imp);
         }
       });
@@ -6672,9 +6683,9 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsBinViiScoresSync = localStorage.getItem('educbt_import_bin_vii_scores_v1_20261209') !== 'true';
       needsBinViiiScoresSync = localStorage.getItem('educbt_import_bin_viii_scores_v3_20261211') !== 'true';
       needsBinIxScoresSync = localStorage.getItem('educbt_import_bin_ix_scores_v2_20261210') !== 'true';
-      needsSbkViiScoresSync = localStorage.getItem('educbt_import_sbk_vii_scores_v2_20261211') !== 'true';
+      needsSbkViiScoresSync = localStorage.getItem('educbt_import_sbk_vii_scores_v3_20261213') !== 'true';
       needsSbkViiiScoresSync = localStorage.getItem('educbt_import_sbk_viii_scores_v1_20261209') !== 'true';
-      needsSbkIxScoresSync = localStorage.getItem('educbt_import_sbk_ix_scores_v2_20261211') !== 'true';
+      needsSbkIxScoresSync = localStorage.getItem('educbt_import_sbk_ix_scores_v3_20261213') !== 'true';
       needsPjokViiScoresSync = localStorage.getItem('educbt_import_pjok_vii_scores_v1_20261211') !== 'true';
       needsPjokViiiScoresSync = localStorage.getItem('educbt_import_pjok_viii_scores_v1_20261211') !== 'true';
       needsIngIxScoresSync = localStorage.getItem('educbt_import_ing_ix_scores_v1_20261211') !== 'true';
@@ -8551,7 +8562,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsSbkViiScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_sbk_vii_scores_v2_20261211');
+          const markerRef = doc(db, 'test', 'import_sbk_vii_scores_v3_20261213');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -8579,11 +8590,11 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const map = new Map(prev.map(s => [s.id, s]));
             importedSessions.forEach(s => {
               const existing = map.get(s.id);
+              const forceCutMutiaFix = s.studentId === 'usr-pd-3148728887' && existing?.score !== s.score;
               if (
-                existing &&
-                existing.status === 'submitted' &&
-                typeof existing.score === 'number' &&
-                existing.score >= (s.score ?? 0)
+                !forceCutMutiaFix &&
+                hasValidSessionScore(existing) &&
+                (existing!.score as number) >= (s.score ?? 0)
               ) {
                 return;
               }
@@ -8599,8 +8610,11 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               const existingIdx = existing.findIndex(
                 g => g.code.toUpperCase() === SBK_VII_EXAM_ID.toUpperCase()
               );
+              const forceCutMutiaFix = s.studentId === 'usr-pd-3148728887';
               if (existingIdx >= 0) {
-                if (existing[existingIdx].score >= targetScore) return;
+                if (existing[existingIdx].score >= targetScore && !(forceCutMutiaFix && existing[existingIdx].score !== targetScore)) {
+                  return;
+                }
                 const updated = [...existing];
                 updated[existingIdx] = {
                   ...updated[existingIdx],
@@ -8629,12 +8643,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               existingSnap.docs.forEach(d => {
                 const data = d.data() as ExamSession;
                 const sid = data.id || d.id;
-                if (data.status === 'submitted' && typeof data.score === 'number') {
-                  existingScoreById.set(sid, data.score);
+                if (hasValidSessionScore(data)) {
+                  existingScoreById.set(sid, data.score as number);
                 }
               });
 
               const sessionsToWrite = importedSessions.filter(ses => {
+                if (ses.studentId === 'usr-pd-3148728887') return true;
                 const existingScore = existingScoreById.get(ses.id);
                 return existingScore === undefined || existingScore < (ses.score ?? 0);
               });
@@ -8657,13 +8672,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${SBK_VII_EXAM_ID}`);
-              localStorage.setItem('educbt_import_sbk_vii_scores_v2_20261211', 'true');
+              localStorage.setItem('educbt_import_sbk_vii_scores_v3_20261213', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_sbk_vii_scores_v2_20261211', 'true');
+            localStorage.setItem('educbt_import_sbk_vii_scores_v3_20261213', 'true');
           }
         }
         if (needsSbkViiiScoresSync) {
@@ -8766,7 +8781,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (needsSbkIxScoresSync) {
           const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-          const markerRef = doc(db, 'test', 'import_sbk_ix_scores_v2_20261211');
+          const markerRef = doc(db, 'test', 'import_sbk_ix_scores_v3_20261213');
           let alreadyDoneInCloud = false;
           let markerReadBlockedByQuota = false;
 
@@ -8794,7 +8809,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const map = new Map(prev.map(s => [s.id, s]));
             importedSessions.forEach(s => {
               const existing = map.get(s.id);
-              if (existing && existing.status === 'submitted' && typeof existing.score === 'number') {
+              if (hasValidSessionScore(existing)) {
                 return;
               }
               map.set(s.id, s);
@@ -8828,7 +8843,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               existingSnap.docs.forEach(d => {
                 const data = d.data() as ExamSession;
                 const sid = data.id || d.id;
-                if (data.status === 'submitted' && typeof data.score === 'number') {
+                if (hasValidSessionScore(data)) {
                   existingSubmittedIds.add(sid);
                 }
               });
@@ -8853,13 +8868,13 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 syncedAt: new Date().toISOString(),
               });
               fetchedSessionSnapshotsRef.current.delete(`snapshot_exam:${SBK_IX_EXAM_ID}`);
-              localStorage.setItem('educbt_import_sbk_ix_scores_v2_20261211', 'true');
+              localStorage.setItem('educbt_import_sbk_ix_scores_v3_20261213', 'true');
             } catch (err) {
               flagQuotaWarningIfNeeded(err);
               // Retry automatically next session once Firestore quota resets
             }
           } else if (alreadyDoneInCloud) {
-            localStorage.setItem('educbt_import_sbk_ix_scores_v2_20261211', 'true');
+            localStorage.setItem('educbt_import_sbk_ix_scores_v3_20261213', 'true');
           }
         }
         if (needsIpaFixesSync) {

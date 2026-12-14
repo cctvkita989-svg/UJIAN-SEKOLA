@@ -1782,6 +1782,49 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {}
   }, [isAuthenticated, currentUser.id, currentUser.role]);
 
+  // Ensure Bahasa Indonesia Kelas VII rescheduled date (2026-12-14) is reflected locally for all roles
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      if (localStorage.getItem('educbt_local_bin_vii_schedule_20261214') === 'true') return;
+      const officialBinVii = buildPasDraftExams().find(d => d.id === BIN_VII_EXAM_ID);
+      const binViiQuestions = buildPasQuestionsMap()[BIN_VII_EXAM_ID] || [];
+      if (officialBinVii) {
+        setExams(prev => {
+          const idx = prev.findIndex(e => e.id === BIN_VII_EXAM_ID);
+          if (idx === -1) {
+            return [officialBinVii, ...prev];
+          }
+          const existing = prev[idx];
+          const nextStatus = existing.status === 'ongoing' ? 'ongoing' : 'published';
+          const updated: Exam = {
+            ...existing,
+            dayLabel: officialBinVii.dayLabel,
+            examDate: officialBinVii.examDate,
+            startTime: officialBinVii.startTime,
+            endTime: officialBinVii.endTime,
+            status: nextStatus,
+            isTokenActive: true,
+            token: 'SMPN1PANDAN',
+            totalQuestions: binViiQuestions.length || existing.totalQuestions,
+          };
+          const next = [...prev];
+          next[idx] = updated;
+          return next;
+        });
+      }
+      if (binViiQuestions.length > 0) {
+        setQuestions(prev => {
+          if (Array.isArray(prev[BIN_VII_EXAM_ID]) && prev[BIN_VII_EXAM_ID].length > 0) {
+            return prev;
+          }
+          return { ...prev, [BIN_VII_EXAM_ID]: binViiQuestions };
+        });
+      }
+      localStorage.setItem('educbt_local_bin_vii_schedule_20261214', 'true');
+    } catch {}
+  }, [isAuthenticated]);
+
   // Ensure official Bahasa Indonesia Kelas VII imported scores are ALWAYS available locally WITHOUT overwriting any existing submitted scores
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -4663,6 +4706,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const examData = d.data() as Exam;
           mergedMap.set(examData.id || d.id, { ...examData, id: examData.id || d.id });
         });
+        if (todayIso === '2026-12-14' && !mergedMap.has(BIN_VII_EXAM_ID)) {
+          const officialBinVii = buildPasDraftExams().find(d => d.id === BIN_VII_EXAM_ID);
+          if (officialBinVii) {
+            mergedMap.set(BIN_VII_EXAM_ID, officialBinVii);
+          }
+        }
         setExams(Array.from(mergedMap.values()));
         return { success: true, message: 'Jadwal ujian berhasil disegarkan.' };
       } else {
@@ -4716,6 +4765,12 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const combined = new Map<string, Exam>();
           todayExamsMap.forEach((v, k) => combined.set(k, v));
           ongoingExamsMap.forEach((v, k) => combined.set(k, v));
+          if (todayIso === '2026-12-14' && !combined.has(BIN_VII_EXAM_ID)) {
+            const officialBinVii = buildPasDraftExams().find(d => d.id === BIN_VII_EXAM_ID);
+            if (officialBinVii) {
+              combined.set(BIN_VII_EXAM_ID, officialBinVii);
+            }
+          }
           if (combined.size === 0 && examsRef.current.length > 0 && typeof navigator !== 'undefined' && !navigator.onLine) {
             return;
           }
@@ -6664,6 +6719,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let needsPktViiiScoresSync = false;
     let needsPktIxScoresSync = false;
     let needsIpaFixesSync = false;
+    let needsBinViiScheduleSync = false;
     try {
       needsPresetSeed = localStorage.getItem('educbt_pas_trial_seeded_v21') !== 'true';
       needsSimulasiLogReset = localStorage.getItem('educbt_simulasi_log_reset_20261202') !== 'true';
@@ -6704,6 +6760,7 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       needsPktViiiScoresSync = localStorage.getItem('educbt_import_pkt_viii_scores_v2_20261212') !== 'true';
       needsPktIxScoresSync = localStorage.getItem('educbt_import_pkt_ix_scores_v2_20261212') !== 'true';
       needsIpaFixesSync = localStorage.getItem('educbt_import_ipa_fixes_v1_20261210') !== 'true';
+      needsBinViiScheduleSync = localStorage.getItem('educbt_sync_bin_vii_schedule_20261214') !== 'true';
     } catch {
       return;
     }
@@ -6746,7 +6803,8 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       !needsPktViiScoresSync &&
       !needsPktViiiScoresSync &&
       !needsPktIxScoresSync &&
-      !needsIpaFixesSync
+      !needsIpaFixesSync &&
+      !needsBinViiScheduleSync
     ) {
       return;
     }
@@ -10428,6 +10486,93 @@ export const CBTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           } else if (alreadyDoneInCloud) {
             localStorage.setItem('educbt_import_pkt_ix_scores_v2_20261212', 'true');
+          }
+        }
+        if (needsBinViiScheduleSync) {
+          const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
+          const markerRef = doc(db, 'test', 'sync_bin_vii_schedule_20261214');
+          let alreadyDoneInCloud = false;
+          let markerReadBlockedByQuota = false;
+
+          if (isOnlineNow) {
+            try {
+              const markerSnap = await getDoc(markerRef);
+              if (markerSnap.exists()) {
+                alreadyDoneInCloud = true;
+              }
+            } catch (err) {
+              if (isQuotaError(err)) {
+                markerReadBlockedByQuota = true;
+              }
+            }
+          }
+
+          const officialBinVii = buildPasDraftExams().find(d => d.id === BIN_VII_EXAM_ID);
+          const binViiQuestions = buildPasQuestionsMap()[BIN_VII_EXAM_ID] || [];
+          if (officialBinVii) {
+            setExams(prev => {
+              const idx = prev.findIndex(e => e.id === BIN_VII_EXAM_ID);
+              if (idx === -1) return [officialBinVii, ...prev];
+              const existing = prev[idx];
+              const nextStatus = existing.status === 'ongoing' ? 'ongoing' : 'published';
+              const next = [...prev];
+              next[idx] = {
+                ...existing,
+                dayLabel: officialBinVii.dayLabel,
+                examDate: officialBinVii.examDate,
+                startTime: officialBinVii.startTime,
+                endTime: officialBinVii.endTime,
+                status: nextStatus,
+                isTokenActive: true,
+                token: 'SMPN1PANDAN',
+                totalQuestions: binViiQuestions.length || existing.totalQuestions,
+              };
+              return next;
+            });
+
+            if (!alreadyDoneInCloud && !markerReadBlockedByQuota && isOnlineNow) {
+              try {
+                const examRef = doc(db, 'exams', BIN_VII_EXAM_ID);
+                const remoteSnap = await getDoc(examRef);
+                const remoteData = remoteSnap.exists() ? (remoteSnap.data() as Exam) : undefined;
+                const nextStatus = remoteData?.status === 'ongoing' ? 'ongoing' : 'published';
+                const payload: Exam = {
+                  ...(remoteData || officialBinVii),
+                  ...officialBinVii,
+                  status: nextStatus,
+                  isTokenActive: true,
+                  token: 'SMPN1PANDAN',
+                  totalQuestions: binViiQuestions.length || officialBinVii.totalQuestions,
+                };
+                const batch = writeBatch(db);
+                batch.set(examRef, JSON.parse(JSON.stringify(payload)), { merge: true });
+                if (binViiQuestions.length > 0) {
+                  batch.set(
+                    doc(db, 'examQuestions', BIN_VII_EXAM_ID),
+                    {
+                      examId: BIN_VII_EXAM_ID,
+                      questions: binViiQuestions,
+                      updatedAt: new Date().toISOString(),
+                    },
+                    { merge: true }
+                  );
+                }
+                batch.set(markerRef, {
+                  done: true,
+                  examId: BIN_VII_EXAM_ID,
+                  examDate: officialBinVii.examDate,
+                  startTime: officialBinVii.startTime,
+                  endTime: officialBinVii.endTime,
+                  syncedAt: new Date().toISOString(),
+                });
+                await batch.commit();
+                localStorage.setItem('educbt_sync_bin_vii_schedule_20261214', 'true');
+              } catch (err) {
+                flagQuotaWarningIfNeeded(err);
+              }
+            } else if (alreadyDoneInCloud) {
+              localStorage.setItem('educbt_sync_bin_vii_schedule_20261214', 'true');
+            }
           }
         }
       } catch {

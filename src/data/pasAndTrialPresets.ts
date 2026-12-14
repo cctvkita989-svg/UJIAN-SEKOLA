@@ -216,6 +216,7 @@ export function buildPasDraftExams(): Exam[] {
           ? 'TIK / Informatika'
           : bp.subject;
 
+      const isBinViiRescheduledToday = id === 'pas-draft-h3-bin-vii';
       const exam: Exam = {
         id,
         title: `PAS - ${shortSubject} (${tier.key.toUpperCase()}-1 s/d ${tier.key.toUpperCase()}-8)`,
@@ -226,10 +227,10 @@ export function buildPasDraftExams(): Exam[] {
         totalQuestions: questionCount || bp.totalQuestions,
         token: 'SMPN1PANDAN',
         isTokenActive: true,
-        dayLabel: bp.dayLabel,
-        examDate: bp.examDate,
-        startTime: bp.startTime,
-        endTime: bp.endTime,
+        dayLabel: isBinViiRescheduledToday ? 'Jadwal Susulan' : bp.dayLabel,
+        examDate: isBinViiRescheduledToday ? '2026-12-14' : bp.examDate,
+        startTime: isBinViiRescheduledToday ? '07:30' : bp.startTime,
+        endTime: isBinViiRescheduledToday ? '23:59' : bp.endTime,
         status: hasPresetQuestions ? 'published' : 'draft',
         createdByTeacherId: officialTeacherInfo?.primaryTeacherId || bp.teacherId,
         teacherName: subjectTeachers.join(', '),
